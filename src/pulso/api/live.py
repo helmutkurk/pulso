@@ -17,7 +17,7 @@ STALE_AFTER_S = 120
 INTERVAL_S = 1.0
 _OFF_MESSAGE = (
     "The Pulso watcher is not running, so the strap state is unknown. "
-    "Start it with `pulso setup` or `pulso watch`."
+    "Start it with: pulso setup (or pulso watch)."
 )
 # Values that only mean something while the watcher is alive.
 _VOLATILE = ("next_sync_ms", "sync", "hr_bpm", "hr_ms", "rr_ms", "message")
