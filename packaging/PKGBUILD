@@ -1,0 +1,53 @@
+# Builds Pulso from this checkout: `cd packaging && makepkg -si`. See packaging/README.md.
+pkgname=pulso
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Local-first health dashboard for a WHOOP 5.0 strap (unofficial)"
+arch=('x86_64' 'aarch64')
+license=('MIT')
+depends=('python' 'bluez' 'systemd')
+makedepends=('uv' 'nodejs' 'npm')
+optdepends=('chromium: app-style window for "pulso open" (or Google Chrome, Brave)'
+            'libnotify: show "pulso open" errors when started from the app launcher')
+# Keep the prebuilt wheels as published.
+options=('!strip' '!debug')
+source=()
+
+build() {
+  # Work on a copy so node_modules and dist never appear in the checkout.
+  rm -rf "$srcdir/pulso"
+  mkdir -p "$srcdir/pulso"
+  tar -C "$startdir/.." --exclude=node_modules --exclude=dist --exclude=__pycache__ \
+    -cf - src web pyproject.toml uv.lock LICENSE NOTICE.md | tar -C "$srcdir/pulso" -xf -
+  cd "$srcdir/pulso/web"
+  npm ci
+  npm run build
+  cd ..
+  uv export --frozen --no-dev --no-emit-project -o "$srcdir/requirements.txt" >/dev/null
+}
+
+package() {
+  local app="$pkgdir/opt/pulso"
+  install -d "$app/web" "$pkgdir/usr/bin"
+  cp -r "$srcdir/pulso/src" "$app/src"
+  cp -r "$srcdir/pulso/web/dist" "$app/web/dist"
+
+  # Dependencies go in a venv on the system interpreter: rebuild after a Python minor upgrade.
+  uv venv --relocatable --no-python-downloads --python /usr/bin/python "$app/venv"
+  uv pip install --python "$app/venv/bin/python" --link-mode=copy --require-hashes \
+    -r "$srcdir/requirements.txt"
+
+  # Pulso runs from /opt/pulso/src, where the server finds web/dist next to it.
+  cat >"$pkgdir/usr/bin/pulso" <<'WRAPPER'
+#!/bin/sh
+PYTHONPATH=/opt/pulso/src exec /opt/pulso/venv/bin/python -P -m pulso.cli "$@"
+WRAPPER
+  chmod 755 "$pkgdir/usr/bin/pulso"
+
+  cd "$startdir"
+  install -Dm644 pulso.desktop "$pkgdir/usr/share/applications/pulso.desktop"
+  install -Dm644 pulso.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/pulso.svg"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user" pulso.service pulso-sync.service pulso-sync.timer pulso-watch.service pulso-live.service pulso-live.timer
+  install -Dm644 -t "$pkgdir/usr/share/licenses/pulso" "$srcdir/pulso/LICENSE" \
+    "$srcdir/pulso/NOTICE.md"
+}

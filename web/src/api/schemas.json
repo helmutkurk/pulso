@@ -1,0 +1,4942 @@
+{
+ "CycleUpdate": {
+  "type": "object",
+  "properties": {
+   "cycle_day": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 366
+   }
+  },
+  "required": [
+   "cycle_day"
+  ],
+  "description": ""
+ },
+ "CycleSensor": {
+  "type": "object",
+  "properties": {
+   "value": {
+    "type": "number",
+    "nullable": true
+   },
+   "quality": {
+    "$ref": "Quality"
+   },
+   "reason": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "value",
+   "quality",
+   "reason"
+  ],
+  "description": ""
+ },
+ "CyclePoint": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "cycle_day": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 366,
+    "nullable": true
+   },
+   "resting_hr": {
+    "$ref": "CycleSensor"
+   },
+   "skin_index": {
+    "$ref": "CycleSensor"
+   }
+  },
+  "required": [
+   "date",
+   "cycle_day",
+   "resting_hr",
+   "skin_index"
+  ],
+  "description": ""
+ },
+ "CycleLog": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "from": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   },
+   "timezone": {
+    "type": "string"
+   },
+   "why": {
+    "type": "string"
+   },
+   "points": {
+    "type": "array",
+    "items": {
+     "$ref": "CyclePoint"
+    }
+   }
+  },
+  "required": [
+   "date",
+   "from",
+   "to",
+   "timezone",
+   "why",
+   "points"
+  ],
+  "description": ""
+ },
+ "JournalAssociation": {
+  "type": "object",
+  "properties": {
+   "n_yes": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "n_no": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "mean_yes": {
+    "type": "number",
+    "nullable": true
+   },
+   "mean_no": {
+    "type": "number",
+    "nullable": true
+   },
+   "difference": {
+    "type": "number",
+    "nullable": true
+   },
+   "p_value": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true
+   },
+   "cliffs_delta": {
+    "type": "number",
+    "nullable": true
+   },
+   "quality": {
+    "type": "string",
+    "enum": [
+     "low",
+     "insufficient"
+    ]
+   },
+   "reason": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "n_yes",
+   "n_no",
+   "mean_yes",
+   "mean_no",
+   "difference",
+   "p_value",
+   "cliffs_delta",
+   "quality",
+   "reason"
+  ],
+  "description": ""
+ },
+ "JournalHabit": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "integer"
+   },
+   "name": {
+    "type": "string"
+   },
+   "answer": {
+    "type": "boolean",
+    "nullable": true
+   },
+   "association": {
+    "$ref": "JournalAssociation"
+   }
+  },
+  "required": [
+   "id",
+   "name",
+   "answer",
+   "association"
+  ],
+  "description": ""
+ },
+ "Journal": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "from": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   },
+   "timezone": {
+    "type": "string"
+   },
+   "why": {
+    "type": "string"
+   },
+   "limitation": {
+    "type": "string"
+   },
+   "items": {
+    "type": "array",
+    "items": {
+     "$ref": "JournalHabit"
+    }
+   }
+  },
+  "required": [
+   "date",
+   "from",
+   "to",
+   "timezone",
+   "why",
+   "limitation",
+   "items"
+  ],
+  "description": ""
+ },
+ "HabitCreate": {
+  "type": "object",
+  "properties": {
+   "name": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "name"
+  ],
+  "description": ""
+ },
+ "HabitAnswer": {
+  "type": "object",
+  "properties": {
+   "answer": {
+    "type": "boolean",
+    "nullable": true
+   }
+  },
+  "required": [
+   "answer"
+  ],
+  "description": ""
+ },
+ "Quality": {
+  "type": "string",
+  "enum": [
+   "ok",
+   "low",
+   "insufficient",
+   "unsupported"
+  ],
+  "description": "Data/method suitability, never medical certainty."
+ },
+ "Evidence": {
+  "type": "string",
+  "enum": [
+   "standard",
+   "validated_elsewhere",
+   "experimental",
+   "convention",
+   "unsupported"
+  ],
+  "description": "Evidence label from docs/science.md section 1."
+ },
+ "MetricId": {
+  "type": "string",
+  "enum": [
+   "wear_minutes",
+   "hr_coverage_pct",
+   "rr_coverage_pct",
+   "rr_artifact_pct",
+   "signal_quality_score",
+   "hr_min",
+   "hr_avg",
+   "hr_max",
+   "resting_hr_sleep",
+   "resting_hr_daytime",
+   "hrmax_estimate",
+   "rmssd",
+   "ln_rmssd",
+   "sdnn",
+   "pnn50",
+   "respiratory_rate_sleep",
+   "sleep_window",
+   "sleep_wake_epoch",
+   "total_sleep_time",
+   "sleep_onset_latency",
+   "wake_after_sleep_onset",
+   "sleep_efficiency",
+   "sleep_maintenance_efficiency",
+   "sleep_midpoint",
+   "sleep_duration_24h",
+   "sleep_regularity_index",
+   "sleep_target",
+   "sleep_debt",
+   "sleep_need",
+   "sleep_performance",
+   "sleep_window_efficiency",
+   "sleep_component",
+   "sleep_shortfall_7d",
+   "moderate_activity_minutes",
+   "vigorous_activity_minutes",
+   "mvpa_minutes",
+   "sedentary_proxy_minutes",
+   "trimp_integrated",
+   "session_strain",
+   "daily_strain",
+   "acute_chronic_workload_ratio",
+   "resting_energy_expenditure",
+   "exercise_energy_gross",
+   "vo2max_hr_ratio",
+   "ln_rmssd_deviation",
+   "resting_hr_deviation",
+   "readiness_score",
+   "unusual_pattern_flag",
+   "hr_cosinor_mesor",
+   "hr_cosinor_amplitude",
+   "hr_cosinor_acrophase",
+   "interdaily_stability",
+   "intradaily_variability",
+   "hr_zone_minutes",
+   "heart_rate_recovery_60s",
+   "wear_state",
+   "rr_artifact_mask",
+   "sleep_stage_estimate",
+   "skin_temperature_index",
+   "skin_temperature_deviation",
+   "autonomic_load_still",
+   "spo2_sleep",
+   "day_strain_estimate",
+   "session_strain_estimate",
+   "sleep_need_estimate",
+   "sleep_performance_estimate",
+   "recovery_estimate"
+  ],
+  "description": "Metric id; equals the section anchor on the Science screen."
+ },
+ "DailyMetricId": {
+  "type": "string",
+  "enum": [
+   "wear_minutes",
+   "hr_coverage_pct",
+   "rr_coverage_pct",
+   "rr_artifact_pct",
+   "signal_quality_score",
+   "hr_min",
+   "hr_avg",
+   "hr_max",
+   "resting_hr_sleep",
+   "resting_hr_daytime",
+   "hrmax_estimate",
+   "rmssd",
+   "ln_rmssd",
+   "sdnn",
+   "pnn50",
+   "respiratory_rate_sleep",
+   "total_sleep_time",
+   "sleep_onset_latency",
+   "wake_after_sleep_onset",
+   "sleep_efficiency",
+   "sleep_maintenance_efficiency",
+   "sleep_midpoint",
+   "sleep_duration_24h",
+   "sleep_regularity_index",
+   "sleep_target",
+   "sleep_debt",
+   "sleep_need",
+   "sleep_performance",
+   "sleep_window_efficiency",
+   "sleep_component",
+   "sleep_shortfall_7d",
+   "moderate_activity_minutes",
+   "vigorous_activity_minutes",
+   "mvpa_minutes",
+   "sedentary_proxy_minutes",
+   "trimp_integrated",
+   "daily_strain",
+   "acute_chronic_workload_ratio",
+   "resting_energy_expenditure",
+   "exercise_energy_gross",
+   "vo2max_hr_ratio",
+   "ln_rmssd_deviation",
+   "resting_hr_deviation",
+   "readiness_score",
+   "unusual_pattern_flag",
+   "hr_cosinor_mesor",
+   "hr_cosinor_amplitude",
+   "hr_cosinor_acrophase",
+   "interdaily_stability",
+   "intradaily_variability",
+   "skin_temperature_index",
+   "skin_temperature_deviation",
+   "autonomic_load_still",
+   "spo2_sleep",
+   "day_strain_estimate",
+   "sleep_need_estimate",
+   "sleep_performance_estimate",
+   "recovery_estimate"
+  ],
+  "description": "Metric ids present in every day summary."
+ },
+ "MetricGroup": {
+  "type": "string",
+  "enum": [
+   "quality",
+   "heart_rate",
+   "hrv",
+   "respiration",
+   "sleep",
+   "activity",
+   "load",
+   "energy",
+   "fitness",
+   "recovery",
+   "circadian"
+  ]
+ },
+ "Reason": {
+  "type": "object",
+  "properties": {
+   "code": {
+    "type": "string",
+    "description": "Stable snake_case code, e.g. rr_order_or_timing_unverified."
+   },
+   "text": {
+    "type": "string",
+    "description": "English sentence for the UI, specific about the threshold and what was found."
+   }
+  },
+  "required": [
+   "code",
+   "text"
+  ],
+  "description": ""
+ },
+ "ApiError": {
+  "type": "object",
+  "properties": {
+   "error": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "enum": [
+       "bad_request",
+       "not_found",
+       "conflict",
+       "validation_error",
+       "too_many_points",
+       "sync_running",
+       "ack_required",
+       "internal"
+      ],
+      "description": "Machine-readable code."
+     },
+     "message": {
+      "type": "string"
+     },
+     "details": {
+      "type": "string",
+      "nullable": true,
+      "description": "Optional extra context."
+     }
+    },
+    "required": [
+     "code",
+     "message",
+     "details"
+    ],
+    "description": ""
+   }
+  },
+  "required": [
+   "error"
+  ],
+  "description": "Body of every non-2xx response."
+ },
+ "Health": {
+  "type": "object",
+  "properties": {
+   "status": {
+    "type": "string",
+    "enum": [
+     "ok"
+    ]
+   },
+   "version": {
+    "type": "string",
+    "description": "Pulso version."
+   },
+   "schema_version": {
+    "type": "integer",
+    "description": "Database schema version."
+   },
+   "method_version": {
+    "type": "string",
+    "description": "Metric method version, e.g. science_v1."
+   },
+   "api_version": {
+    "type": "integer",
+    "description": "Contract version; 1 for this document."
+   }
+  },
+  "required": [
+   "status",
+   "version",
+   "schema_version",
+   "method_version",
+   "api_version"
+  ],
+  "description": ""
+ },
+ "Profile": {
+  "type": "object",
+  "properties": {
+   "birth_date": {
+    "type": "string",
+    "nullable": true,
+    "description": "YYYY-MM-DD; age = completed years on the reporting date. Null makes age-based metrics unsupported."
+   },
+   "sex": {
+    "type": "string",
+    "enum": [
+     "male",
+     "female"
+    ],
+    "nullable": true,
+    "description": "Selects published coefficient sets; never inferred. Null makes sex-specific equations null."
+   },
+   "height_cm": {
+    "type": "number",
+    "nullable": true,
+    "description": "120-230."
+   },
+   "weight_kg": {
+    "type": "number",
+    "nullable": true,
+    "description": "30-250."
+   },
+   "hrmax_override": {
+    "type": "integer",
+    "nullable": true,
+    "description": "User-supplied HRmax, 80-230 bpm; null = use the estimate."
+   },
+   "hrrest_override": {
+    "type": "integer",
+    "nullable": true,
+    "description": "User-supplied HRrest, 25-120 bpm; must be below HRmax."
+   },
+   "hrmax_formula": {
+    "type": "string",
+    "enum": [
+     "tanaka",
+     "gulati"
+    ],
+    "description": "Estimate used when no override is set."
+   },
+   "sleep_target_min": {
+    "type": "integer",
+    "description": "Sleep target in minutes, 420-540 (convention default 480)."
+   },
+   "timezone": {
+    "type": "string",
+    "description": "IANA zone defining local days; changing it triggers recomputation."
+   },
+   "units": {
+    "type": "string",
+    "enum": [
+     "metric",
+     "imperial"
+    ]
+   },
+   "theme": {
+    "type": "string",
+    "enum": [
+     "system",
+     "light",
+     "dark"
+    ]
+   },
+   "updated_at": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Unix seconds UTC of the last change."
+   }
+  },
+  "required": [
+   "birth_date",
+   "sex",
+   "height_cm",
+   "weight_kg",
+   "hrmax_override",
+   "hrrest_override",
+   "hrmax_formula",
+   "sleep_target_min",
+   "timezone",
+   "units",
+   "theme",
+   "updated_at"
+  ],
+  "description": "Settings of the single local user. PUT replaces the whole object (all fields required except updated_at, which the server sets)."
+ },
+ "ProfileUpdate": {
+  "type": "object",
+  "properties": {
+   "birth_date": {
+    "type": "string",
+    "nullable": true
+   },
+   "sex": {
+    "type": "string",
+    "enum": [
+     "male",
+     "female"
+    ],
+    "nullable": true
+   },
+   "height_cm": {
+    "type": "number",
+    "nullable": true
+   },
+   "weight_kg": {
+    "type": "number",
+    "nullable": true
+   },
+   "hrmax_override": {
+    "type": "integer",
+    "nullable": true
+   },
+   "hrrest_override": {
+    "type": "integer",
+    "nullable": true
+   },
+   "hrmax_formula": {
+    "type": "string",
+    "enum": [
+     "tanaka",
+     "gulati"
+    ]
+   },
+   "sleep_target_min": {
+    "type": "integer"
+   },
+   "timezone": {
+    "type": "string"
+   },
+   "units": {
+    "type": "string",
+    "enum": [
+     "metric",
+     "imperial"
+    ]
+   },
+   "theme": {
+    "type": "string",
+    "enum": [
+     "system",
+     "light",
+     "dark"
+    ]
+   }
+  },
+  "required": [
+   "birth_date",
+   "sex",
+   "height_cm",
+   "weight_kg",
+   "hrmax_override",
+   "hrrest_override",
+   "hrmax_formula",
+   "sleep_target_min",
+   "timezone",
+   "units",
+   "theme"
+  ],
+  "description": "PUT /api/profile body: Profile without updated_at."
+ },
+ "Device": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string",
+    "description": "Local label (e.g. device-1); never a MAC address or serial."
+   },
+   "name": {
+    "type": "string",
+    "description": "Display name."
+   },
+   "model": {
+    "type": "string",
+    "description": "Model string, e.g. WHOOP 5.0."
+   },
+   "firmware": {
+    "type": "string",
+    "nullable": true,
+    "description": "Firmware version string if read."
+   },
+   "firmware_reason": {
+    "type": "string",
+    "nullable": true
+   },
+   "battery_received_ms": {
+    "type": "integer",
+    "nullable": true
+   },
+   "battery_source": {
+    "type": "string",
+    "nullable": true
+   },
+   "battery_quality": {
+    "type": "string",
+    "enum": [
+     "historical",
+     "unavailable"
+    ]
+   },
+   "battery_reason": {
+    "type": "string"
+   },
+   "battery_pct": {
+    "type": "number",
+    "nullable": true,
+    "description": "0-100, one decimal; null if never read."
+   },
+   "battery_read_at": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Unix seconds UTC of the battery reading."
+   },
+   "first_seen": {
+    "type": "integer"
+   },
+   "last_seen": {
+    "type": "integer",
+    "description": "Unix seconds UTC of the last connection."
+   },
+   "last_sync_at": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Unix seconds UTC of the last successful sync."
+   },
+   "first_data_ts": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Earliest stored record timestamp."
+   },
+   "last_data_ts": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Latest stored record timestamp."
+   }
+  },
+  "required": [
+   "id",
+   "name",
+   "model",
+   "firmware",
+   "firmware_reason",
+   "battery_received_ms",
+   "battery_source",
+   "battery_quality",
+   "battery_reason",
+   "battery_pct",
+   "battery_read_at",
+   "first_seen",
+   "last_seen",
+   "last_sync_at",
+   "first_data_ts",
+   "last_data_ts"
+  ],
+  "description": ""
+ },
+ "DeviceList": {
+  "type": "object",
+  "properties": {
+   "devices": {
+    "type": "array",
+    "items": {
+     "$ref": "Device"
+    }
+   }
+  },
+  "required": [
+   "devices"
+  ],
+  "description": ""
+ },
+ "ResearchRow": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "integer"
+   },
+   "device_id": {
+    "type": "string"
+   },
+   "packet_type": {
+    "type": "integer"
+   },
+   "record_time": {
+    "type": "integer",
+    "nullable": true
+   },
+   "received_ms": {
+    "type": "integer"
+   },
+   "channel": {
+    "type": "string",
+    "nullable": true
+   },
+   "decoder_version": {
+    "type": "string"
+   },
+   "kind": {
+    "type": "string"
+   },
+   "quality": {
+    "type": "string",
+    "enum": [
+     "research"
+    ]
+   },
+   "fields": {
+    "type": "object",
+    "additionalProperties": {
+     "type": "string"
+    }
+   }
+  },
+  "required": [
+   "id",
+   "device_id",
+   "packet_type",
+   "record_time",
+   "received_ms",
+   "channel",
+   "decoder_version",
+   "kind",
+   "quality",
+   "fields"
+  ],
+  "description": ""
+ },
+ "Research": {
+  "type": "object",
+  "properties": {
+   "items": {
+    "type": "array",
+    "items": {
+     "$ref": "ResearchRow"
+    }
+   },
+   "next_before": {
+    "type": "integer",
+    "nullable": true
+   },
+   "limitation": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "items",
+   "next_before",
+   "limitation"
+  ],
+  "description": ""
+ },
+ "DeviceStates": {
+  "type": "object",
+  "properties": {
+   "charging": {
+    "type": "boolean",
+    "nullable": true
+   },
+   "wear": {
+    "type": "boolean",
+    "nullable": true
+   },
+   "pack": {
+    "type": "boolean",
+    "nullable": true
+   },
+   "live": {
+    "type": "boolean",
+    "nullable": true
+   }
+  },
+  "required": [
+   "charging",
+   "wear",
+   "pack",
+   "live"
+  ],
+  "description": ""
+ },
+ "DeviceEvent": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "integer"
+   },
+   "event_number": {
+    "type": "integer"
+   },
+   "name": {
+    "type": "string",
+    "nullable": true
+   },
+   "record_time": {
+    "type": "integer",
+    "nullable": true
+   },
+   "received_ms": {
+    "type": "integer"
+   },
+   "channel": {
+    "type": "string",
+    "nullable": true
+   },
+   "quality": {
+    "type": "string",
+    "enum": [
+     "uncertain",
+     "annotation"
+    ]
+   },
+   "reason": {
+    "type": "string"
+   },
+   "states": {
+    "$ref": "DeviceStates"
+   }
+  },
+  "required": [
+   "id",
+   "event_number",
+   "name",
+   "record_time",
+   "received_ms",
+   "channel",
+   "quality",
+   "reason",
+   "states"
+  ],
+  "description": ""
+ },
+ "DeviceTimeline": {
+  "type": "object",
+  "properties": {
+   "device_id": {
+    "type": "string"
+   },
+   "items": {
+    "type": "array",
+    "items": {
+     "$ref": "DeviceEvent"
+    }
+   },
+   "states": {
+    "$ref": "DeviceStates"
+   },
+   "limitation": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "device_id",
+   "items",
+   "states",
+   "limitation"
+  ],
+  "description": ""
+ },
+ "SyncBoundary": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "integer"
+   },
+   "received": {
+    "type": "integer"
+   },
+   "expected_word": {
+    "type": "integer",
+    "nullable": true
+   },
+   "end_token": {
+    "type": "string",
+    "nullable": true
+   },
+   "reject_reason": {
+    "type": "string",
+    "nullable": true
+   },
+   "committed_ms": {
+    "type": "integer"
+   },
+   "acked_ms": {
+    "type": "integer",
+    "nullable": true
+   }
+  },
+  "required": [
+   "id",
+   "received",
+   "expected_word",
+   "end_token",
+   "reject_reason",
+   "committed_ms",
+   "acked_ms"
+  ],
+  "description": ""
+ },
+ "SyncAttempt": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "integer"
+   },
+   "started_ms": {
+    "type": "integer"
+   },
+   "finished_ms": {
+    "type": "integer",
+    "nullable": true
+   },
+   "outcome": {
+    "type": "string"
+   },
+   "integrity_errors": {
+    "type": "integer"
+   },
+   "boundaries": {
+    "type": "array",
+    "items": {
+     "$ref": "SyncBoundary"
+    }
+   }
+  },
+  "required": [
+   "id",
+   "started_ms",
+   "finished_ms",
+   "outcome",
+   "integrity_errors",
+   "boundaries"
+  ],
+  "description": ""
+ },
+ "DeviceLedger": {
+  "type": "object",
+  "properties": {
+   "attempts": {
+    "type": "array",
+    "items": {
+     "$ref": "SyncAttempt"
+    }
+   }
+  },
+  "required": [
+   "attempts"
+  ],
+  "description": ""
+ },
+ "SyncRun": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "integer"
+   },
+   "started_at": {
+    "type": "integer"
+   },
+   "finished_at": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Null while running."
+   },
+   "outcome": {
+    "type": "string",
+    "enum": [
+     "running",
+     "success",
+     "partial",
+     "failed",
+     "cancelled",
+     "strap_not_found"
+    ]
+   },
+   "ack": {
+    "type": "boolean",
+    "description": "True if history chunks were acknowledged to the strap (chunks are ACKed only after a durable commit)."
+   },
+   "records_received": {
+    "type": "integer"
+   },
+   "records_committed": {
+    "type": "integer"
+   },
+   "error": {
+    "type": "string",
+    "nullable": true,
+    "description": "Short message on failure."
+   }
+  },
+  "required": [
+   "id",
+   "started_at",
+   "finished_at",
+   "outcome",
+   "ack",
+   "records_received",
+   "records_committed",
+   "error"
+  ],
+  "description": ""
+ },
+ "CollectionStatus": {
+  "type": "object",
+  "properties": {
+   "name": {
+    "type": "string"
+   },
+   "last_success_at": {
+    "type": "integer",
+    "nullable": true
+   },
+   "watch_running": {
+    "type": "boolean"
+   },
+   "watch_reason": {
+    "type": "string",
+    "nullable": true
+   },
+   "next_sync": {
+    "type": "string",
+    "nullable": true
+   },
+   "schedule_reason": {
+    "type": "string",
+    "nullable": true
+   },
+   "battery_pct": {
+    "type": "number",
+    "nullable": true
+   },
+   "battery_observed_at": {
+    "type": "number",
+    "nullable": true
+   },
+   "battery_reason": {
+    "type": "string"
+   },
+   "backlog_pages": {
+    "type": "integer",
+    "nullable": true
+   },
+   "backlog_reason": {
+    "type": "string"
+   },
+   "coverage_utc": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "day": {
+       "type": "string"
+      },
+      "hours": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "day",
+      "hours"
+     ],
+     "description": ""
+    }
+   }
+  },
+  "required": [
+   "name",
+   "last_success_at",
+   "watch_running",
+   "watch_reason",
+   "next_sync",
+   "schedule_reason",
+   "battery_pct",
+   "battery_observed_at",
+   "battery_reason",
+   "backlog_pages",
+   "backlog_reason",
+   "coverage_utc"
+  ],
+  "description": ""
+ },
+ "SyncStatus": {
+  "type": "object",
+  "properties": {
+   "state": {
+    "type": "string",
+    "enum": [
+     "idle",
+     "running",
+     "error",
+     "strap_not_found"
+    ],
+    "description": "Current state; the UI derives Synced/Stale from last_success_at."
+   },
+   "progress_pct": {
+    "type": "number",
+    "nullable": true,
+    "description": "0-100 while running if estimable, else null."
+   },
+   "current": {
+    "$ref": "SyncRun",
+    "nullable": true,
+    "description": "The running attempt."
+   },
+   "last_success_at": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Unix seconds UTC of the last successful run."
+   },
+   "history": {
+    "type": "array",
+    "items": {
+     "$ref": "SyncRun"
+    },
+    "description": "Last 10 runs, newest first."
+   },
+   "collection": {
+    "$ref": "CollectionStatus"
+   }
+  },
+  "required": [
+   "state",
+   "progress_pct",
+   "current",
+   "last_success_at",
+   "history",
+   "collection"
+  ],
+  "description": ""
+ },
+ "SyncRequest": {
+  "type": "object",
+  "properties": {
+   "ack": {
+    "type": "boolean",
+    "description": "Required and explicit. true = acknowledge committed chunks (strap trims them); false = read-only --no-ack mode."
+   }
+  },
+  "required": [
+   "ack"
+  ],
+  "description": "POST /api/sync body. A missing ack is rejected with 422 ack_required."
+ },
+ "ImportResult": {
+  "type": "object",
+  "properties": {
+   "import_id": {
+    "type": "integer"
+   },
+   "filename": {
+    "type": "string"
+   },
+   "format": {
+    "type": "string",
+    "enum": [
+     "noop_sqlite",
+     "pulso_csv"
+    ],
+    "description": "Detected local export format."
+   },
+   "records_read": {
+    "type": "integer"
+   },
+   "records_inserted": {
+    "type": "integer"
+   },
+   "records_duplicate": {
+    "type": "integer"
+   },
+   "records_rejected": {
+    "type": "integer"
+   },
+   "first_ts": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Earliest imported record."
+   },
+   "last_ts": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Latest imported record."
+   },
+   "started_at": {
+    "type": "integer"
+   },
+   "finished_at": {
+    "type": "integer"
+   },
+   "days_recomputed": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "description": "Local dates whose metrics were recomputed."
+   }
+  },
+  "required": [
+   "import_id",
+   "filename",
+   "format",
+   "records_read",
+   "records_inserted",
+   "records_duplicate",
+   "records_rejected",
+   "first_ts",
+   "last_ts",
+   "started_at",
+   "finished_at",
+   "days_recomputed"
+  ],
+  "description": ""
+ },
+ "DataInfo": {
+  "type": "object",
+  "properties": {
+   "path": {
+    "type": "string",
+    "description": "Database path on this machine."
+   },
+   "size_bytes": {
+    "type": "integer"
+   },
+   "hr_records": {
+    "type": "integer"
+   },
+   "rr_records": {
+    "type": "integer"
+   },
+   "raw_records": {
+    "type": "integer"
+   },
+   "first_ts": {
+    "type": "integer",
+    "nullable": true
+   },
+   "last_ts": {
+    "type": "integer",
+    "nullable": true
+   },
+   "days_with_data": {
+    "type": "integer"
+   },
+   "schema_version": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "path",
+   "size_bytes",
+   "hr_records",
+   "rr_records",
+   "raw_records",
+   "first_ts",
+   "last_ts",
+   "days_with_data",
+   "schema_version"
+  ],
+  "description": ""
+ },
+ "DayListItem": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string",
+    "description": "Local date YYYY-MM-DD."
+   },
+   "has_data": {
+    "type": "boolean"
+   },
+   "complete": {
+    "type": "boolean"
+   },
+   "wear_minutes": {
+    "type": "number",
+    "description": "Minutes."
+   },
+   "hr_coverage_pct": {
+    "type": "number",
+    "description": "0-100."
+   },
+   "readiness_score": {
+    "type": "number",
+    "nullable": true
+   },
+   "daily_strain": {
+    "type": "number",
+    "nullable": true
+   },
+   "sleep_duration_min": {
+    "type": "number",
+    "nullable": true,
+    "description": "sleep_duration_24h."
+   },
+   "quality": {
+    "$ref": "Quality"
+   }
+  },
+  "required": [
+   "date",
+   "has_data",
+   "complete",
+   "wear_minutes",
+   "hr_coverage_pct",
+   "readiness_score",
+   "daily_strain",
+   "sleep_duration_min",
+   "quality"
+  ],
+  "description": ""
+ },
+ "DayList": {
+  "type": "object",
+  "properties": {
+   "timezone": {
+    "type": "string"
+   },
+   "from": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   },
+   "days": {
+    "type": "array",
+    "items": {
+     "$ref": "DayListItem"
+    },
+    "description": "Ascending by date; one entry per local date in range."
+   }
+  },
+  "required": [
+   "timezone",
+   "from",
+   "to",
+   "days"
+  ],
+  "description": ""
+ },
+ "Component": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "label": {
+    "type": "string"
+   },
+   "value": {
+    "type": "number",
+    "nullable": true
+   },
+   "weight": {
+    "type": "number",
+    "nullable": true,
+    "description": "Weight in the composite, 0-1."
+   },
+   "unit": {
+    "type": "string"
+   },
+   "source_metric": {
+    "$ref": "MetricId",
+    "nullable": true,
+    "description": "Metric the component derives from."
+   }
+  },
+  "required": [
+   "id",
+   "label",
+   "value",
+   "weight",
+   "unit",
+   "source_metric"
+  ],
+  "description": ""
+ },
+ "Deviation": {
+  "type": "object",
+  "properties": {
+   "baseline_median": {
+    "type": "number"
+   },
+   "baseline_mad": {
+    "type": "number"
+   },
+   "baseline_n": {
+    "type": "integer"
+   },
+   "baseline_start": {
+    "type": "string",
+    "description": "Local date, inclusive."
+   },
+   "baseline_end": {
+    "type": "string",
+    "description": "Local date, inclusive."
+   },
+   "delta": {
+    "type": "number",
+    "description": "Today minus baseline median, in the metric unit."
+   },
+   "z": {
+    "type": "number",
+    "nullable": true,
+    "description": "delta / max(1.4826 * MAD, floor); descriptive, not a test statistic."
+   },
+   "band": {
+    "type": "string",
+    "enum": [
+     "below",
+     "within",
+     "above"
+    ],
+    "nullable": true,
+    "description": "Descriptive position against the smallest worthwhile change; null when not defined."
+   }
+  },
+  "required": [
+   "baseline_median",
+   "baseline_mad",
+   "baseline_n",
+   "baseline_start",
+   "baseline_end",
+   "delta",
+   "z",
+   "band"
+  ],
+  "description": ""
+ },
+ "MetricValue": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "$ref": "MetricId"
+   },
+   "value": {
+    "type": "number",
+    "nullable": true,
+    "description": "Null = not available; never 0, NaN or carried forward."
+   },
+   "value_text": {
+    "type": "string",
+    "nullable": true,
+    "description": "Categorical value (e.g. unusual_pattern_flag: true | false | unknown)."
+   },
+   "unit": {
+    "type": "string"
+   },
+   "quality": {
+    "$ref": "Quality"
+   },
+   "evidence": {
+    "$ref": "Evidence"
+   },
+   "reasons": {
+    "type": "array",
+    "items": {
+     "$ref": "Reason"
+    },
+    "description": "Why value is null or quality is reduced; empty when ok."
+   },
+   "coverage_pct": {
+    "type": "number",
+    "nullable": true,
+    "description": "Share of the observation window with usable input, 0-100."
+   },
+   "sample_count": {
+    "type": "integer",
+    "nullable": true
+   },
+   "observed_s": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Observed duration in seconds."
+   },
+   "start_ts": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Start of the evidence window (unix s UTC)."
+   },
+   "end_ts": {
+    "type": "integer",
+    "nullable": true,
+    "description": "End (exclusive)."
+   },
+   "method_version": {
+    "type": "string"
+   },
+   "explain_id": {
+    "$ref": "MetricId",
+    "description": "GET /api/metrics/{explain_id} returns the method, citations and limits."
+   },
+   "components": {
+    "type": "array",
+    "items": {
+     "$ref": "Component"
+    },
+    "nullable": true,
+    "description": "Composite scores only."
+   },
+   "deviation": {
+    "$ref": "Deviation",
+    "nullable": true,
+    "description": "Personal baseline comparison where defined."
+   },
+   "details": {
+    "type": "object",
+    "additionalProperties": {
+     "type": "number",
+     "nullable": true
+    },
+    "nullable": true,
+    "description": "Extra named numbers (e.g. acute and chronic load, IQR)."
+   },
+   "reference": {
+    "$ref": "Reference",
+    "nullable": true,
+    "description": "Population context from the profile's age and sex; null where no norm is mapped."
+   }
+  },
+  "required": [
+   "id",
+   "value",
+   "value_text",
+   "unit",
+   "quality",
+   "evidence",
+   "reasons",
+   "coverage_pct",
+   "sample_count",
+   "observed_s",
+   "start_ts",
+   "end_ts",
+   "method_version",
+   "explain_id",
+   "components",
+   "deviation",
+   "details",
+   "reference"
+  ],
+  "description": ""
+ },
+ "Reference": {
+  "type": "object",
+  "properties": {
+   "band": {
+    "type": "string",
+    "nullable": true,
+    "description": "below | typical | above, or a named category (e.g. within_guideline); null when no band applies (see reason)."
+   },
+   "approx_percentile": {
+    "type": "number",
+    "nullable": true,
+    "description": "Interpolated between published percentiles; null if the source has few."
+   },
+   "percentile_bound": {
+    "type": "string",
+    "enum": [
+     "at_most",
+     "at_least"
+    ],
+    "nullable": true,
+    "description": "Set when the value lies outside the published percentile points."
+   },
+   "source_id": {
+    "type": "string",
+    "nullable": true,
+    "description": "Key of the cited source in the norm tables."
+   },
+   "caveat": {
+    "type": "string",
+    "nullable": true,
+    "description": "Measurement-context limits of the source."
+   },
+   "basis": {
+    "type": "string",
+    "description": "What was compared, e.g. the 7-day MVPA total, or value, age and sex."
+   },
+   "reason": {
+    "type": "string",
+    "nullable": true,
+    "description": "Why no band is shown; null when a band is."
+   }
+  },
+  "required": [
+   "band",
+   "approx_percentile",
+   "percentile_bound",
+   "source_id",
+   "caveat",
+   "basis",
+   "reason"
+  ],
+  "description": "Quiet population context next to the personal baseline, never a target or diagnosis."
+ },
+ "WearMinutes": {
+  "type": "object",
+  "properties": {
+   "on": {
+    "type": "number"
+   },
+   "probable_on": {
+    "type": "number"
+   },
+   "off": {
+    "type": "number"
+   },
+   "unknown": {
+    "type": "number"
+   }
+  },
+  "required": [
+   "on",
+   "probable_on",
+   "off",
+   "unknown"
+  ],
+  "description": ""
+ },
+ "ProfileUsed": {
+  "type": "object",
+  "properties": {
+   "age_years": {
+    "type": "integer",
+    "nullable": true
+   },
+   "sex": {
+    "type": "string",
+    "enum": [
+     "male",
+     "female"
+    ],
+    "nullable": true
+   },
+   "hrmax": {
+    "type": "number",
+    "nullable": true
+   },
+   "hrmax_source": {
+    "type": "string",
+    "enum": [
+     "override",
+     "tanaka",
+     "gulati"
+    ],
+    "nullable": true
+   },
+   "hrrest": {
+    "type": "number",
+    "nullable": true
+   },
+   "hrrest_source": {
+    "type": "string",
+    "enum": [
+     "override"
+    ],
+    "nullable": true
+   },
+   "sleep_target_min": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "age_years",
+   "sex",
+   "hrmax",
+   "hrmax_source",
+   "hrrest",
+   "hrrest_source",
+   "sleep_target_min"
+  ],
+  "description": "Profile values used for this day's computation (provenance)."
+ },
+ "ZoneMinutes": {
+  "type": "object",
+  "properties": {
+   "below_zone": {
+    "type": "number"
+   },
+   "zone_1": {
+    "type": "number"
+   },
+   "zone_2": {
+    "type": "number"
+   },
+   "zone_3": {
+    "type": "number"
+   },
+   "zone_4": {
+    "type": "number"
+   },
+   "zone_5": {
+    "type": "number"
+   },
+   "above_reference": {
+    "type": "number"
+   },
+   "unknown": {
+    "type": "number",
+    "description": "Minutes with no valid HR (also non-wear)."
+   }
+  },
+  "required": [
+   "below_zone",
+   "zone_1",
+   "zone_2",
+   "zone_3",
+   "zone_4",
+   "zone_5",
+   "above_reference",
+   "unknown"
+  ],
+  "description": "Minutes per Karvonen reserve bucket (one decimal)."
+ },
+ "HrZones": {
+  "type": "object",
+  "properties": {
+   "scheme": {
+    "type": "string",
+    "description": "Zone edge scheme: hrr_40_60_70_80_90 = 40/60/70/80/90 % of heart-rate reserve."
+   },
+   "hrmax": {
+    "type": "number"
+   },
+   "hrrest": {
+    "type": "number"
+   },
+   "boundaries_bpm": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "description": "Six bpm values at reserve fractions 0.4, 0.6, 0.7, 0.8, 0.9, 1.0."
+   },
+   "minutes": {
+    "$ref": "ZoneMinutes"
+   }
+  },
+  "required": [
+   "scheme",
+   "hrmax",
+   "hrrest",
+   "boundaries_bpm",
+   "minutes"
+  ],
+  "description": ""
+ },
+ "SleepRef": {
+  "type": "object",
+  "properties": {
+   "onset_ts": {
+    "type": "integer"
+   },
+   "final_awakening_ts": {
+    "type": "integer"
+   },
+   "sleep_date": {
+    "type": "string",
+    "description": "Local date the sleep belongs to (date of the final awakening)."
+   }
+  },
+  "required": [
+   "onset_ts",
+   "final_awakening_ts",
+   "sleep_date"
+  ],
+  "description": ""
+ },
+ "ActivitySession": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "start_ts": {
+    "type": "integer"
+   },
+   "end_ts": {
+    "type": "integer"
+   },
+   "duration_min": {
+    "type": "number"
+   },
+   "origin": {
+    "type": "string",
+    "enum": [
+     "automatic",
+     "user"
+    ]
+   },
+   "confirmed": {
+    "type": "boolean"
+   },
+   "sport": {
+    "type": "string",
+    "nullable": true
+   },
+   "suggested_sport": {
+    "$ref": "SportSuggestion",
+    "nullable": true,
+    "description": "Automatic, unlabelled sessions only; experimental, never replaces a user's sport."
+   },
+   "strain": {
+    "$ref": "MetricValue"
+   },
+   "strain_estimate": {
+    "$ref": "MetricValue"
+   },
+   "load": {
+    "$ref": "MetricValue"
+   },
+   "zones": {
+    "$ref": "HrZones",
+    "nullable": true
+   },
+   "zone_quality": {
+    "$ref": "Quality"
+   },
+   "zone_reasons": {
+    "type": "array",
+    "items": {
+     "$ref": "Reason"
+    }
+   }
+  },
+  "required": [
+   "id",
+   "start_ts",
+   "end_ts",
+   "duration_min",
+   "origin",
+   "confirmed",
+   "sport",
+   "suggested_sport",
+   "strain",
+   "strain_estimate",
+   "load",
+   "zones",
+   "zone_quality",
+   "zone_reasons"
+  ],
+  "description": ""
+ },
+ "SportSuggestion": {
+  "type": "object",
+  "properties": {
+   "label": {
+    "type": "string"
+   },
+   "probability": {
+    "type": "number",
+    "description": "Mean over the session's 60 s windows, at least 0.6."
+   },
+   "model_version": {
+    "type": "string"
+   },
+   "evidence": {
+    "type": "string",
+    "enum": [
+     "experimental"
+    ]
+   }
+  },
+  "required": [
+   "label",
+   "probability",
+   "model_version",
+   "evidence"
+  ],
+  "description": ""
+ },
+ "ActivitySessions": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "items": {
+    "type": "array",
+    "items": {
+     "$ref": "ActivitySession"
+    }
+   },
+   "reasons": {
+    "type": "array",
+    "items": {
+     "$ref": "Reason"
+    }
+   }
+  },
+  "required": [
+   "date",
+   "items",
+   "reasons"
+  ],
+  "description": ""
+ },
+ "SessionUpdate": {
+  "type": "object",
+  "properties": {
+   "start_ts": {
+    "type": "integer"
+   },
+   "end_ts": {
+    "type": "integer"
+   },
+   "confirmed": {
+    "type": "boolean"
+   },
+   "sport": {
+    "type": "string",
+    "nullable": true
+   }
+  },
+  "required": [
+   "start_ts",
+   "end_ts",
+   "confirmed",
+   "sport"
+  ],
+  "description": ""
+ },
+ "Workout": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "origin": {
+    "type": "string",
+    "enum": [
+     "automatic",
+     "user"
+    ],
+    "description": "Automatic candidates are not proof of exercise."
+   },
+   "start_ts": {
+    "type": "integer"
+   },
+   "end_ts": {
+    "type": "integer"
+   },
+   "duration_min": {
+    "type": "number"
+   },
+   "avg_hr": {
+    "type": "number"
+   },
+   "max_hr": {
+    "type": "number"
+   },
+   "trimp_integrated": {
+    "type": "number",
+    "description": "AU."
+   },
+   "zone_minutes": {
+    "$ref": "ZoneMinutes"
+   },
+   "energy_gross_kcal": {
+    "type": "number",
+    "nullable": true
+   },
+   "hr_recovery_60s": {
+    "type": "number",
+    "nullable": true
+   },
+   "quality": {
+    "$ref": "Quality"
+   }
+  },
+  "required": [
+   "id",
+   "origin",
+   "start_ts",
+   "end_ts",
+   "duration_min",
+   "avg_hr",
+   "max_hr",
+   "trimp_integrated",
+   "zone_minutes",
+   "energy_gross_kcal",
+   "hr_recovery_60s",
+   "quality"
+  ],
+  "description": ""
+ },
+ "Insight": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "metric_id": {
+    "$ref": "MetricId"
+   },
+   "direction": {
+    "type": "string",
+    "enum": [
+     "up",
+     "down",
+     "flat"
+    ],
+    "nullable": true,
+    "description": "Direction versus baseline."
+   },
+   "text": {
+    "type": "string",
+    "description": "Rule-based, factual sentence (never advice or diagnosis)."
+   }
+  },
+  "required": [
+   "id",
+   "metric_id",
+   "direction",
+   "text"
+  ],
+  "description": ""
+ },
+ "DaySummary": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "timezone": {
+    "type": "string"
+   },
+   "utc_offset_s": {
+    "type": "integer",
+    "description": "Offset at the start of the local day."
+   },
+   "start_ts": {
+    "type": "integer",
+    "description": "Local midnight as unix seconds UTC."
+   },
+   "end_ts": {
+    "type": "integer",
+    "description": "Next local midnight (exclusive)."
+   },
+   "duration_s": {
+    "type": "integer",
+    "description": "82800, 86400 or 90000."
+   },
+   "complete": {
+    "type": "boolean",
+    "description": "False while the day is still in progress; metrics then describe the observed portion."
+   },
+   "has_data": {
+    "type": "boolean"
+   },
+   "computed_at": {
+    "type": "integer"
+   },
+   "method_version": {
+    "type": "string"
+   },
+   "quality": {
+    "$ref": "Quality"
+   },
+   "wear": {
+    "$ref": "WearMinutes"
+   },
+   "profile_used": {
+    "$ref": "ProfileUsed"
+   },
+   "sleep": {
+    "$ref": "SleepRef",
+    "nullable": true,
+    "description": "Main sleep that ended on this date."
+   },
+   "hr_zones": {
+    "$ref": "HrZones",
+    "nullable": true
+   },
+   "workouts": {
+    "type": "array",
+    "items": {
+     "$ref": "Workout"
+    }
+   },
+   "insights": {
+    "type": "array",
+    "items": {
+     "$ref": "Insight"
+    },
+    "description": "At most 4."
+   },
+   "metrics": {
+    "type": "object",
+    "additionalProperties": {
+     "$ref": "MetricValue"
+    },
+    "keys": "DailyMetricId",
+    "description": "Every daily metric id is present; unavailable ones have value null."
+   }
+  },
+  "required": [
+   "date",
+   "timezone",
+   "utc_offset_s",
+   "start_ts",
+   "end_ts",
+   "duration_s",
+   "complete",
+   "has_data",
+   "computed_at",
+   "method_version",
+   "quality",
+   "wear",
+   "profile_used",
+   "sleep",
+   "hr_zones",
+   "workouts",
+   "insights",
+   "metrics"
+  ],
+  "description": ""
+ },
+ "HrPoints": {
+  "type": "object",
+  "properties": {
+   "t": {
+    "type": "array",
+    "items": {
+     "type": "integer"
+    },
+    "description": "Sample times, unix s UTC, ascending."
+   },
+   "bpm": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "nullable": true
+    },
+    "description": "Mean HR per bucket; null = no valid sample."
+   },
+   "min": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "nullable": true
+    },
+    "nullable": true,
+    "description": "Bucket minimum; null array when step_s = 1."
+   },
+   "max": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "nullable": true
+    },
+    "nullable": true,
+    "description": "Bucket maximum; null array when step_s = 1."
+   }
+  },
+  "required": [
+   "t",
+   "bpm",
+   "min",
+   "max"
+  ],
+  "description": ""
+ },
+ "HrSeries": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "start_ts": {
+    "type": "integer",
+    "description": "Inclusive."
+   },
+   "end_ts": {
+    "type": "integer",
+    "description": "Exclusive."
+   },
+   "step_s": {
+    "type": "integer",
+    "description": "Bucket length: 1, 5, 15, 60, 300 or 900."
+   },
+   "agg": {
+    "type": "string",
+    "enum": [
+     "none",
+     "mean"
+    ],
+    "description": "none when step_s = 1."
+   },
+   "points": {
+    "$ref": "HrPoints"
+   }
+  },
+  "required": [
+   "date",
+   "start_ts",
+   "end_ts",
+   "step_s",
+   "agg",
+   "points"
+  ],
+  "description": ""
+ },
+ "RrRecords": {
+  "type": "object",
+  "properties": {
+   "t": {
+    "type": "array",
+    "items": {
+     "type": "integer"
+    },
+    "description": "Record timestamps, unix s UTC."
+   },
+   "rr_ms": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    },
+    "description": "Per record, 1-4 intervals in milliseconds (ticks already converted)."
+   },
+   "artifact": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "boolean"
+     }
+    },
+    "nullable": true,
+    "description": "true = flagged by the artifact mask; null when ordering is not verified."
+   }
+  },
+  "required": [
+   "t",
+   "rr_ms",
+   "artifact"
+  ],
+  "description": ""
+ },
+ "RrSeries": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "start_ts": {
+    "type": "integer"
+   },
+   "end_ts": {
+    "type": "integer"
+   },
+   "ordering_verified": {
+    "type": "boolean",
+    "description": "False means RR-derived HRV is unsupported for this range."
+   },
+   "records": {
+    "$ref": "RrRecords"
+   }
+  },
+  "required": [
+   "date",
+   "start_ts",
+   "end_ts",
+   "ordering_verified",
+   "records"
+  ],
+  "description": ""
+ },
+ "ActivitySeries": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "start_ts": {
+    "type": "integer"
+   },
+   "end_ts": {
+    "type": "integer"
+   },
+   "step_s": {
+    "type": "integer",
+    "description": "Always 60."
+   },
+   "t": {
+    "type": "array",
+    "items": {
+     "type": "integer"
+    }
+   },
+   "orientation_activity": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "nullable": true
+    },
+    "description": "Mean absolute 5-s wrist angle change in degrees per 5 s (0-180); null = unknown. Not activity counts."
+   },
+   "wear": {
+    "type": "array",
+    "items": {
+     "type": "string",
+     "enum": [
+      "on",
+      "probable_on",
+      "off",
+      "unknown"
+     ]
+    },
+    "description": "Wear state per minute."
+   }
+  },
+  "required": [
+   "date",
+   "start_ts",
+   "end_ts",
+   "step_s",
+   "t",
+   "orientation_activity",
+   "wear"
+  ],
+  "description": ""
+ },
+ "StressWindowState": {
+  "type": "string",
+  "enum": [
+   "scored",
+   "unscored",
+   "not_still",
+   "excluded"
+  ]
+ },
+ "StressStrip": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "start_ts": {
+    "type": "integer"
+   },
+   "end_ts": {
+    "type": "integer"
+   },
+   "step_s": {
+    "type": "integer",
+    "description": "Always 300."
+   },
+   "visible": {
+    "type": "boolean",
+    "description": "False when the daily value is null (e.g. too little RR coverage); then the window arrays are empty."
+   },
+   "level_labels": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "description": "Labels of levels 0-3: Low, Moderate, Elevated, High."
+   },
+   "metric": {
+    "$ref": "MetricValue",
+    "description": "autonomic_load_still: Pulso convention, not WHOOP-equivalent; reasons explain a null."
+   },
+   "t": {
+    "type": "array",
+    "items": {
+     "type": "integer"
+    },
+    "description": "Window starts, unix s UTC, every 300 s from local midnight over the elapsed day."
+   },
+   "state": {
+    "type": "array",
+    "items": {
+     "$ref": "StressWindowState"
+    },
+    "description": "scored; unscored = still waking but RR gate or reference missing; not_still = movement or missing motion/HR/wear; excluded = sleep or exercise candidate."
+   },
+   "level": {
+    "type": "array",
+    "items": {
+     "type": "integer",
+     "nullable": true
+    },
+    "description": "0-3 for scored windows, else null."
+   },
+   "score": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "nullable": true
+    },
+    "description": "Window score 0-1 for scored windows, else null."
+   }
+  },
+  "required": [
+   "date",
+   "start_ts",
+   "end_ts",
+   "step_s",
+   "visible",
+   "level_labels",
+   "metric",
+   "t",
+   "state",
+   "level",
+   "score"
+  ],
+  "description": "Autonomic load while still per 5-min window (science §11.3)."
+ },
+ "SleepStage": {
+  "type": "string",
+  "enum": [
+   "wake",
+   "light",
+   "deep",
+   "rem",
+   "unknown"
+  ]
+ },
+ "SleepStageClass": {
+  "type": "string",
+  "enum": [
+   "wake",
+   "light",
+   "deep",
+   "rem"
+  ]
+ },
+ "SleepHypnogramState": {
+  "type": "string",
+  "enum": [
+   "sleep",
+   "wake",
+   "light",
+   "deep",
+   "rem",
+   "unknown"
+  ]
+ },
+ "StageProbabilities": {
+  "type": "object",
+  "properties": {
+   "wake": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1
+   },
+   "light": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1
+   },
+   "deep": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1
+   },
+   "rem": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1
+   }
+  },
+  "required": [
+   "wake",
+   "light",
+   "deep",
+   "rem"
+  ],
+  "description": ""
+ },
+ "SleepEpochs": {
+  "type": "object",
+  "properties": {
+   "start_ts": {
+    "type": "integer"
+   },
+   "step_s": {
+    "type": "integer",
+    "description": "30 for stages; 60 for the binary fallback."
+   },
+   "states": {
+    "type": "array",
+    "items": {
+     "$ref": "SleepHypnogramState"
+    },
+    "description": "Stage view uses SleepStage only; fallback uses sleep/wake/unknown. Never mix sleep and stage labels."
+   },
+   "probability": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1,
+     "nullable": true
+    },
+    "description": "Posterior of the Viterbi-chosen stage, not maximum posterior. Null for unknown and binary fallback."
+   },
+   "probabilities": {
+    "type": "array",
+    "items": {
+     "$ref": "StageProbabilities",
+     "nullable": true
+    },
+    "description": "Four smoothed marginals summing to 1. Retained for confidence abstention; null for unavailable inputs/fallback."
+   },
+   "flags": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "description": "Per-epoch reasons; same length as states and both probability arrays."
+   }
+  },
+  "required": [
+   "start_ts",
+   "step_s",
+   "states",
+   "probability",
+   "probabilities",
+   "flags"
+  ],
+  "description": ""
+ },
+ "ConfidenceInterval": {
+  "type": "object",
+  "properties": {
+   "low": {
+    "type": "number"
+   },
+   "high": {
+    "type": "number"
+   },
+   "valid_replicates": {
+    "type": "integer",
+    "minimum": 0
+   }
+  },
+  "required": [
+   "low",
+   "high",
+   "valid_replicates"
+  ],
+  "description": "Subject-cluster bootstrap percentile 95% interval; null parent means undefined."
+ },
+ "StageAgreement": {
+  "type": "object",
+  "properties": {
+   "sensitivity": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true
+   },
+   "specificity": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true
+   },
+   "ppv": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true
+   },
+   "reference_epochs": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "predicted_epochs": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "ci95": {
+    "type": "object",
+    "properties": {
+     "sensitivity": {
+      "$ref": "ConfidenceInterval",
+      "nullable": true
+     },
+     "specificity": {
+      "$ref": "ConfidenceInterval",
+      "nullable": true
+     },
+     "ppv": {
+      "$ref": "ConfidenceInterval",
+      "nullable": true
+     }
+    },
+    "required": [
+     "sensitivity",
+     "specificity",
+     "ppv"
+    ],
+    "description": ""
+   }
+  },
+  "required": [
+   "sensitivity",
+   "specificity",
+   "ppv",
+   "reference_epochs",
+   "predicted_epochs",
+   "ci95"
+  ],
+  "description": ""
+ },
+ "StageValidationAgreement": {
+  "type": "object",
+  "properties": {
+   "kappa_4class": {
+    "type": "number",
+    "minimum": -1,
+    "maximum": 1,
+    "nullable": true
+   },
+   "kappa_3class": {
+    "type": "number",
+    "minimum": -1,
+    "maximum": 1,
+    "nullable": true
+   },
+   "accuracy": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true,
+    "description": "Four-class accuracy, fraction 0-1, not percent."
+   },
+   "accuracy_3class": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true
+   },
+   "macro_f1": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true
+   },
+   "stages": {
+    "type": "object",
+    "properties": {
+     "wake": {
+      "$ref": "StageAgreement"
+     },
+     "light": {
+      "$ref": "StageAgreement"
+     },
+     "deep": {
+      "$ref": "StageAgreement"
+     },
+     "rem": {
+      "$ref": "StageAgreement"
+     }
+    },
+    "required": [
+     "wake",
+     "light",
+     "deep",
+     "rem"
+    ],
+    "description": ""
+   },
+   "ci95": {
+    "type": "object",
+    "properties": {
+     "kappa_4class": {
+      "$ref": "ConfidenceInterval",
+      "nullable": true
+     },
+     "kappa_3class": {
+      "$ref": "ConfidenceInterval",
+      "nullable": true
+     },
+     "accuracy": {
+      "$ref": "ConfidenceInterval",
+      "nullable": true
+     },
+     "accuracy_3class": {
+      "$ref": "ConfidenceInterval",
+      "nullable": true
+     },
+     "macro_f1": {
+      "$ref": "ConfidenceInterval",
+      "nullable": true
+     }
+    },
+    "required": [
+     "kappa_4class",
+     "kappa_3class",
+     "accuracy",
+     "accuracy_3class",
+     "macro_f1"
+    ],
+    "description": ""
+   }
+  },
+  "required": [
+   "kappa_4class",
+   "kappa_3class",
+   "accuracy",
+   "accuracy_3class",
+   "macro_f1",
+   "stages",
+   "ci95"
+  ],
+  "description": "Undefined statistics are null, never zero. Aggregation identified by enclosing field."
+ },
+ "StageConfusionMatrix": {
+  "type": "object",
+  "properties": {
+   "reference_order": {
+    "type": "array",
+    "items": {
+     "$ref": "SleepStageClass"
+    }
+   },
+   "prediction_order": {
+    "type": "array",
+    "items": {
+     "$ref": "SleepStage"
+    }
+   },
+   "counts": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     }
+    }
+   }
+  },
+  "required": [
+   "reference_order",
+   "prediction_order",
+   "counts"
+  ],
+  "description": "Rows are PSG W/L/D/R. Columns W/L/D/R, optionally unknown last after abstention. Integers, not percentages."
+ },
+ "StageBlandAltman": {
+  "type": "object",
+  "properties": {
+   "unit": {
+    "type": "string",
+    "enum": [
+     "min"
+    ]
+   },
+   "n_nights": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "bias": {
+    "type": "number",
+    "nullable": true,
+    "description": "Estimate minus PSG reference minutes."
+   },
+   "loa_low": {
+    "type": "number",
+    "nullable": true
+   },
+   "loa_high": {
+    "type": "number",
+    "nullable": true
+   },
+   "proportional_bias_slope": {
+    "type": "number",
+    "nullable": true
+   },
+   "ci95": {
+    "type": "object",
+    "properties": {
+     "bias": {
+      "$ref": "ConfidenceInterval",
+      "nullable": true
+     },
+     "loa_low": {
+      "$ref": "ConfidenceInterval",
+      "nullable": true
+     },
+     "loa_high": {
+      "$ref": "ConfidenceInterval",
+      "nullable": true
+     },
+     "proportional_bias_slope": {
+      "$ref": "ConfidenceInterval",
+      "nullable": true
+     }
+    },
+    "required": [
+     "bias",
+     "loa_low",
+     "loa_high",
+     "proportional_bias_slope"
+    ],
+    "description": ""
+   },
+   "loa_unavailable_reason": {
+    "type": "string",
+    "enum": [
+     "fewer_than_two_complete_nights"
+    ],
+    "nullable": true,
+    "description": "Why the limits of agreement are null: fewer than two complete held-out nights (all CIs then null too). Null when the limits exist."
+   }
+  },
+  "required": [
+   "unit",
+   "n_nights",
+   "bias",
+   "loa_low",
+   "loa_high",
+   "proportional_bias_slope",
+   "ci95",
+   "loa_unavailable_reason"
+  ],
+  "description": ""
+ },
+ "StageReliabilityBin": {
+  "type": "object",
+  "properties": {
+   "lower": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1
+   },
+   "upper": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1
+   },
+   "n_epochs": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "mean_probability": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true
+   },
+   "accuracy": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true
+   }
+  },
+  "required": [
+   "lower",
+   "upper",
+   "n_epochs",
+   "mean_probability",
+   "accuracy"
+  ],
+  "description": ""
+ },
+ "SleepStageValidation": {
+  "type": "object",
+  "properties": {
+   "status": {
+    "type": "string",
+    "enum": [
+     "evaluated",
+     "synthetic"
+    ],
+    "description": "Synthetic is a fixture demonstration and never evidence for enabling a production model."
+   },
+   "agreement": {
+    "type": "string",
+    "enum": [
+     "meets_targets",
+     "low_agreement",
+     "not_evaluated"
+    ]
+   },
+   "model_version": {
+    "type": "string"
+   },
+   "model_sha256": {
+    "type": "string",
+    "nullable": true
+   },
+   "dataset": {
+    "type": "string"
+   },
+   "dataset_version": {
+    "type": "string"
+   },
+   "dataset_doi": {
+    "type": "string"
+   },
+   "dataset_license": {
+    "type": "string"
+   },
+   "protocol": {
+    "type": "string",
+    "enum": [
+     "leave_one_subject_out"
+    ]
+   },
+   "n_subjects": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "n_nights": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "n_epochs": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "eligible_epochs": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "displayed_epochs": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "excluded_nights": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "failed_thresholds": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "domain_shift": {
+    "type": "string",
+    "enum": [
+     "apple_watch_to_whoop_unvalidated"
+    ],
+    "description": "No WHOOP+PSG external validation is implied by these results."
+   },
+   "kappa_4class": {
+    "type": "number",
+    "nullable": true,
+    "description": "Primary pre-abstention equal-subject mean; details in subject_mean."
+   },
+   "kappa_3class": {
+    "type": "number",
+    "nullable": true
+   },
+   "accuracy": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true
+   },
+   "accuracy_3class": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true
+   },
+   "stages": {
+    "type": "object",
+    "properties": {
+     "wake": {
+      "$ref": "StageAgreement"
+     },
+     "light": {
+      "$ref": "StageAgreement"
+     },
+     "deep": {
+      "$ref": "StageAgreement"
+     },
+     "rem": {
+      "$ref": "StageAgreement"
+     }
+    },
+    "required": [
+     "wake",
+     "light",
+     "deep",
+     "rem"
+    ],
+    "description": ""
+   },
+   "subject_mean": {
+    "$ref": "StageValidationAgreement"
+   },
+   "pooled": {
+    "$ref": "StageValidationAgreement"
+   },
+   "displayed_conditional": {
+    "$ref": "StageValidationAgreement"
+   },
+   "displayed_sensitivity": {
+    "type": "object",
+    "properties": {
+     "wake": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "nullable": true
+     },
+     "light": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "nullable": true
+     },
+     "deep": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "nullable": true
+     },
+     "rem": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "nullable": true
+     }
+    },
+    "required": [
+     "wake",
+     "light",
+     "deep",
+     "rem"
+    ],
+    "description": ""
+   },
+   "confusion_matrix": {
+    "$ref": "StageConfusionMatrix"
+   },
+   "displayed_confusion_matrix": {
+    "$ref": "StageConfusionMatrix"
+   },
+   "confusion_matrix_3class": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "description": "3x3 pooled matrix, PSG rows/predicted columns wake,nrem,rem."
+   },
+   "bland_altman": {
+    "type": "object",
+    "properties": {
+     "wake": {
+      "$ref": "StageBlandAltman"
+     },
+     "light": {
+      "$ref": "StageBlandAltman"
+     },
+     "deep": {
+      "$ref": "StageBlandAltman"
+     },
+     "rem": {
+      "$ref": "StageBlandAltman"
+     },
+     "tst": {
+      "$ref": "StageBlandAltman"
+     },
+     "waso": {
+      "$ref": "StageBlandAltman"
+     }
+    },
+    "required": [
+     "wake",
+     "light",
+     "deep",
+     "rem",
+     "tst",
+     "waso"
+    ],
+    "description": ""
+   },
+   "brier_score": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 2,
+    "nullable": true
+   },
+   "reliability_bins": {
+    "type": "array",
+    "items": {
+     "$ref": "StageReliabilityBin"
+    }
+   },
+   "limitations": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   }
+  },
+  "required": [
+   "status",
+   "agreement",
+   "model_version",
+   "model_sha256",
+   "dataset",
+   "dataset_version",
+   "dataset_doi",
+   "dataset_license",
+   "protocol",
+   "n_subjects",
+   "n_nights",
+   "n_epochs",
+   "eligible_epochs",
+   "displayed_epochs",
+   "excluded_nights",
+   "failed_thresholds",
+   "domain_shift",
+   "kappa_4class",
+   "kappa_3class",
+   "accuracy",
+   "accuracy_3class",
+   "stages",
+   "subject_mean",
+   "pooled",
+   "displayed_conditional",
+   "displayed_sensitivity",
+   "confusion_matrix",
+   "displayed_confusion_matrix",
+   "confusion_matrix_3class",
+   "bland_altman",
+   "brier_score",
+   "reliability_bins",
+   "limitations"
+  ],
+  "description": "Summary of the frozen held-out model report; not measurements of the user's night. Full local report retains per-subject metrics, plots, exclusions and robustness experiments."
+ },
+ "SleepStageSummary": {
+  "type": "object",
+  "properties": {
+   "minutes": {
+    "type": "object",
+    "properties": {
+     "wake": {
+      "type": "number",
+      "minimum": 0
+     },
+     "light": {
+      "type": "number",
+      "minimum": 0
+     },
+     "deep": {
+      "type": "number",
+      "minimum": 0
+     },
+     "rem": {
+      "type": "number",
+      "minimum": 0
+     },
+     "unknown": {
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "wake",
+     "light",
+     "deep",
+     "rem",
+     "unknown"
+    ],
+    "description": ""
+   },
+   "percent_of_interval": {
+    "type": "object",
+    "properties": {
+     "wake": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "light": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "deep": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "rem": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "unknown": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     }
+    },
+    "required": [
+     "wake",
+     "light",
+     "deep",
+     "rem",
+     "unknown"
+    ],
+    "description": ""
+   },
+   "percent_of_estimated_sleep": {
+    "type": "object",
+    "properties": {
+     "wake": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "nullable": true
+     },
+     "light": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "nullable": true
+     },
+     "deep": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "nullable": true
+     },
+     "rem": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "nullable": true
+     }
+    },
+    "required": [
+     "wake",
+     "light",
+     "deep",
+     "rem"
+    ],
+    "description": ""
+   },
+   "estimated_tst_min": {
+    "type": "number",
+    "minimum": 0
+   },
+   "known_stage_coverage_pct": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 100
+   },
+   "unrepresented_seconds": {
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 29
+   },
+   "deep_latency_min": {
+    "type": "number",
+    "minimum": 0,
+    "nullable": true
+   },
+   "rem_latency_min": {
+    "type": "number",
+    "minimum": 0,
+    "nullable": true
+   },
+   "descriptive_cycle_count": {
+    "type": "integer",
+    "minimum": 0,
+    "nullable": true
+   }
+  },
+  "required": [
+   "minutes",
+   "percent_of_interval",
+   "percent_of_estimated_sleep",
+   "estimated_tst_min",
+   "known_stage_coverage_pct",
+   "unrepresented_seconds",
+   "deep_latency_min",
+   "rem_latency_min",
+   "descriptive_cycle_count"
+  ],
+  "description": "Observed stage accounting, separate from binary sleep metrics. Null summary if <90% known labels or an unknown run >5 min; no unknown imputation."
+ },
+ "OvernightSeries": {
+  "type": "object",
+  "properties": {
+   "t": {
+    "type": "array",
+    "items": {
+     "type": "integer"
+    },
+    "description": "Five-minute window starts."
+   },
+   "hr_bpm": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "nullable": true
+    }
+   },
+   "rmssd_ms": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "nullable": true
+    }
+   },
+   "resp_rpm": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "nullable": true
+    }
+   }
+  },
+  "required": [
+   "t",
+   "hr_bpm",
+   "rmssd_ms",
+   "resp_rpm"
+  ],
+  "description": ""
+ },
+ "Nap": {
+  "type": "object",
+  "properties": {
+   "start_ts": {
+    "type": "integer"
+   },
+   "end_ts": {
+    "type": "integer"
+   },
+   "duration_min": {
+    "type": "number"
+   }
+  },
+  "required": [
+   "start_ts",
+   "end_ts",
+   "duration_min"
+  ],
+  "description": ""
+ },
+ "SleepPlan": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "timezone": {
+    "type": "string"
+   },
+   "wake_date": {
+    "type": "string"
+   },
+   "bedtime_ts": {
+    "type": "integer",
+    "nullable": true
+   },
+   "wake_ts": {
+    "type": "integer",
+    "nullable": true
+   },
+   "habitual_wake_min": {
+    "type": "number",
+    "nullable": true
+   },
+   "need_min": {
+    "type": "number",
+    "nullable": true
+   },
+   "latency_min": {
+    "type": "number",
+    "nullable": true
+   },
+   "wake_nights": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "latency_nights": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "consistency": {
+    "type": "number",
+    "nullable": true
+   },
+   "quality": {
+    "type": "string",
+    "enum": [
+     "low",
+     "insufficient"
+    ]
+   },
+   "evidence": {
+    "type": "string",
+    "enum": [
+     "convention"
+    ]
+   },
+   "reason": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "date",
+   "timezone",
+   "wake_date",
+   "bedtime_ts",
+   "wake_ts",
+   "habitual_wake_min",
+   "need_min",
+   "latency_min",
+   "wake_nights",
+   "latency_nights",
+   "consistency",
+   "quality",
+   "evidence",
+   "reason"
+  ],
+  "description": ""
+ },
+ "SleepNight": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string",
+    "description": "Wake-up date the night belongs to."
+   },
+   "timezone": {
+    "type": "string"
+   },
+   "window": {
+    "$ref": "SleepRef",
+    "nullable": true,
+    "description": "Null when no main sleep was detected."
+   },
+   "bed_time_ts": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Only from a diary entry; otherwise null."
+   },
+   "epochs": {
+    "$ref": "SleepEpochs",
+    "nullable": true,
+    "description": "Stage hypnogram when supported; otherwise the one-minute binary fallback."
+   },
+   "overnight": {
+    "$ref": "OvernightSeries"
+   },
+   "naps": {
+    "type": "array",
+    "items": {
+     "$ref": "Nap"
+    }
+   },
+   "stages_supported": {
+    "type": "boolean",
+    "description": "True only with a matching PSG-trained/evaluated artifact and passed nightly input gates; not clinical validity."
+   },
+   "experimental": {
+    "type": "boolean",
+    "const": true
+   },
+   "validation": {
+    "$ref": "SleepStageValidation",
+    "nullable": true,
+    "description": "Null until measured model evaluation exists; synthetic fixtures explicitly identified."
+   },
+   "stage_summary": {
+    "$ref": "SleepStageSummary",
+    "nullable": true
+   },
+   "flags": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "description": "e.g. no_validated_staging_model, domain_shift_unvalidated, insufficient_stage_coverage."
+   },
+   "limitations": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   }
+  },
+  "required": [
+   "date",
+   "timezone",
+   "window",
+   "bed_time_ts",
+   "epochs",
+   "overnight",
+   "naps",
+   "stages_supported",
+   "experimental",
+   "validation",
+   "stage_summary",
+   "flags",
+   "limitations"
+  ],
+  "description": ""
+ },
+ "TrendPoint": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "value": {
+    "type": "number",
+    "nullable": true
+   },
+   "quality": {
+    "$ref": "Quality"
+   },
+   "coverage_pct": {
+    "type": "number",
+    "nullable": true
+   },
+   "baseline_low": {
+    "type": "number",
+    "nullable": true
+   },
+   "baseline_median": {
+    "type": "number",
+    "nullable": true
+   },
+   "baseline_high": {
+    "type": "number",
+    "nullable": true
+   }
+  },
+  "required": [
+   "date",
+   "value",
+   "quality",
+   "coverage_pct",
+   "baseline_low",
+   "baseline_median",
+   "baseline_high"
+  ],
+  "description": ""
+ },
+ "BaselineStatus": {
+  "type": "object",
+  "properties": {
+   "state": {
+    "type": "string",
+    "enum": [
+     "calibrating",
+     "ready"
+    ]
+   },
+   "valid_days": {
+    "type": "integer",
+    "description": "Valid prior days in the 28-day window for the latest point."
+   },
+   "required_days": {
+    "type": "integer",
+    "description": "14 (plus >=5 in the last 7)."
+   },
+   "science_defined": {
+    "type": "boolean",
+    "description": "True when docs/science.md defines personal_baseline for this metric; otherwise a Pulso display convention."
+   },
+   "method": {
+    "type": "string",
+    "description": "median_mad_28d: median +/- max(1.4826 * MAD, floor) of the preceding 28 days; rmssd is banded in ln space and back-transformed."
+   },
+   "floor": {
+    "type": "number",
+    "nullable": true,
+    "description": "Floor in the band's working unit (bpm, ln-ms, breaths/min); null when none."
+   }
+  },
+  "required": [
+   "state",
+   "valid_days",
+   "required_days",
+   "science_defined",
+   "method",
+   "floor"
+  ],
+  "description": ""
+ },
+ "TrendSummary": {
+  "type": "object",
+  "properties": {
+   "latest": {
+    "type": "number",
+    "nullable": true
+   },
+   "latest_date": {
+    "type": "string",
+    "nullable": true
+   },
+   "previous_period_mean": {
+    "type": "number",
+    "nullable": true,
+    "description": "Mean over the equally long period before `from`."
+   },
+   "delta": {
+    "type": "number",
+    "nullable": true,
+    "description": "latest minus previous_period_mean."
+   },
+   "days_with_data": {
+    "type": "integer"
+   },
+   "days_total": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "latest",
+   "latest_date",
+   "previous_period_mean",
+   "delta",
+   "days_with_data",
+   "days_total"
+  ],
+  "description": ""
+ },
+ "Trend": {
+  "type": "object",
+  "properties": {
+   "metric_id": {
+    "$ref": "MetricId"
+   },
+   "name": {
+    "type": "string"
+   },
+   "unit": {
+    "type": "string"
+   },
+   "timezone": {
+    "type": "string"
+   },
+   "from": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   },
+   "evidence": {
+    "$ref": "Evidence"
+   },
+   "reference": {
+    "$ref": "Reference",
+    "nullable": true,
+    "description": "Population band of the latest value, where a norm applies."
+   },
+   "quality_latest": {
+    "$ref": "Quality"
+   },
+   "baseline": {
+    "$ref": "BaselineStatus"
+   },
+   "summary": {
+    "$ref": "TrendSummary"
+   },
+   "points": {
+    "type": "array",
+    "items": {
+     "$ref": "TrendPoint"
+    },
+    "description": "One per local date in range, ascending."
+   }
+  },
+  "required": [
+   "metric_id",
+   "name",
+   "unit",
+   "timezone",
+   "from",
+   "to",
+   "evidence",
+   "reference",
+   "quality_latest",
+   "baseline",
+   "summary",
+   "points"
+  ],
+  "description": ""
+ },
+ "Citation": {
+  "type": "object",
+  "properties": {
+   "key": {
+    "type": "string",
+    "description": "Reference key in docs/science.md, e.g. R05."
+   },
+   "authors": {
+    "type": "string"
+   },
+   "year": {
+    "type": "integer"
+   },
+   "title": {
+    "type": "string"
+   },
+   "doi": {
+    "type": "string",
+    "nullable": true,
+    "description": "Bare DOI; the app shows it as text and never fetches it."
+   }
+  },
+  "required": [
+   "key",
+   "authors",
+   "year",
+   "title",
+   "doi"
+  ],
+  "description": ""
+ },
+ "MetricInfo": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "$ref": "MetricId"
+   },
+   "name": {
+    "type": "string"
+   },
+   "group": {
+    "$ref": "MetricGroup"
+   },
+   "unit": {
+    "type": "string"
+   },
+   "evidence": {
+    "$ref": "Evidence"
+   },
+   "max_quality": {
+    "type": "string",
+    "enum": [
+     "ok",
+     "low"
+    ],
+    "description": "Best quality the method can reach."
+   },
+   "is_estimate": {
+    "type": "boolean",
+    "description": "True unless evidence is standard; the UI shows the Estimate badge."
+   },
+   "is_pulso_convention": {
+    "type": "boolean",
+    "description": "True for composites and thresholds that are Pulso's own."
+   },
+   "method": {
+    "type": "string",
+    "description": "Formula / algorithm summary."
+   },
+   "inputs": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "valid_range": {
+    "type": "string"
+   },
+   "citations": {
+    "type": "array",
+    "items": {
+     "$ref": "Citation"
+    }
+   },
+   "limitations": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "method_version": {
+    "type": "string"
+   },
+   "science_anchor": {
+    "type": "string",
+    "description": "Anchor id on the Science screen (equals id)."
+   },
+   "population_norm": {
+    "type": "string",
+    "nullable": true,
+    "description": "Norm table behind the metric's population band."
+   }
+  },
+  "required": [
+   "id",
+   "name",
+   "group",
+   "unit",
+   "evidence",
+   "max_quality",
+   "is_estimate",
+   "is_pulso_convention",
+   "method",
+   "inputs",
+   "valid_range",
+   "citations",
+   "limitations",
+   "method_version",
+   "science_anchor",
+   "population_norm"
+  ],
+  "description": ""
+ },
+ "MetricCatalogue": {
+  "type": "object",
+  "properties": {
+   "method_version": {
+    "type": "string"
+   },
+   "disclaimer": {
+    "type": "string"
+   },
+   "items": {
+    "type": "array",
+    "items": {
+     "$ref": "MetricInfo"
+    }
+   }
+  },
+  "required": [
+   "method_version",
+   "disclaimer",
+   "items"
+  ],
+  "description": ""
+ },
+ "QualityDay": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "hours_of_data": {
+    "type": "number",
+    "description": "Hours of valid HR data (0-25)."
+   },
+   "level": {
+    "type": "integer",
+    "description": "Heatmap level 0 (empty) to 4."
+   },
+   "wear_on_min": {
+    "type": "number"
+   },
+   "wear_probable_on_min": {
+    "type": "number"
+   },
+   "wear_off_min": {
+    "type": "number"
+   },
+   "wear_unknown_min": {
+    "type": "number"
+   },
+   "hr_coverage_pct": {
+    "type": "number"
+   },
+   "accel_coverage_pct": {
+    "type": "number",
+    "nullable": true
+   },
+   "rr_coverage_pct": {
+    "type": "number",
+    "nullable": true
+   },
+   "rr_artifact_pct": {
+    "type": "number",
+    "nullable": true
+   }
+  },
+  "required": [
+   "date",
+   "hours_of_data",
+   "level",
+   "wear_on_min",
+   "wear_probable_on_min",
+   "wear_off_min",
+   "wear_unknown_min",
+   "hr_coverage_pct",
+   "accel_coverage_pct",
+   "rr_coverage_pct",
+   "rr_artifact_pct"
+  ],
+  "description": ""
+ },
+ "Gap": {
+  "type": "object",
+  "properties": {
+   "start_ts": {
+    "type": "integer"
+   },
+   "end_ts": {
+    "type": "integer"
+   },
+   "duration_s": {
+    "type": "integer"
+   },
+   "kind": {
+    "type": "string",
+    "enum": [
+     "missing_history",
+     "non_wear",
+     "clock_discontinuity"
+    ]
+   }
+  },
+  "required": [
+   "start_ts",
+   "end_ts",
+   "duration_s",
+   "kind"
+  ],
+  "description": ""
+ },
+ "QualityReport": {
+  "type": "object",
+  "properties": {
+   "timezone": {
+    "type": "string"
+   },
+   "from": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   },
+   "days": {
+    "type": "array",
+    "items": {
+     "$ref": "QualityDay"
+    }
+   },
+   "gaps": {
+    "type": "array",
+    "items": {
+     "$ref": "Gap"
+    },
+    "description": "Gaps of at least 300 s, newest first."
+   },
+   "longest_gap_s": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "timezone",
+   "from",
+   "to",
+   "days",
+   "gaps",
+   "longest_gap_s"
+  ],
+  "description": ""
+ },
+ "HistorySpan": {
+  "type": "object",
+  "properties": {
+   "from": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "from",
+   "to"
+  ],
+  "description": ""
+ },
+ "HistoryComparison": {
+  "type": "object",
+  "properties": {
+   "n": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "median": {
+    "type": "number",
+    "nullable": true
+   },
+   "mean": {
+    "type": "number",
+    "nullable": true
+   },
+   "delta_median": {
+    "type": "number",
+    "nullable": true,
+    "description": "Selected period median minus reference median."
+   },
+   "cliffs_delta": {
+    "type": "number",
+    "nullable": true
+   },
+   "effect": {
+    "type": "string",
+    "enum": [
+     "negligible",
+     "small",
+     "medium",
+     "large"
+    ],
+    "nullable": true
+   },
+   "p": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true,
+    "description": "Mann-Whitney U, two-sided; null below the n gate."
+   },
+   "q": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true,
+    "description": "p adjusted across metrics (Benjamini-Hochberg)."
+   },
+   "unavailable": {
+    "type": "string",
+    "nullable": true
+   }
+  },
+  "required": [
+   "n",
+   "median",
+   "mean",
+   "delta_median",
+   "cliffs_delta",
+   "effect",
+   "p",
+   "q",
+   "unavailable"
+  ],
+  "description": ""
+ },
+ "HistoryMetric": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "$ref": "DailyMetricId"
+   },
+   "name": {
+    "type": "string"
+   },
+   "unit": {
+    "type": "string"
+   },
+   "group": {
+    "$ref": "MetricGroup"
+   },
+   "quality_counts": {
+    "type": "object",
+    "additionalProperties": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "description": "Number of included values by stored quality flag; no upgrade of estimates."
+   },
+   "unavailable_reasons": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "description": "Distinct stored reasons for unavailable values within the selected period."
+   },
+   "excluded_days": {
+    "type": "integer",
+    "minimum": 0,
+    "description": "Daily totals dropped: unfinished day or < 600 min wear."
+   },
+   "n": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "days_total": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "coverage_pct": {
+    "type": "number"
+   },
+   "mean": {
+    "type": "number",
+    "nullable": true
+   },
+   "median": {
+    "type": "number",
+    "nullable": true
+   },
+   "q1": {
+    "type": "number",
+    "nullable": true
+   },
+   "q3": {
+    "type": "number",
+    "nullable": true
+   },
+   "min": {
+    "type": "number",
+    "nullable": true
+   },
+   "min_date": {
+    "type": "string",
+    "nullable": true
+   },
+   "max": {
+    "type": "number",
+    "nullable": true
+   },
+   "max_date": {
+    "type": "string",
+    "nullable": true
+   },
+   "best": {
+    "type": "number",
+    "nullable": true
+   },
+   "best_date": {
+    "type": "string",
+    "nullable": true
+   },
+   "previous": {
+    "$ref": "HistoryComparison",
+    "nullable": true
+   },
+   "last_year": {
+    "$ref": "HistoryComparison",
+    "nullable": true
+   }
+  },
+  "required": [
+   "id",
+   "name",
+   "unit",
+   "group",
+   "quality_counts",
+   "unavailable_reasons",
+   "excluded_days",
+   "n",
+   "days_total",
+   "coverage_pct",
+   "mean",
+   "median",
+   "q1",
+   "q3",
+   "min",
+   "min_date",
+   "max",
+   "max_date",
+   "best",
+   "best_date",
+   "previous",
+   "last_year"
+  ],
+  "description": ""
+ },
+ "HistoryCoverageDay": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "wear_minutes": {
+    "type": "number"
+   },
+   "hr_coverage_pct": {
+    "type": "number"
+   },
+   "has_data": {
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "date",
+   "wear_minutes",
+   "hr_coverage_pct",
+   "has_data"
+  ],
+  "description": ""
+ },
+ "HistoryOverview": {
+  "type": "object",
+  "properties": {
+   "period": {
+    "type": "string",
+    "enum": [
+     "7d",
+     "30d",
+     "90d",
+     "1y",
+     "all",
+     "custom",
+     "week",
+     "month"
+    ]
+   },
+   "from": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   },
+   "timezone": {
+    "type": "string"
+   },
+   "first_data_date": {
+    "type": "string"
+   },
+   "previous_range": {
+    "$ref": "HistorySpan",
+    "nullable": true
+   },
+   "last_year_range": {
+    "$ref": "HistorySpan",
+    "nullable": true
+   },
+   "stale_days": {
+    "type": "integer",
+    "minimum": 0,
+    "description": "Stored days that predate a metric; 'pulso recompute' fills them."
+   },
+   "days_total": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "days_with_data": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "coverage": {
+    "type": "array",
+    "items": {
+     "$ref": "HistoryCoverageDay"
+    }
+   },
+   "metrics": {
+    "type": "array",
+    "items": {
+     "$ref": "HistoryMetric"
+    }
+   }
+  },
+  "required": [
+   "period",
+   "from",
+   "to",
+   "timezone",
+   "first_data_date",
+   "previous_range",
+   "last_year_range",
+   "stale_days",
+   "days_total",
+   "days_with_data",
+   "coverage",
+   "metrics"
+  ],
+  "description": ""
+ },
+ "HistoryWeekday": {
+  "type": "object",
+  "properties": {
+   "weekday": {
+    "type": "integer",
+    "minimum": 0,
+    "description": "0 = Monday (wake date)."
+   },
+   "n": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "median": {
+    "type": "number",
+    "nullable": true
+   },
+   "q1": {
+    "type": "number",
+    "nullable": true
+   },
+   "q3": {
+    "type": "number",
+    "nullable": true
+   }
+  },
+  "required": [
+   "weekday",
+   "n",
+   "median",
+   "q1",
+   "q3"
+  ],
+  "description": ""
+ },
+ "HistoryWeekend": {
+  "type": "object",
+  "properties": {
+   "weekday_n": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "weekend_n": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "weekday_median": {
+    "type": "number",
+    "nullable": true
+   },
+   "weekend_median": {
+    "type": "number",
+    "nullable": true
+   },
+   "delta_median": {
+    "type": "number",
+    "nullable": true
+   },
+   "p": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true
+   },
+   "unavailable": {
+    "type": "string",
+    "nullable": true
+   }
+  },
+  "required": [
+   "weekday_n",
+   "weekend_n",
+   "weekday_median",
+   "weekend_median",
+   "delta_median",
+   "p",
+   "unavailable"
+  ],
+  "description": ""
+ },
+ "HistoryDetail": {
+  "type": "object",
+  "properties": {
+   "period": {
+    "type": "string",
+    "enum": [
+     "7d",
+     "30d",
+     "90d",
+     "1y",
+     "all",
+     "custom",
+     "week",
+     "month"
+    ]
+   },
+   "from": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   },
+   "timezone": {
+    "type": "string"
+   },
+   "first_data_date": {
+    "type": "string"
+   },
+   "previous_range": {
+    "$ref": "HistorySpan",
+    "nullable": true
+   },
+   "last_year_range": {
+    "$ref": "HistorySpan",
+    "nullable": true
+   },
+   "stale_days": {
+    "type": "integer",
+    "minimum": 0,
+    "description": "Stored days that predate a metric; 'pulso recompute' fills them."
+   },
+   "metric": {
+    "$ref": "HistoryMetric"
+   },
+   "points": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string"
+      },
+      "value": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "date",
+      "value"
+     ],
+     "description": ""
+    }
+   },
+   "trend": {
+    "type": "object",
+    "properties": {
+     "n": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "slope_per_30d": {
+      "type": "number",
+      "nullable": true
+     },
+     "start_date": {
+      "type": "string",
+      "nullable": true
+     },
+     "end_date": {
+      "type": "string",
+      "nullable": true
+     },
+     "start_value": {
+      "type": "number",
+      "nullable": true
+     },
+     "end_value": {
+      "type": "number",
+      "nullable": true
+     },
+     "tau": {
+      "type": "number",
+      "nullable": true
+     },
+     "p": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "nullable": true
+     },
+     "lag1": {
+      "type": "number",
+      "nullable": true
+     },
+     "autocorrelated": {
+      "type": "boolean"
+     },
+     "text": {
+      "type": "string",
+      "nullable": true
+     },
+     "unavailable": {
+      "type": "string",
+      "nullable": true
+     }
+    },
+    "required": [
+     "n",
+     "slope_per_30d",
+     "start_date",
+     "end_date",
+     "start_value",
+     "end_value",
+     "tau",
+     "p",
+     "lag1",
+     "autocorrelated",
+     "text",
+     "unavailable"
+    ],
+    "description": ""
+   },
+   "change": {
+    "type": "object",
+    "properties": {
+     "date": {
+      "type": "string",
+      "nullable": true
+     },
+     "median_before": {
+      "type": "number",
+      "nullable": true
+     },
+     "median_after": {
+      "type": "number",
+      "nullable": true
+     },
+     "p": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "nullable": true
+     },
+     "unavailable": {
+      "type": "string",
+      "nullable": true
+     }
+    },
+    "required": [
+     "date",
+     "median_before",
+     "median_after",
+     "p",
+     "unavailable"
+    ],
+    "description": ""
+   },
+   "histogram": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "lo": {
+       "type": "number"
+      },
+      "hi": {
+       "type": "number"
+      },
+      "count": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "lo",
+      "hi",
+      "count"
+     ],
+     "description": ""
+    }
+   },
+   "weekdays": {
+    "type": "array",
+    "items": {
+     "$ref": "HistoryWeekday"
+    }
+   },
+   "weekend": {
+    "$ref": "HistoryWeekend"
+   }
+  },
+  "required": [
+   "period",
+   "from",
+   "to",
+   "timezone",
+   "first_data_date",
+   "previous_range",
+   "last_year_range",
+   "stale_days",
+   "metric",
+   "points",
+   "trend",
+   "change",
+   "histogram",
+   "weekdays",
+   "weekend"
+  ],
+  "description": ""
+ },
+ "HistorySleepGroup": {
+  "type": "object",
+  "properties": {
+   "n": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "onset_min": {
+    "type": "number",
+    "nullable": true,
+    "description": "Minutes from local midnight; negative = before."
+   },
+   "midpoint_min": {
+    "type": "number",
+    "nullable": true
+   },
+   "wake_min": {
+    "type": "number",
+    "nullable": true
+   }
+  },
+  "required": [
+   "n",
+   "onset_min",
+   "midpoint_min",
+   "wake_min"
+  ],
+  "description": ""
+ },
+ "HistoryAssociation": {
+  "type": "object",
+  "properties": {
+   "x_id": {
+    "$ref": "DailyMetricId"
+   },
+   "x_name": {
+    "type": "string"
+   },
+   "y_id": {
+    "$ref": "DailyMetricId"
+   },
+   "y_name": {
+    "type": "string"
+   },
+   "lag_days": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "shares_inputs": {
+    "type": "boolean",
+    "description": "One side is computed partly from the other."
+   },
+   "n": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "rho": {
+    "type": "number",
+    "nullable": true
+   },
+   "p": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true
+   },
+   "q": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1,
+    "nullable": true
+   },
+   "significant": {
+    "type": "boolean"
+   },
+   "unavailable": {
+    "type": "string",
+    "nullable": true
+   }
+  },
+  "required": [
+   "x_id",
+   "x_name",
+   "y_id",
+   "y_name",
+   "lag_days",
+   "shares_inputs",
+   "n",
+   "rho",
+   "p",
+   "q",
+   "significant",
+   "unavailable"
+  ],
+  "description": ""
+ },
+ "HistoryPatterns": {
+  "type": "object",
+  "properties": {
+   "period": {
+    "type": "string",
+    "enum": [
+     "7d",
+     "30d",
+     "90d",
+     "1y",
+     "all",
+     "custom",
+     "week",
+     "month"
+    ]
+   },
+   "from": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   },
+   "timezone": {
+    "type": "string"
+   },
+   "first_data_date": {
+    "type": "string"
+   },
+   "previous_range": {
+    "$ref": "HistorySpan",
+    "nullable": true
+   },
+   "last_year_range": {
+    "$ref": "HistorySpan",
+    "nullable": true
+   },
+   "stale_days": {
+    "type": "integer",
+    "minimum": 0,
+    "description": "Stored days that predate a metric; 'pulso recompute' fills them."
+   },
+   "sleep_timing": {
+    "type": "object",
+    "properties": {
+     "weekday": {
+      "$ref": "HistorySleepGroup"
+     },
+     "weekend": {
+      "$ref": "HistorySleepGroup"
+     },
+     "social_jetlag_min": {
+      "type": "number",
+      "nullable": true
+     },
+     "unavailable": {
+      "type": "string",
+      "nullable": true
+     }
+    },
+    "required": [
+     "weekday",
+     "weekend",
+     "social_jetlag_min",
+     "unavailable"
+    ],
+    "description": ""
+   },
+   "weekly": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "$ref": "DailyMetricId"
+      },
+      "name": {
+       "type": "string"
+      },
+      "unit": {
+       "type": "string"
+      },
+      "weekdays": {
+       "type": "array",
+       "items": {
+        "$ref": "HistoryWeekday"
+       }
+      },
+      "weekend": {
+       "$ref": "HistoryWeekend"
+      }
+     },
+     "required": [
+      "id",
+      "name",
+      "unit",
+      "weekdays",
+      "weekend"
+     ],
+     "description": ""
+    }
+   },
+   "associations": {
+    "type": "array",
+    "items": {
+     "$ref": "HistoryAssociation"
+    }
+   }
+  },
+  "required": [
+   "period",
+   "from",
+   "to",
+   "timezone",
+   "first_data_date",
+   "previous_range",
+   "last_year_range",
+   "stale_days",
+   "sleep_timing",
+   "weekly",
+   "associations"
+  ],
+  "description": ""
+ },
+ "HistoryExport": {
+  "type": "object",
+  "properties": {
+   "from": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   },
+   "timezone": {
+    "type": "string"
+   },
+   "days": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "number",
+      "nullable": true
+     }
+    },
+    "description": "Each row also carries its 'date' string."
+   }
+  },
+  "required": [
+   "from",
+   "to",
+   "timezone",
+   "days"
+  ],
+  "description": ""
+ }
+}

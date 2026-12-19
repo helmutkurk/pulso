@@ -1,0 +1,256 @@
+"""Versioned schema migrations, applied in order and tracked by PRAGMA user_version."""
+
+MIGRATIONS: tuple[str, ...] = (
+    # 1: ingestion core
+    """
+    CREATE TABLE devices (
+        id INTEGER PRIMARY KEY,
+        label TEXT NOT NULL UNIQUE,
+        created_at INTEGER NOT NULL DEFAULT (unixepoch())
+    );
+    CREATE TABLE raw_frames (
+        id INTEGER PRIMARY KEY,
+        device_id INTEGER NOT NULL REFERENCES devices(id),
+        recv_ms INTEGER NOT NULL,
+        channel TEXT,
+        packet_type INTEGER NOT NULL,
+        unix INTEGER,
+        hex TEXT NOT NULL,
+        UNIQUE (device_id, hex)
+    );
+    CREATE INDEX idx_raw_frames_type ON raw_frames(device_id, packet_type);
+    CREATE TABLE sync_state (
+        device_id INTEGER PRIMARY KEY REFERENCES devices(id),
+        end_data BLOB,
+        trim_cursor INTEGER,
+        last_unix INTEGER,
+        committed_at INTEGER,
+        acked_at INTEGER
+    );
+    """,
+    # 2: decoded tables
+    """
+    CREATE TABLE hr_1hz (
+        device_id INTEGER NOT NULL REFERENCES devices(id),
+        unix INTEGER NOT NULL,
+        hr INTEGER NOT NULL,
+        hr_alt INTEGER,
+        PRIMARY KEY (device_id, unix)
+    ) WITHOUT ROWID;
+    CREATE TABLE rr (
+        device_id INTEGER NOT NULL REFERENCES devices(id),
+        unix INTEGER NOT NULL,
+        idx INTEGER NOT NULL,
+        raw_ticks INTEGER NOT NULL,
+        rr_ms REAL NOT NULL,
+        PRIMARY KEY (device_id, unix, idx)
+    ) WITHOUT ROWID;
+    CREATE TABLE motion_1hz (
+        device_id INTEGER NOT NULL REFERENCES devices(id),
+        unix INTEGER NOT NULL,
+        motion REAL,
+        gx REAL, gy REAL, gz REAL,
+        steps_counter INTEGER,
+        activity_class INTEGER,
+        band_state INTEGER,
+        skin_temp_c REAL,
+        PRIMARY KEY (device_id, unix)
+    ) WITHOUT ROWID;
+    CREATE TABLE ppg (
+        device_id INTEGER NOT NULL REFERENCES devices(id),
+        unix INTEGER NOT NULL,
+        record_index INTEGER NOT NULL,
+        segment INTEGER NOT NULL,
+        base_raw INTEGER NOT NULL,
+        samples TEXT NOT NULL,
+        first_clipped INTEGER,
+        PRIMARY KEY (device_id, unix, record_index)
+    ) WITHOUT ROWID;
+    CREATE TABLE events (
+        raw_frame_id INTEGER PRIMARY KEY REFERENCES raw_frames(id),
+        device_id INTEGER NOT NULL REFERENCES devices(id),
+        unix INTEGER,
+        event_number INTEGER,
+        name TEXT,
+        body BLOB NOT NULL,
+        truncated INTEGER NOT NULL
+    );
+    CREATE INDEX idx_events_time ON events(device_id, unix);
+    """,
+    # 3: analytics outputs
+    """
+    CREATE TABLE profile (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        birth_date TEXT,
+        sex TEXT,
+        height_cm REAL,
+        weight_kg REAL,
+        hrmax_override INTEGER,
+        hrrest_override INTEGER,
+        hrmax_formula TEXT NOT NULL DEFAULT 'tanaka',
+        sleep_target_min INTEGER NOT NULL DEFAULT 480,
+        timezone TEXT NOT NULL DEFAULT 'UTC',
+        units TEXT NOT NULL DEFAULT 'metric',
+        theme TEXT NOT NULL DEFAULT 'system',
+        updated_at INTEGER
+    );
+    INSERT INTO profile (id) VALUES (1);
+    CREATE TABLE metric_runs (
+        id INTEGER PRIMARY KEY,
+        method_version TEXT NOT NULL,
+        started_at INTEGER NOT NULL,
+        finished_at INTEGER,
+        status TEXT NOT NULL,
+        details TEXT
+    );
+    CREATE TABLE daily_metrics (
+        date TEXT NOT NULL,
+        family TEXT NOT NULL,
+        metrics TEXT NOT NULL CHECK (json_valid(metrics)),
+        quality TEXT NOT NULL CHECK (json_valid(quality)),
+        run_id INTEGER REFERENCES metric_runs(id),
+        computed_at INTEGER NOT NULL,
+        PRIMARY KEY (date, family)
+    ) WITHOUT ROWID;
+    """,
+    # 4: independent live provenance and receive-time continuity diagnostics
+    """
+    ALTER TABLE rr ADD COLUMN provenance TEXT NOT NULL DEFAULT 'history'
+        CHECK (provenance = 'history');
+    CREATE TABLE live_runs (
+        id INTEGER PRIMARY KEY,
+        device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+        anchor_utc REAL NOT NULL,
+        elapsed_s REAL NOT NULL DEFAULT 0,
+        rr_s REAL NOT NULL DEFAULT 0,
+        passed INTEGER NOT NULL DEFAULT 0,
+        end_reason TEXT
+    );
+    CREATE TABLE live_notifications (
+        id INTEGER PRIMARY KEY,
+        device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+        session TEXT NOT NULL,
+        ordinal INTEGER NOT NULL,
+        utc REAL NOT NULL,
+        monotonic REAL NOT NULL,
+        hr INTEGER,
+        raw BLOB NOT NULL,
+        reason TEXT,
+        provenance TEXT NOT NULL DEFAULT 'live' CHECK (provenance = 'live'),
+        UNIQUE(session, ordinal)
+    );
+    CREATE INDEX idx_live_time ON live_notifications(utc);
+    CREATE TABLE live_rr (
+        notification_id INTEGER NOT NULL REFERENCES live_notifications(id) ON DELETE CASCADE,
+        idx INTEGER NOT NULL,
+        run_id INTEGER REFERENCES live_runs(id) ON DELETE CASCADE,
+        raw_ticks INTEGER NOT NULL,
+        beat_end REAL,
+        provenance TEXT NOT NULL DEFAULT 'live' CHECK (provenance = 'live'),
+        PRIMARY KEY(notification_id, idx)
+    );
+    CREATE INDEX idx_live_rr_run ON live_rr(run_id);
+    """,
+    # 5: lossless unsigned thermal candidate, including unavailable words
+    """
+    ALTER TABLE motion_1hz ADD COLUMN skin_temp_raw INTEGER
+        CHECK (skin_temp_raw BETWEEN 0 AND 65535);
+    """,
+    # 6: stable local activity annotations (never overwrite detected evidence)
+    """
+    CREATE TABLE activity_labels (
+        date TEXT NOT NULL,
+        session_id TEXT NOT NULL,
+        start_ts INTEGER NOT NULL,
+        end_ts INTEGER NOT NULL CHECK (end_ts > start_ts),
+        sport TEXT CHECK (sport IS NULL OR length(sport) BETWEEN 1 AND 80),
+        confirmed INTEGER NOT NULL CHECK (confirmed IN (0, 1)),
+        origin TEXT NOT NULL CHECK (origin IN ('automatic', 'user')),
+        PRIMARY KEY (date, session_id)
+    ) WITHOUT ROWID;
+    """,
+    # 7: frame-linked, versioned diagnostics and actual sync attempt ledger
+    """
+    CREATE TABLE frame_diagnostics (
+        raw_frame_id INTEGER PRIMARY KEY REFERENCES raw_frames(id),
+        decoder_version TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        fields TEXT NOT NULL CHECK (json_valid(fields))
+    );
+    CREATE TABLE sync_attempts (
+        id INTEGER PRIMARY KEY,
+        device_id INTEGER NOT NULL REFERENCES devices(id),
+        started_ms INTEGER NOT NULL,
+        finished_ms INTEGER,
+        outcome TEXT NOT NULL DEFAULT 'running',
+        integrity_errors INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE sync_boundaries (
+        id INTEGER PRIMARY KEY,
+        attempt_id INTEGER NOT NULL REFERENCES sync_attempts(id),
+        received INTEGER NOT NULL,
+        expected_word INTEGER,
+        end_token BLOB,
+        reject_reason TEXT,
+        committed_ms INTEGER NOT NULL,
+        acked_ms INTEGER
+    );
+    """,
+    # 8: explicit daily journal answers, independent of sensor history
+    """
+    CREATE TABLE journal_habits (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL COLLATE NOCASE UNIQUE CHECK (length(name) BETWEEN 1 AND 80)
+    );
+    CREATE TABLE journal_entries (
+        date TEXT NOT NULL,
+        habit_id INTEGER NOT NULL REFERENCES journal_habits(id) ON DELETE CASCADE,
+        answer INTEGER NOT NULL CHECK (answer IN (0, 1)),
+        PRIMARY KEY (date, habit_id)
+    ) WITHOUT ROWID;
+    """,
+    # 9: WHOOP 5.0 history R-R words are milliseconds (raw words kept); F82 per second.
+    # db.migrate backfills spo2_raw and rebuilds the v18 diagnostics from retained frames.
+    """
+    UPDATE rr SET rr_ms = raw_ticks WHERE provenance = 'history';
+    ALTER TABLE motion_1hz ADD COLUMN spo2_raw INTEGER CHECK (spo2_raw BETWEEN 0 AND 255);
+    DELETE FROM frame_diagnostics WHERE kind = 'HistoricalV18';
+    """,
+    # 10: explicit cycle days; no derived phase or fertility fields
+    """
+    CREATE TABLE cycle_entries (
+        date TEXT PRIMARY KEY,
+        cycle_day INTEGER NOT NULL CHECK (cycle_day BETWEEN 1 AND 366)
+    ) WITHOUT ROWID;
+    """,
+    # 11: owner-entered sleep boundaries, assigned to the local rise date
+    """
+    CREATE TABLE sleep_diary (
+        date TEXT PRIMARY KEY,
+        bed_ts INTEGER,
+        rise_ts INTEGER,
+        CHECK (bed_ts IS NULL OR rise_ts IS NULL OR
+               (rise_ts > bed_ts AND rise_ts - bed_ts <= 72000))
+    ) WITHOUT ROWID;
+    """,
+    # 12: per-UTC-day HR coverage kept by trigger (sync status reads 30 rows, never scans
+    # hr_1hz) and the index that serves the newest-diagnostics lookup.
+    """
+    CREATE TABLE hr_coverage_daily (
+        device_id INTEGER NOT NULL REFERENCES devices(id),
+        day INTEGER NOT NULL,
+        seconds INTEGER NOT NULL,
+        PRIMARY KEY (device_id, day)
+    ) WITHOUT ROWID;
+    INSERT INTO hr_coverage_daily (device_id, day, seconds)
+        SELECT device_id, unix / 86400, COUNT(*) FROM hr_1hz GROUP BY device_id, unix / 86400;
+    CREATE TRIGGER hr_coverage_insert AFTER INSERT ON hr_1hz BEGIN
+        INSERT INTO hr_coverage_daily (device_id, day, seconds)
+        VALUES (NEW.device_id, NEW.unix / 86400, 1)
+        ON CONFLICT (device_id, day) DO UPDATE SET seconds = seconds + 1;
+    END;
+    CREATE INDEX idx_raw_frames_recv ON raw_frames(device_id, recv_ms);
+    """,
+)
+
+SCHEMA_VERSION = len(MIGRATIONS)

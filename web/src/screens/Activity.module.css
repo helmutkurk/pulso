@@ -1,0 +1,28 @@
+.top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: var(--space-5); }
+.ring { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.muted { font-size: var(--text-sm); color: var(--text-muted); }
+@media (max-width: 1279px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .top { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); } }
+
+.sessionScroll { overflow-x: auto; }
+.sessions { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.sessions th, .sessions td { padding: var(--space-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.sessions td { min-width: 160px; }
+.sessions p { margin-block: var(--space-2); }
+.sessions button, .editor button { min-height: 44px; margin: var(--space-2) var(--space-2) 0 0; padding-inline: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); }
+.zoneList { list-style: none; padding: 0; }
+.zoneList li { display: flex; justify-content: space-between; gap: var(--space-3); }
+.addSession { align-self: flex-start; min-height: 44px; padding-inline: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); }
+.editor { display: grid; gap: var(--space-4); padding: var(--space-4); background: var(--surface-2); border-radius: 12px; }
+.editor label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.editor input { max-width: 100%; min-height: 44px; }
+@media (max-width: 767px) {
+  .sessions, .sessions tbody, .sessions tr, .sessions td { display: block; }
+  .sessions thead { display: none; }
+  .sessions td { min-width: 0; padding: var(--space-3) 0; border: 0; }
+  .sessions tr { border-bottom: 1px solid var(--border); padding-block: var(--space-4); }
+  .sessions td::before { content: attr(data-label); display: block; font-weight: 600; margin-bottom: var(--space-2); }
+}
+.suggestion { font-size: var(--text-sm); color: var(--text-muted); }
+.suggestion button { margin-left: var(--space-2); min-height: 32px; }

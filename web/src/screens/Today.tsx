@@ -1,0 +1,365 @@
+import { Link, useOutletContext } from 'react-router-dom'
+import { api } from '../api/client'
+import type { DailyMetricId, DaySummary, MetricId, Trend } from '../api/types'
+import type { DayContext } from '../components/AppShell'
+import { Async } from '../components/Async'
+import { Availability } from '../components/Availability'
+import { Card } from '../components/Card'
+import { HrTimeline } from '../components/HrTimeline'
+import { Icon } from '../components/Icon'
+import { MetricCard } from '../components/MetricCard'
+import { QualityBadge } from '../components/QualityBadge'
+import { Ring } from '../components/Ring'
+import { Sparkline } from '../components/Sparkline'
+import { StatTile } from '../components/StatTile'
+import { StressStrip } from '../components/StressStrip'
+import { SyncStatus } from '../components/SyncStatus'
+import { useExplainer } from '../components/explainerContext'
+import { EmptyState } from '../components/states'
+import { CALIBRATION_NIGHTS, dial, type Dial, type DialId } from '../lib/dials'
+import { formatClock, formatDelta, formatDuration, formatNumber } from '../lib/format'
+import { daySentence, metric, reasonOf } from '../lib/metrics'
+import { useAsync } from '../lib/useAsync'
+import { useMediaQuery } from '../lib/useMediaQuery'
+import { useTimeZone } from '../lib/timezone'
+import grid from '../components/grid.module.css'
+import styles from './Today.module.css'
+
+const VITALS = [
+  { id: 'resting_hr_sleep', label: 'Resting HR', unit: 'bpm', digits: 0, color: 'var(--domain-heart)' },
+  { id: 'rmssd', label: 'HRV (RMSSD)', unit: 'ms', digits: 0, color: 'var(--domain-hrv)' },
+  { id: 'respiratory_rate_sleep', label: 'Respiratory rate', unit: 'br/min', digits: 1, color: 'var(--accent)' },
+  { id: 'total_sleep_time', label: 'Time asleep', unit: '', digits: 0, color: 'var(--domain-sleep)' },
+] as const satisfies readonly { id: MetricId; label: string; unit: string; digits: number; color: string }[]
+
+const TREND_IDS = [...VITALS.map((v) => v.id), 'recovery_estimate', 'day_strain_estimate', 'sleep_performance_estimate'] as const
+
+type Trends = Partial<Record<(typeof TREND_IDS)[number], Trend>>
+
+/** 30-day trends behind the sparklines and dial baselines; one that fails is left out. */
+function useTrends(date: string) {
+  return useAsync(
+    async (signal) => {
+      const loaded = await Promise.all(TREND_IDS.map((id) => api.trend(id, 30, signal, date).catch(() => null)))
+      return Object.fromEntries(TREND_IDS.flatMap((id, i) => (loaded[i] ? [[id, loaded[i]]] : []))) as Trends
+    },
+    [date],
+  )
+}
+
+const APPROX = "Approximation of WHOOP's score, external single-subject validation."
+const DIAL_NOTE: Record<DialId, string> = {
+  recovery: `${APPROX} Rough estimate from HRV, resting HR and sleep; it often reads high.`,
+  strain: `${APPROX} Heart-rate load on a 0 to 21 scale; strength work reads low.`,
+  sleep: `${APPROX} Time asleep against an estimated need.`,
+}
+
+function emptyReason(d: Dial): string {
+  if (d.state === 'calibrating') return `Calibrating: night ${d.nights} of ${CALIBRATION_NIGHTS} with HRV and resting HR; the score starts after the third night.`
+  return reasonOf(d.metric) ?? 'No data for this day.'
+}
+
+/** Difference from the 28-day median, or why there is none yet. */
+function Baseline({ d, day, trend }: { d: Dial; day: DaySummary; trend?: Trend }) {
+  const value = d.metric.value
+  if (value === null || !trend) return null
+  // A partial day's strain is not comparable with whole days.
+  if (d.id === 'strain' && !day.complete) return <p className={styles.delta}>So far today; compared when the day ends</p>
+  const median = trend.points.find((p) => p.date === day.date)?.baseline_median ?? null
+  if (median === null) {
+    const { valid_days, required_days } = trend.baseline
+    return (
+      <p className={styles.delta}>
+        {valid_days < required_days
+          ? `Baseline building: ${valid_days} of ${required_days} days`
+          : 'Baseline needs more recent days'}
+      </p>
+    )
+  }
+  const delta = formatDelta(value - median, d.id === 'strain' ? 1 : 0, d.id === 'strain' ? '' : 'pts')!
+  return (
+    <p className={styles.delta}>
+      <span aria-hidden="true">{delta.arrow}</span> {delta.text} vs 28-day median
+    </p>
+  )
+}
+
+function DialTile({ d, day, trend }: { d: Dial; day: DaySummary; trend?: Trend }) {
+  const mobile = useMediaQuery('(max-width: 767px)')
+  const { open } = useExplainer()
+  const primary = d.id === 'recovery'
+  const calibrating = d.state === 'calibrating'
+  if (d.state !== 'value') return (
+    <section className={styles.compactDial} data-dial={d.id} aria-label={d.name}>
+      <strong>{d.name}: {calibrating ? 'Calibrating' : 'Not available'}</strong>
+      <p className={styles.reason}>{emptyReason(d)}</p>
+      <button type="button" className={styles.link} onClick={() => open(d.metricId, d.metric)}>Why this number: {d.name}</button>
+    </section>
+  )
+  return (
+    <section className={styles.dial} data-dial={d.id} aria-label={d.name}>
+      <h2 className={styles.dialName}>
+        {d.name}
+        <button type="button" className={styles.why} onClick={() => open(d.metricId, d.metric)} aria-label={`Why this number: ${d.name}`}>
+          <Icon name="why" size={16} />
+        </button>
+      </h2>
+      <Ring
+        value={d.metric.value}
+        max={d.max}
+        arc={d.id === 'strain' ? 270 : 360}
+        size={mobile && !primary ? 'compact' : 'hero'}
+        px={mobile ? (primary ? 168 : 120) : 168}
+        band={d.band}
+        color={d.id === 'recovery' ? undefined : `var(--domain-${d.id})`}
+        display={d.display ?? undefined}
+        caption={d.id === 'recovery' ? 'of 100' : d.id === 'strain' ? 'of 21' : '%'}
+        label={d.label}
+      />
+      <p className={styles.band} data-band={d.band}>
+        {d.bandLabel ?? 'No data'}
+      </p>
+      {d.state === 'value' ? <Baseline d={d} day={day} trend={trend} /> : <p className={styles.reason}>{emptyReason(d)}</p>}
+      <QualityBadge
+        quality={d.metric.quality}
+        evidence={d.metric.evidence}
+        coveragePct={d.metric.coverage_pct}
+        kind={calibrating ? 'calibrating' : undefined}
+        label={undefined}
+        title={d.state === 'value' ? (d.metric.reasons[0]?.text ?? DIAL_NOTE[d.id]) : emptyReason(d)}
+      />
+      <p className={styles.note}>{DIAL_NOTE[d.id]}</p>
+    </section>
+  )
+}
+
+function Dials({ day, trends }: { day: DaySummary; trends: Trends }) {
+  const recovery = dial(day, 'recovery')
+  const sentence = daySentence(day, recovery.bandLabel ?? '', formatDuration(day.metrics.sleep_duration_24h.value ?? day.metrics.total_sleep_time.value))
+
+  return (
+    <Card as="section" span={4} className={styles.hero}>
+      <div className={styles.dials}>
+        {(['recovery', 'strain', 'sleep'] as const).map((id) => dial(day, id)).filter((d) => d.state === 'value').map((d) => (
+          <DialTile key={d.id} d={d} day={day} trend={trends[d.metricId as keyof Trends]} />
+        ))}
+      </div>
+      <div className={styles.unavailableDials}>
+        {(['recovery', 'strain', 'sleep'] as const).map((id) => dial(day, id)).filter((d) => d.state !== 'value').map((d) => (
+          <DialTile key={d.id} d={d} day={day} />
+        ))}
+      </div>
+      <div className={styles.summary}>
+        <p className={styles.eyebrow}>This day in one sentence</p>
+        <p className={styles.sentence}>{sentence ?? 'Not enough data to summarise this day yet.'}</p>
+        <p className={styles.sub}>
+          Recovery bands are 67–100 green, 34–66 yellow and 0–33 red; they are not medical categories.
+          {!day.complete && ' This day is still in progress; values describe the observed part.'}
+        </p>
+      </div>
+    </Card>
+  )
+}
+
+function Vitals({ day, trends }: { day: DaySummary; trends: Trends }) {
+  const mobile = useMediaQuery('(max-width: 767px)')
+  return (
+    <>
+      {VITALS.map((v) => {
+        const m = metric(day, v.id)
+        const points = trends[v.id]?.points.slice(-7) ?? []
+        const isDuration = v.id === 'total_sleep_time'
+        const value = m.value === null ? null : isDuration ? formatDuration(m.value) : formatNumber(m.value, v.digits)
+        const delta = m.deviation?.delta ?? null
+        if (mobile) {
+          const d = delta === null ? null : formatDelta(delta, isDuration ? 0 : v.digits, isDuration ? 'min' : v.unit)
+          return (
+            <StatTile
+              key={v.id}
+              label={v.label}
+              value={value}
+              unit={isDuration ? undefined : v.unit}
+              context={d ? `${d.arrow} ${d.text} vs baseline` : (reasonOf(m) ?? undefined)}
+              badge={<QualityBadge quality={m.quality} evidence={m.evidence} coveragePct={m.coverage_pct} title={reasonOf(m)} />}
+            />
+          )
+        }
+        return (
+          <MetricCard
+            key={v.id}
+            label={v.label}
+            metricId={v.id}
+            metric={m}
+            value={value}
+            unit={isDuration ? undefined : v.unit}
+            deltaValue={delta}
+            deltaDigits={isDuration ? 0 : v.digits}
+            deltaUnit={isDuration ? 'min' : v.unit}
+            quality={m.quality}
+            evidence={m.evidence}
+            coveragePct={m.coverage_pct}
+            reason={reasonOf(m)}
+            spark={
+              points.filter((p) => p.value !== null).length > 1 ? (
+                <Sparkline
+                  values={points.map((p) => p.value)}
+                  baselineLow={points.map((p) => p.baseline_low)}
+                  baselineHigh={points.map((p) => p.baseline_high)}
+                  color={v.color}
+                  width={200}
+                />
+              ) : undefined
+            }
+          />
+        )
+      })}
+    </>
+  )
+}
+
+const INSIGHT_NAME: Partial<Record<MetricId, string>> = {
+  sleep_duration_24h: 'Sleep duration',
+  hr_coverage_pct: 'Data coverage',
+  resting_hr_sleep: 'Resting HR',
+  trimp_integrated: 'Training load',
+  rmssd: 'HRV',
+  ln_rmssd: 'HRV',
+  respiratory_rate_sleep: 'Respiratory rate',
+}
+
+function InsightsList({ day }: { day: DaySummary }) {
+  const { open } = useExplainer()
+  return (
+    <Card title="Insights" span={2}>
+      {day.insights.length === 0 ? (
+        <p className={styles.sub}>No insights for this day. Insights appear when a metric differs from your baseline or target.</p>
+      ) : (
+        <ul className={styles.insights}>
+          {day.insights.slice(0, 4).map((i) => (
+            <li key={i.id} className={styles.insight}>
+              <span className={styles.chip}>{INSIGHT_NAME[i.metric_id] ?? i.metric_id.replaceAll('_', ' ')}</span>
+              <p>
+                {(i.direction === 'up' || i.direction === 'down') && <span aria-hidden="true">{i.direction === 'up' ? '▲ ' : '▼ '}</span>}{i.text}
+              </p>
+              <button type="button" className={styles.link} onClick={() => open(i.metric_id, day.metrics[i.metric_id as DailyMetricId] ?? null)}>
+                Why
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
+function LastSleep({ day }: { day: DaySummary }) {
+  const zone = useTimeZone()
+  const slept = metric(day, 'total_sleep_time')
+  return (
+    <Card title="Last sleep">
+      {day.sleep ? (
+        <p>
+          {formatClock(day.sleep.onset_ts, zone)} to {formatClock(day.sleep.final_awakening_ts, zone)}
+        </p>
+      ) : (
+        <p className={styles.sub}>No sleep window ends on this day.</p>
+      )}
+      <p className={styles.big}>{formatDuration(slept.value)}</p>
+      {slept.value === null ? (
+        <p className={styles.sub}>{reasonOf(slept)}</p>
+      ) : (
+        <p className={styles.sub}>Asleep in the main night, estimated from heart rate and movement.</p>
+      )}
+      <div>
+        <QualityBadge quality={slept.quality} evidence={slept.evidence} coveragePct={slept.coverage_pct} title={reasonOf(slept)} />
+      </div>
+      <Link to={`/sleep?date=${day.date}`} className={styles.more}>Sleep details</Link>
+    </Card>
+  )
+}
+
+function DataQuality({ day }: { day: DaySummary }) {
+  const { hr_coverage_pct: hr, rr_coverage_pct: rr } = day.metrics
+  const percent = (value: number | null) => (value === null ? 'Not available' : `${formatNumber(value, 0)} %`)
+  return (
+    <Card title="Data quality" span={2}>
+      <dl className={styles.facts}>
+        <dt>Heart-rate coverage</dt>
+        <dd>{percent(hr.value)} of the day{day.complete ? '' : ' so far'}</dd>
+        <dt>Beat-to-beat coverage</dt>
+        <dd>{percent(rr.value)}</dd>
+        <dt>Worn</dt>
+        <dd>{formatDuration(day.wear.on + day.wear.probable_on)}</dd>
+      </dl>
+      <div>
+        <QualityBadge quality={day.quality} coveragePct={hr.value} title="Overall data quality of this day" />
+      </div>
+      <SyncStatus />
+    </Card>
+  )
+}
+
+export function Today() {
+  const { date } = useOutletContext<DayContext>()
+  const [dayState, retryDay] = useAsync((s) => api.day(date, s), [date])
+  const [hrState, retryHr] = useAsync((s) => api.hr(date, 60, s), [date])
+  const [stressState, retryStress] = useAsync((s) => api.stress(date, s), [date])
+  const zone = useTimeZone()
+  const [trendState] = useTrends(date)
+  const trends: Trends = trendState.status === 'ready' ? trendState.data : {}
+
+  return (
+    <div className={styles.page}>
+      <Async state={dayState} retry={retryDay} skeletonHeight={320}>
+        {(day) =>
+          !day.has_data ? (
+            <EmptyState
+              title="No data for this day"
+              action={<Link to="/data" className={styles.primary}>Open Data &amp; Sync</Link>}
+            >
+              No heart-rate history was found for {day.date}. Sync your strap or import a local export.
+            </EmptyState>
+          ) : (
+            <>
+              <div className={grid.grid}>
+                <div className={styles.vitals}><Vitals day={day} trends={trends} /></div>
+                <Dials day={day} trends={trends} />
+              </div>
+              <div className={grid.grid}>
+                <Card title={day.complete ? 'Heart rate' : 'Heart rate today'} span={3}>
+                  <Async state={hrState} retry={retryHr} skeletonHeight={220}>
+                    {(hr) => (
+                      <HrTimeline
+                        series={hr}
+                        zones={day.hr_zones}
+                        workouts={day.workouts}
+                        sleep={day.sleep}
+                        restingHr={day.metrics.resting_hr_sleep.value}
+                        height={220}
+                      />
+                    )}
+                  </Async>
+                </Card>
+                <LastSleep day={day} />
+              </div>
+              <div className={grid.grid}>
+                <Card title="Load while still" span={4}>
+                  <Async state={stressState} retry={retryStress} skeletonHeight={96}>
+                    {(strip) => <StressStrip strip={strip} timeZone={zone} />}
+                  </Async>
+                </Card>
+              </div>
+              <div className={grid.grid}>
+                <InsightsList day={day} />
+                <DataQuality day={day} />
+              </div>
+              <div className={grid.grid}>
+                <Availability day={day} />
+              </div>
+            </>
+          )
+        }
+      </Async>
+    </div>
+  )
+}

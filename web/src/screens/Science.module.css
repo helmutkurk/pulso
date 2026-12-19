@@ -1,0 +1,28 @@
+.disclaimer { padding: var(--space-3) var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-1); overflow-wrap: anywhere; }
+.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.toc { position: sticky; top: var(--space-4); max-height: calc(100vh - 2 * var(--space-4)); overflow-y: auto; font-size: var(--text-sm); }
+.select { display: none; }
+.select select { width: 100%; min-height: var(--target-min); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 0 var(--space-3); }
+.tocList { display: flex; flex-direction: column; gap: var(--space-4); }
+.tocGroup { font-weight: var(--weight-medium); color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--tracking-caps); font-size: var(--text-xs); margin-bottom: var(--space-1); }
+.tocList ul { display: flex; flex-direction: column; gap: 2px; }
+.tocList a { color: var(--text); text-decoration: none; display: block; padding: 2px 0; }
+.tocList a:hover { color: var(--accent); }
+.sections { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.section { scroll-margin-top: var(--space-4); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); }
+.sectionHead { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.sectionHead h3 { font-size: var(--text-lg); font-weight: var(--weight-medium); }
+.convention { font-size: var(--text-xs); padding: 2px var(--space-2); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-muted); }
+.dl { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--space-2) var(--space-4); }
+.dl dt { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-muted); }
+.dl dd ul { display: flex; flex-direction: column; gap: var(--space-1); }
+.formula { margin: 0; font-family: var(--font-mono); font-size: var(--text-sm); white-space: pre-wrap; overflow-x: auto; background: var(--surface-2); padding: var(--space-3); border-radius: var(--radius-sm); }
+code { font-family: var(--font-mono); font-size: 0.9em; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .toc { position: static; max-height: none; }
+  .select { display: block; }
+  .tocList { display: none; }
+  .dl { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .dl dd { margin-bottom: var(--space-2); }
+}

@@ -1,0 +1,1 @@
+{"date":"2024-01-29","timezone":"Europe/Berlin","wake_date":"2024-01-30","bedtime_ts":1706560800,"wake_ts":1706594400,"habitual_wake_min":420,"need_min":540,"latency_min":20,"wake_nights":5,"latency_nights":5,"consistency":70,"quality":"low","evidence":"convention","reason":"Habitual wake minus adjusted sleep target and median measured onset latency."}

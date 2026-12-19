@@ -1,0 +1,553 @@
+"""Command-line entry point: `pulso import-noop | status | export | sync | serve | open | ..."""
+
+import argparse
+import dataclasses
+import json
+import re
+import sqlite3
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from pulso import __version__
+from pulso.protocol import FrameError, parse_frame
+from pulso.protocol.records import decode
+from pulso.store import SCHEMA_VERSION, connect, db_path
+
+
+def _jsonable(value: Any) -> Any:
+    if isinstance(value, bytes):
+        return value.hex()
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        data = {f.name: _jsonable(getattr(value, f.name)) for f in dataclasses.fields(value)}
+        return {"kind": type(value).__name__, **data}
+    if isinstance(value, tuple | list):
+        return [_jsonable(v) for v in value]
+    return value
+
+
+def _cmd_import_noop(args: argparse.Namespace) -> int:
+    from pulso.importers.noop import import_noop
+    from pulso.pipeline import recompute
+
+    conn = connect(args.db)
+    try:
+        result = import_noop(conn, args.path)
+        days = recompute(conn)
+    except FileNotFoundError as err:
+        print(f"pulso: no such file: {err}", file=sys.stderr)
+        return 1
+    finally:
+        conn.close()
+    c = result.counts
+    print(
+        f"frames read {result.frames_read}, invalid {result.frames_invalid}, "
+        f"new {c.frames_new}; new rows: hr_seconds {c.hr_seconds}, "
+        f"rr_intervals {c.rr_intervals}, motion_seconds {c.motion_seconds}, "
+        f"ppg_windows {c.ppg_windows}, events {c.events}; hr_mismatch {result.hr_mismatch}"
+    )
+    print(f"recomputed {len(days)} day(s)")
+    return 0
+
+
+def _cmd_decode(args: argparse.Namespace) -> int:
+    text = sys.stdin.read() if args.hex == "-" else args.hex
+    try:
+        frame = parse_frame(bytes.fromhex("".join(text.split())))
+    except (FrameError, ValueError) as err:
+        print(f"pulso: {err}", file=sys.stderr)
+        return 1
+    print(json.dumps(_jsonable(decode(frame)), indent=2))
+    return 0
+
+
+def _status(path: Path) -> dict[str, Any]:
+    conn = connect(path)
+    try:
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        counts = {
+            table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            for table in ("devices", "raw_frames", "hr_1hz", "rr", "motion_1hz", "ppg", "events")
+        }
+        lo, hi = conn.execute("SELECT MIN(unix), MAX(unix) FROM hr_1hz").fetchone()
+        from pulso.operations import collection_status
+
+        collection = collection_status(conn)
+    finally:
+        conn.close()
+    return {
+        "collection": collection,
+        "database": str(path),
+        "schema": {"version": version, "current": SCHEMA_VERSION},
+        "counts": counts,
+        "hr_range": None if lo is None else {"first": lo, "last": hi},
+    }
+
+
+def _cmd_status(args: argparse.Namespace) -> int:
+    try:
+        status = _status(db_path(args.db))
+    except (OSError, sqlite3.Error, RuntimeError) as err:
+        print(f"pulso status: {err}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(status))
+        return 0
+    print(json.dumps(status["collection"], indent=2))
+    schema = status["schema"]
+    print(f"database: {status['database']}")
+    print(f"schema: {schema['version']} (current {schema['current']})")
+    for table, count in status["counts"].items():
+        print(f"{table}: {count}")
+    if span := status["hr_range"]:
+        print(f"hr range (unix): {span['first']} .. {span['last']}")
+    return 0
+
+
+def _cmd_export(args: argparse.Namespace) -> int:
+    """Daily summaries only; raw samples are never written to stdout."""
+    from pulso.api.errors import ApiProblem
+    from pulso.api.queries import Context, day_list
+    from pulso.pipeline import Capabilities
+
+    try:
+        conn = connect(args.db)
+        try:
+            listing = day_list(Context(conn, Capabilities()), args.start, args.end)
+        finally:
+            conn.close()
+    except (ApiProblem, OSError, sqlite3.Error, RuntimeError) as err:
+        print(f"pulso export: {err}", file=sys.stderr)
+        return 1
+    listing["days"] = [day for day in listing["days"] if day["has_data"]]
+    if args.json:
+        print(json.dumps(listing))
+        return 0
+    print(f"{listing['from']} .. {listing['to']}: {len(listing['days'])} day(s) with data")
+    for day in listing["days"]:
+        values = "  ".join(
+            f"{key} {'-' if day[key] is None else day[key]}"
+            for key in ("wear_minutes", "readiness_score", "daily_strain", "sleep_duration_min")
+        )
+        print(f"{day['date']}  {values}  quality {day['quality']}")
+    return 0
+
+
+def _cmd_open(args: argparse.Namespace) -> int:
+    from pulso import desktop
+
+    try:
+        desktop.ensure_server(args.port, args.db)
+        desktop.open_window(desktop.url_for(args.port))
+    except (OSError, desktop.DesktopError) as err:
+        print(f"pulso open: {err}", file=sys.stderr)
+        desktop.notify(str(err))
+        return 1
+    return 0
+
+
+_MAC_RE = re.compile(r"^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$")
+
+
+def _device_label(address: str) -> str:
+    return f"ble:{address.upper()}"
+
+
+def _sync_locked(args: argparse.Namespace) -> int:
+    import asyncio
+    import logging
+    import math
+
+    from pulso.ble import BleakTransport, Outcome, SyncConfig, SyncEngine
+    from pulso.operations import atomic_json, check_notifications, notify, state_home
+    from pulso.pipeline import recompute
+    from pulso.store import get_or_create_device
+
+    if not args.address or not _MAC_RE.fullmatch(args.address):
+        print("pulso sync: --address must look like AA:BB:CC:DD:EE:FF", file=sys.stderr)
+        return 2
+    if any(not math.isfinite(value) or value <= 0 for value in (args.idle, args.max)):
+        print("pulso sync: --idle and --max must be finite and positive", file=sys.stderr)
+        return 2
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    conn = connect(args.db)
+    try:
+        device_id = get_or_create_device(conn, _device_label(args.address))
+        config = SyncConfig(no_ack=args.no_ack, idle_s=args.idle, max_s=args.max)
+        engine = SyncEngine(lambda: BleakTransport(args.address), conn, device_id, config)
+
+        async def run() -> object:
+            import signal
+
+            loop = asyncio.get_running_loop()
+            task = asyncio.current_task()
+            assert task is not None
+            loop.add_signal_handler(signal.SIGTERM, task.cancel)
+
+            async def progress() -> None:
+                while True:
+                    await asyncio.sleep(5)
+                    print(
+                        f"chunks {engine.result.chunks_committed}; "
+                        f"new history {engine.result.counts.hr_seconds / 3600:.2f} h",
+                        flush=True,
+                    )
+
+            reporter = asyncio.create_task(progress())
+            try:
+                await asyncio.wait_for(engine.run(), args.max + 30)
+            finally:
+                reporter.cancel()
+                await asyncio.gather(reporter, return_exceptions=True)
+                loop.remove_signal_handler(signal.SIGTERM)
+            return None
+
+        notify("start", "Sincronizando…", interval=120)
+        try:
+            asyncio.run(run())
+            result = engine.result
+        except (KeyboardInterrupt, asyncio.CancelledError):
+            print("pulso sync: cancelled", file=sys.stderr)
+            return 130
+        days = recompute(conn)
+        atomic_json(
+            state_home() / "last-sync.json",
+            {
+                "backlog_pages": result.page_backlog,
+                "observed_at": __import__("time").time(),
+            },
+        )
+        check_notifications(conn)
+    finally:
+        conn.close()
+    c = result.counts
+    print(
+        f"outcome {result.outcome}; sessions {result.sessions}; chunks committed "
+        f"{result.chunks_committed}, acked {result.chunks_acked}; frames {result.frames_received}"
+        f" (new {c.frames_new}); hr_seconds {c.hr_seconds}, rr {c.rr_intervals}, "
+        f"ppg {c.ppg_windows}, events {c.events}; integrity errors {result.integrity_errors}; "
+        f"re-requests {result.rerequests}; page backlog {result.page_backlog}"
+    )
+    print(f"recomputed {len(days)} day(s)")
+    for reason in result.unacked:
+        print(f"not acknowledged: {reason}")
+    complete = result.outcome in (Outcome.COMPLETE, Outcome.NO_ACK_BOUNDARY)
+    print(
+        f"new history {c.hr_seconds / 3600:.2f} h; "
+        f"{'history drained' if result.outcome == Outcome.COMPLETE else result.outcome}"
+    )
+    if complete:
+        notify("end", f"Sync finished: {c.hr_seconds / 3600:.2f} hours imported.", interval=120)
+    else:
+        notify("error", f"History sync ended early: {result.outcome}.")
+    return 0 if complete else 1
+
+
+def _cmd_live(args: argparse.Namespace) -> int:
+    import asyncio
+    import logging
+    import math
+    import signal
+    from datetime import datetime, timedelta
+
+    from pulso.ble import BleakTransport
+    from pulso.ble.live import capture_live
+    from pulso.pipeline import recompute
+    from pulso.store import get_or_create_device
+
+    if not args.address or not _MAC_RE.fullmatch(args.address):
+        print("pulso live: invalid --address", file=sys.stderr)
+        return 2
+    duration = args.duration
+    if args.until is not None:
+        try:
+            target_time = datetime.strptime(args.until, "%H:%M").time()
+        except ValueError:
+            print("pulso live: --until requires HH:MM in local time", file=sys.stderr)
+            return 2
+        now = datetime.now().astimezone()
+        target = datetime.combine(now.date(), target_time).astimezone()
+        if target <= now:
+            target = datetime.combine(now.date() + timedelta(days=1), target_time).astimezone()
+        until_duration = target.timestamp() - now.timestamp()
+        duration = min(duration, until_duration) if duration is not None else until_duration
+    if duration is None or not math.isfinite(duration) or duration <= 0:
+        print("pulso live: specify positive --duration seconds or --until HH:MM", file=sys.stderr)
+        return 2
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    conn = connect(args.db)
+    try:
+        device_id = get_or_create_device(conn, _device_label(args.address))
+
+        async def run() -> int:
+            loop = asyncio.get_running_loop()
+            task = asyncio.current_task()
+            assert task is not None
+            loop.add_signal_handler(signal.SIGTERM, task.cancel)
+            try:
+                return await capture_live(
+                    lambda: BleakTransport(args.address),
+                    conn,
+                    device_id,
+                    duration,
+                    args.verbose,
+                )
+            finally:
+                loop.remove_signal_handler(signal.SIGTERM)
+
+        try:
+            count = asyncio.run(run())
+        except (KeyboardInterrupt, asyncio.CancelledError):
+            print("pulso live: stopped; captured samples retained", file=sys.stderr)
+            return 130
+        except (ConnectionError, TimeoutError, OSError) as err:
+            print(f"pulso live: {err}", file=sys.stderr)
+            return 1
+        finally:
+            recompute(conn)
+        if not count:
+            print("pulso live: no heart-rate data captured", file=sys.stderr)
+            return 1
+        print(f"stored {count} live notifications; realtime disable attempted on exit")
+        return 0
+    finally:
+        conn.close()
+
+
+def _cmd_devices(args: argparse.Namespace) -> int:
+    conn = connect(args.db)
+    try:
+        rows = conn.execute(
+            "SELECT d.id, d.label, d.created_at,"
+            " (SELECT COUNT(*) FROM raw_frames r WHERE r.device_id = d.id) AS frames,"
+            " s.committed_at, s.acked_at, s.last_unix"
+            " FROM devices d LEFT JOIN sync_state s ON s.device_id = d.id ORDER BY d.id"
+        ).fetchall()
+    finally:
+        conn.close()
+    if not rows:
+        print("no devices in the store")
+    for row in rows:
+        print(
+            f"{row['id']}\t{row['label']}\tframes {row['frames']}\t"
+            f"last commit {row['committed_at']}\tlast ack {row['acked_at']}\t"
+            f"last record unix {row['last_unix']}"
+        )
+    return 0
+
+
+def _cmd_recompute(args: argparse.Namespace) -> int:
+    from pulso.pipeline import recompute
+
+    conn = connect(args.db)
+    try:
+        days = recompute(conn, "all" if args.all else None)
+    finally:
+        conn.close()
+    span = f" ({days[0]} .. {days[-1]})" if days else ""
+    print(f"recomputed {len(days)} day(s){span}")
+    return 0
+
+
+def _cmd_serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from pulso.api import create_app
+
+    print(f"Pulso on http://127.0.0.1:{args.port}")
+    uvicorn.run(create_app(args.db), host="127.0.0.1", port=args.port, log_level="warning")
+    return 0
+
+
+def _cmd_setup(args: argparse.Namespace) -> int:
+    from dataclasses import replace
+
+    from pulso.operations import ADDRESS, Settings, load_settings, setup
+
+    try:
+        if args.remove:
+            setup(Settings(), remove=True)
+            return 0
+        settings = load_settings()
+        if args.address and not ADDRESS.fullmatch(args.address):
+            raise ValueError("Invalid --address")
+        name = args.name if args.name is not None else settings.name
+        if not 1 <= len(name) <= 80 or any(ord(c) < 32 for c in name):
+            raise ValueError("--name requires 1-80 characters without control characters")
+        settings = replace(
+            settings,
+            address=args.address or settings.address,
+            name=name,
+            watch=not args.no_watch,
+            live_start=args.live_start,
+            live_duration=args.live_duration,
+        )
+        setup(settings, remove=args.remove)
+    except (OSError, ValueError, TypeError, RuntimeError) as err:
+        print(f"pulso setup: {err}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _cmd_watch(args: argparse.Namespace) -> int:
+    import asyncio
+    import logging
+
+    from pulso.ble.watch import watch
+
+    logging.basicConfig(level=logging.INFO)
+    try:
+        asyncio.run(watch(db_path(args.db)))
+    except KeyboardInterrupt:
+        return 0
+    return 0
+
+
+def _cmd_sync(args: argparse.Namespace) -> int:
+    from bleak.exc import BleakError
+
+    from pulso.operations import collection_lock, load_settings
+
+    settings = load_settings()
+    configured = args.address is None
+    args.address = args.address or settings.address
+    if args.no_ack is None:
+        args.no_ack = not configured
+    try:
+        with collection_lock():
+            if args.background:
+                import asyncio
+
+                from bleak import BleakScanner
+
+                from pulso.operations import check_notifications
+
+                conn = connect(args.db)
+                try:
+                    check_notifications(conn)
+                finally:
+                    conn.close()
+                if (
+                    not args.address
+                    or asyncio.run(BleakScanner.find_device_by_address(args.address, timeout=8))
+                    is None
+                ):
+                    return 0
+            return _sync_locked(args)
+    except BlockingIOError:
+        if not args.background:
+            print("pulso: collection already running; skipped")
+        return 0
+    except (OSError, TimeoutError, RuntimeError, BleakError) as err:
+        from pulso.operations import notify
+
+        notify("error", "History collection failed; inspect the user service journal.")
+        print(f"pulso sync: {err}", file=sys.stderr)
+        return 1
+
+
+def _cmd_live_locked(args: argparse.Namespace) -> int:
+    from pulso.operations import collection_lock, load_settings
+
+    args.address = args.address or load_settings().address
+    try:
+        with collection_lock():
+            return _cmd_live(args)
+    except BlockingIOError:
+        print("pulso: collection already running; skipped")
+        return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="pulso", description="Local WHOOP 5.0 health dashboard.")
+    parser.add_argument("--version", action="version", version=f"pulso {__version__}")
+    parser.add_argument("--db", help="database path (default: $PULSO_DB or the user data dir)")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("import-noop", help="import a NOOP sync database (read-only source)")
+    p.add_argument("path")
+    p.set_defaults(func=_cmd_import_noop)
+
+    p = sub.add_parser("decode", help="decode one frame given as hex ('-' reads stdin)")
+    p.add_argument("hex")
+    p.set_defaults(func=_cmd_decode)
+
+    p = sub.add_parser("status", help="show database path, schema and row counts")
+    p.add_argument("--json", action="store_true", help="print JSON")
+    p.set_defaults(func=_cmd_status)
+
+    p = sub.add_parser("export", help="print daily summaries (no raw samples)")
+    p.add_argument("--json", action="store_true", help="print JSON")
+    p.add_argument("--from", dest="start", help="first day, YYYY-MM-DD (default: 30 days)")
+    p.add_argument("--to", dest="end", help="last day, YYYY-MM-DD (default: today)")
+    p.set_defaults(func=_cmd_export)
+
+    p = sub.add_parser("open", help="start the server if needed and open the app window")
+    p.add_argument("--port", type=int, default=8765)
+    p.set_defaults(func=_cmd_open)
+
+    p = sub.add_parser("sync", help="offload strap history over BLE into the store")
+    p.add_argument("--address", help="strap Bluetooth address (default: local config)")
+    ack = p.add_mutually_exclusive_group()
+    ack.add_argument(
+        "--no-ack",
+        dest="no_ack",
+        action="store_true",
+        default=None,
+        help="experimental: store the first chunk without ACKs",
+    )
+    ack.add_argument(
+        "--ack",
+        dest="no_ack",
+        action="store_false",
+        help="the strap may discard history once acknowledged; "
+        "Pulso acknowledges only after a durable commit",
+    )
+    p.add_argument("--idle", type=float, default=30.0, help="idle timeout in seconds")
+    p.add_argument("--max", type=float, default=600.0, help="overall time limit in seconds")
+    p.add_argument("--background", action="store_true", help="quietly skip absent/busy strap")
+    p.set_defaults(func=_cmd_sync)
+
+    p = sub.add_parser(
+        "live", help="capture live HR/RR; hello and command 3 only, never history ACKs"
+    )
+    p.add_argument("--address", help="strap Bluetooth address (default: local config)")
+    p.add_argument("--duration", type=float, help="maximum capture seconds, e.g. 28800 for 8 hours")
+    p.add_argument("--until", help="stop at next local HH:MM (earlier of this and duration)")
+    p.add_argument("--verbose", action="store_true", help="log received packet types")
+    p.set_defaults(func=_cmd_live_locked)
+
+    p = sub.add_parser("setup", help="configure local automatic collection")
+    p.add_argument("--address")
+    p.add_argument("--name")
+    p.add_argument("--remove", action="store_true")
+    p.add_argument("--no-watch", action="store_true", help="use hourly collection only")
+    p.add_argument("--live-start", help="optional nightly live capture start HH:MM")
+    p.add_argument("--live-duration", type=int, default=28800)
+    p.set_defaults(func=_cmd_setup)
+
+    p = sub.add_parser("watch", help="passively watch for the configured strap")
+    p.set_defaults(func=_cmd_watch)
+
+    p = sub.add_parser("devices", help="list known straps in the store")
+    p.set_defaults(func=_cmd_devices)
+
+    p = sub.add_parser("serve", help="serve the API and web app on 127.0.0.1")
+    p.add_argument("--port", type=int, default=8765)
+    p.set_defaults(func=_cmd_serve)
+
+    p = sub.add_parser("recompute", help="recompute daily metrics")
+    p.add_argument("--all", action="store_true", help="recompute every day with data")
+    p.set_defaults(func=_cmd_recompute)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    code: int = args.func(args)
+    return code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,18 @@
+.card {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-1);
+  padding: 20px; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0;
+}
+.top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--tracking-caps); }
+.why {
+  width: 32px; height: 32px; display: inline-grid; place-items: center; background: none; border: 0;
+  color: var(--text-faint); border-radius: var(--radius-sm); margin: -6px -8px -6px 0;
+}
+.why:hover { color: var(--accent); }
+.value { display: flex; align-items: baseline; gap: var(--space-2); }
+.number { font-size: var(--text-2xl); font-weight: var(--weight-bold); line-height: var(--lh-tight); }
+.unit { font-size: var(--text-md); color: var(--text-muted); }
+.delta { font-size: var(--text-sm); color: var(--text); }
+.context { color: var(--text-muted); }
+.spark { margin-top: var(--space-1); }
+@media (max-width: 767px) { .card { padding: var(--space-4); } }

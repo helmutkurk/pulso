@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="900" viewBox="0 0 1000 900">
+<rect width="1000" height="900" fill="white"/>
+<style>text{font:13px sans-serif;fill:#222}</style>
+<text x="20" y="22">deep: difference (estimate minus PSG), minutes; N=1</text>
+<path d="M50,40 V240 H460" fill="none" stroke="#777"/>
+<line x1="50" x2="460" y1="49.09" y2="49.09" stroke="#047857" stroke-dasharray="4 3"/><text x="55" y="46.09">bias 103.0</text>
+<circle cx="255.00" cy="49.09" r="3" fill="#1d4ed8" opacity=".7"/>
+<text x="60" y="265">Pair mean (min): 74.0 to 84.0; y: ±113.3</text>
+<text x="520" y="22">light: difference (estimate minus PSG), minutes; N=1</text>
+<path d="M550,40 V240 H960" fill="none" stroke="#777"/>
+<line x1="550" x2="960" y1="230.91" y2="230.91" stroke="#047857" stroke-dasharray="4 3"/><text x="555" y="227.91">bias -156.5</text>
+<circle cx="755.00" cy="230.91" r="3" fill="#1d4ed8" opacity=".7"/>
+<text x="560" y="265">Pair mean (min): 192.8 to 202.8; y: ±172.2</text>
+<text x="20" y="322">rem: difference (estimate minus PSG), minutes; N=1</text>
+<path d="M50,340 V540 H460" fill="none" stroke="#777"/>
+<line x1="50" x2="460" y1="349.09" y2="349.09" stroke="#047857" stroke-dasharray="4 3"/><text x="55" y="346.09">bias 50.0</text>
+<circle cx="255.00" cy="349.09" r="3" fill="#1d4ed8" opacity=".7"/>
+<text x="60" y="565">Pair mean (min): 171.5 to 181.5; y: ±55.0</text>
+<text x="520" y="322">tst: difference (estimate minus PSG), minutes; N=1</text>
+<path d="M550,340 V540 H960" fill="none" stroke="#777"/>
+<line x1="550" x2="960" y1="475.00" y2="475.00" stroke="#047857" stroke-dasharray="4 3"/><text x="555" y="472.00">bias -3.5</text>
+<circle cx="755.00" cy="475.00" r="3" fill="#1d4ed8" opacity=".7"/>
+<text x="560" y="565">Pair mean (min): 448.2 to 458.2; y: ±10.0</text>
+<text x="20" y="622">wake: difference (estimate minus PSG), minutes; N=1</text>
+<path d="M50,640 V840 H460" fill="none" stroke="#777"/>
+<line x1="50" x2="460" y1="705.00" y2="705.00" stroke="#047857" stroke-dasharray="4 3"/><text x="55" y="702.00">bias 3.5</text>
+<circle cx="255.00" cy="705.00" r="3" fill="#1d4ed8" opacity=".7"/>
+<text x="60" y="865">Pair mean (min): 31.8 to 41.8; y: ±10.0</text>
+<text x="520" y="622">waso: difference (estimate minus PSG), minutes; N=1</text>
+<path d="M550,640 V840 H960" fill="none" stroke="#777"/>
+<line x1="550" x2="960" y1="725.00" y2="725.00" stroke="#047857" stroke-dasharray="4 3"/><text x="555" y="722.00">bias 1.5</text>
+<circle cx="755.00" cy="725.00" r="3" fill="#1d4ed8" opacity=".7"/>
+<text x="560" y="865">Pair mean (min): 17.8 to 27.8; y: ±10.0</text>
+</svg>

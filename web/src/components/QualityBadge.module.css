@@ -1,0 +1,11 @@
+.badge {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 2px var(--space-2); border-radius: var(--radius-pill);
+  font-size: var(--text-xs); line-height: var(--lh-snug); font-weight: var(--weight-medium);
+  white-space: nowrap; color: var(--badge-fg); background: var(--badge-bg);
+  --badge-fg: var(--text-muted); --badge-bg: var(--surface-2);
+}
+.badge[data-kind='good'] { --badge-fg: var(--status-ok); --badge-bg: color-mix(in srgb, var(--status-ok) 14%, transparent); }
+.badge[data-kind='partial'] { --badge-fg: var(--status-warn); --badge-bg: color-mix(in srgb, var(--status-warn) 14%, transparent); }
+.badge[data-kind='low'] { --badge-fg: var(--status-error); --badge-bg: color-mix(in srgb, var(--status-error) 14%, transparent); }
+.badge[data-kind='estimate'] { --badge-fg: var(--status-info); --badge-bg: color-mix(in srgb, var(--status-info) 14%, transparent); }

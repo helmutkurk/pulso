@@ -1,0 +1,1 @@
+{"error":{"code":"ack_required","message":"POST /api/sync requires an explicit boolean field 'ack'.","details":null}}

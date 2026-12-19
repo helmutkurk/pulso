@@ -1,0 +1,1 @@
+{"import_id":3,"filename":"export-sample.sqlite","format":"noop_sqlite","records_read":128400,"records_inserted":126110,"records_duplicate":2280,"records_rejected":10,"first_ts":1704056400,"last_ts":1704171600,"started_at":1706641200,"finished_at":1706641229,"days_recomputed":["2024-01-01","2024-01-02","2024-01-03"]}

@@ -1,0 +1,8 @@
+[Unit]
+Description=Pulso hourly history collection
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=2min
+[Install]
+WantedBy=timers.target

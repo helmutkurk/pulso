@@ -1,0 +1,24 @@
+.form { margin-top: var(--space-3); }
+.controls {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+.controls label { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.controls input, .controls select, .controls button {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.75rem;
+  min-height: 44px;
+}
+.controls input { width: 6.5rem; font-variant-numeric: tabular-nums; }
+.controls button { cursor: pointer; }
+.controls :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls :disabled { opacity: 0.6; cursor: wait; }

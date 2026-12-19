@@ -1,0 +1,22 @@
+Pulso experimental sleep-stage parameters and validation report
+
+Training-data use: PhysioNet sleep-accel v1.0.0, Walch O. (2019).
+DOI: https://doi.org/10.13026/hmhs-py35
+Paper: Walch O., Huang Y., Forger D., Goldstein C. (2019).
+Sleep stage prediction with raw acceleration and photoplethysmography heart rate
+data derived from a consumer wearable device. DOI:10.1093/sleep/zsz180.
+PhysioNet platform: Pollard et al. (2026), PhysioNet as a global platform for
+biomedical research. DOI:10.1038/s44360-026-00096-z.
+
+Source database licence: Open Data Commons Attribution License v1.0 (ODC-By-1.0).
+https://physionet.org/content/sleep-accel/1.0.0/LICENSE.txt
+
+These newly learned aggregate coefficients and transition probabilities are
+provided as a Produced Work with attribution, without database observations,
+participant features, exemplars, or raw traces. Pulso's MIT licence covers its
+implementation and does not relicense the source database. The database licence
+does not expressly classify machine-learning weights and excludes independent
+content rights. Preserve this notice when distributing the model and report.
+
+Internal Apple Watch PSG-label evaluation does not establish WHOOP agreement.
+All stages are experimental estimates, never diagnoses or medical-grade evidence.

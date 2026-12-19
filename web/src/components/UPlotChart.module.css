@@ -1,0 +1,9 @@
+.host { width: 100%; position: relative; }
+.host :global(.u-legend) { font-size: var(--text-xs); color: var(--text-muted); text-align: left; }
+.host :global(.u-select) { background: var(--accent-soft); }
+.host :global(.u-cursor-x), .host :global(.u-cursor-y) { border-color: var(--text-faint) !important; }
+.host :global(.chart-tip) {
+  position: absolute; z-index: 5; pointer-events: none; display: none; white-space: nowrap;
+  padding: var(--space-1) var(--space-2); font-size: var(--text-xs); background: var(--chart-tooltip-bg);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); box-shadow: var(--shadow-2); color: var(--text);
+}

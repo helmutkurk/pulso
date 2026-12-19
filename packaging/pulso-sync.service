@@ -1,0 +1,8 @@
+[Unit]
+Description=Pulso bounded history collection
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/pulso sync --ack --background --max 3000
+TimeoutStartSec=55min
+TimeoutStopSec=30
+UMask=0077

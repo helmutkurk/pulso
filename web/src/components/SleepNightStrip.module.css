@@ -1,0 +1,10 @@
+.strip { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: var(--space-2); list-style: none; padding: 0; }
+.night { display: flex; flex-direction: column; gap: var(--space-2); align-items: center; text-align: center; padding: var(--space-2) 2px; color: var(--text); text-decoration: none; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: var(--text-sm); }
+.night[aria-current] { border-color: var(--domain-sleep); }
+.chart { display: flex; align-items: flex-end; justify-content: center; height: 64px; width: 100%; border-bottom: 1px solid var(--border); }
+.bar { width: 70%; background: var(--domain-sleep); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.duration { min-height: 2.5em; display: flex; align-items: center; }
+.why { color: var(--accent); background: none; border: 0; text-decoration: underline; min-height: 44px; font-size: var(--text-sm); }
+.note { color: var(--text-muted); font-size: var(--text-sm); }
+@media (max-width: 767px) { .strip { grid-template-columns: repeat(7, minmax(0, 1fr)); } .chart { height: 40px; } }
+@media (min-width: 768px) and (max-width: 1279px) { .strip { grid-template-columns: repeat(7, minmax(0, 1fr)); } }

@@ -1,0 +1,18 @@
+.badges { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); }
+.why { background: none; border: 0; padding: 0; min-height: 24px; color: var(--accent); text-decoration: underline; font-size: var(--text-sm); }
+.trace { border-top: 1px solid var(--border); padding-top: var(--space-3); min-width: 0; }
+.trace h4 { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-muted); margin-bottom: var(--space-2); }
+.emptyReason { display: block; margin-bottom: var(--space-3); }
+.note { font-size: var(--text-sm); color: var(--text-muted); max-width: 72ch; }
+.method { border-top: 1px solid var(--border); padding-top: var(--space-3); font-size: var(--text-sm); }
+.method summary { cursor: pointer; min-height: 32px; }
+.limits { font-size: var(--text-sm); color: var(--text-muted); padding-top: var(--space-2); display: flex; flex-direction: column; gap: var(--space-1); }
+
+.planInputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--space-4); }
+.planInputs dt { color: var(--text-muted); font-size: var(--text-sm); }
+.planInputs dd { margin: var(--space-1) 0 0; font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) {
+  .badges { align-items: flex-start; max-width: 100%; }
+  .badges > span { white-space: normal; }
+  .why, .method summary { min-height: 44px; }
+}

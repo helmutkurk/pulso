@@ -1,0 +1,22 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+# Web
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+# Local only: health data, night-run state
+*.db
+*.db-*
+data/
+.cache/
+CLAUDE.local.md
+node_modules/
+dist/
+*.sqlite
+*.sqlite-*

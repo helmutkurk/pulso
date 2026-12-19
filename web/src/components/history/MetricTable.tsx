@@ -1,0 +1,80 @@
+import { useExplainer } from '../explainerContext'
+import type { HistoryMetric } from '../../api/types'
+import { formatDateLong } from '../../lib/format'
+import { comparisonOf, formatChange, formatValue, unitLabel, verdict, type Reference } from '../../lib/history'
+import styles from './history.module.css'
+
+interface Props {
+  metrics: HistoryMetric[]
+  reference: Reference
+  /** When given, metric names are buttons. */
+  onSelect?: (id: HistoryMetric['id']) => void
+}
+
+/** One row per metric with data; metrics without any value are listed by name underneath. */
+export function MetricTable({ metrics, reference, onSelect }: Props) {
+  const { open } = useExplainer()
+  const rows = metrics.filter((m) => m.n > 0)
+  const empty = metrics.filter((m) => m.n === 0)
+  return (
+    <>
+      {rows.length === 0 ? (
+        <p className={styles.muted}>No metric has a value in this period.</p>
+      ) : (
+        <div className={styles.scroll}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th scope="col">Metric</th>
+                <th scope="col">Median</th>
+                <th scope="col">Mean</th>
+                <th scope="col">Middle half</th>
+                <th scope="col">Range / dates</th>
+                <th scope="col">Best in period</th>
+                <th scope="col">Days / coverage</th>
+                <th scope="col">Quality</th>
+                {reference !== 'none' && <th scope="col">Change</th>}
+                {reference !== 'none' && <th scope="col">Reading</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((m) => {
+                const value = (v: number | null) => formatValue(m.id, m.unit, v)
+                const c = comparisonOf(m, reference)
+                return (
+                  <tr key={m.id}>
+                    <th scope="row">
+                      {onSelect ? (
+                        <button type="button" className={styles.link} onClick={() => onSelect(m.id)}>{m.name}</button>
+                      ) : (
+                        m.name
+                      )}
+                      {' '}<button type="button" className={`${styles.link} no-print`} aria-label={`Why this number: ${m.name}`} onClick={() => open(m.id)}>Why</button>
+                    </th>
+                    <td>{value(m.median)} <span className={styles.muted}>{unitLabel(m.id, m.unit)}</span></td>
+                    <td>{value(m.mean)}</td>
+                    <td>{m.q1 === null ? '—' : `${value(m.q1)} – ${value(m.q3)}`}</td>
+                    <td title={m.min_date && m.max_date ? `Lowest ${formatDateLong(m.min_date)}, highest ${formatDateLong(m.max_date)}` : undefined}>
+                      {value(m.min)} – {value(m.max)}
+                      {m.min_date && m.max_date && <small className={styles.muted}><br />{m.min_date} / {m.max_date}</small>}
+                    </td>
+                    <td>{value(m.best)}{m.best_date && <small className={styles.muted}><br />{m.best_date}</small>}</td>
+                    <td>{m.n}/{m.days_total} ({Math.round(m.coverage_pct)}%)</td>
+                    <td>{Object.entries(m.quality_counts).map(([flag, n]) => `${n} ${flag}`).join(', ')}</td>
+                    {reference !== 'none' && <td>{formatChange(m.id, m.unit, c?.delta_median ?? null)}</td>}
+                    {reference !== 'none' && <td className={styles.reading}>{verdict(c)}</td>}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {empty.length > 0 && (
+        <p className={styles.muted}>
+          No values in this period: {empty.map((m) => (m.excluded_days > 0 ? `${m.name} (${m.excluded_days} short-wear or unfinished days excluded)` : `${m.name}${m.unavailable_reasons.length ? ` (${m.unavailable_reasons.join('; ')})` : ''}`)).join(', ')}.
+        </p>
+      )}
+    </>
+  )
+}

@@ -1,0 +1,8 @@
+[Unit]
+Description=Pulso optional nightly live capture
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/pulso live --duration 28800
+TimeoutStartSec=28920
+TimeoutStopSec=30
+UMask=0077

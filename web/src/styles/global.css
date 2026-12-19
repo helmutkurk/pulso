@@ -1,0 +1,44 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: var(--lh-body);
+  font-variant-numeric: tabular-nums;
+}
+h1, h2, h3, h4, p, ul, ol, figure, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--accent); }
+table { border-collapse: collapse; width: 100%; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip-link {
+  position: absolute; left: var(--space-3); top: -4rem; z-index: 100;
+  background: var(--accent); color: var(--text-on-accent);
+  padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm); text-decoration: none; font-weight: var(--weight-medium);
+}
+.skip-link:focus { top: var(--space-3); }
+@keyframes pulse { 50% { opacity: 0.45; } }
+@media (forced-colors: active) {
+  svg [data-ring-value], svg [data-ring-track] { stroke: CanvasText; }
+}
+
+/* Printing (Reports): paper colours, no navigation or controls. */
+@media print {
+  :root, :root[data-theme] {
+    color-scheme: light;
+    --bg: #fff; --surface-1: #fff; --surface-2: #eef2f6; --border: #c9d1db; --border-strong: #9aa7b6;
+    --text: #101820; --text-muted: #3d4856; --text-faint: #4a5766; --accent: #0b6e7f; --shadow-1: none;
+  }
+  aside, nav, .no-print { display: none !important; }
+  body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  table { page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+}

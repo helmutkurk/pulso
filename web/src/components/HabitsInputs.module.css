@@ -1,0 +1,5 @@
+.intro { font-size: var(--text-sm); color: var(--text-muted); margin-bottom: var(--space-4); }
+.note { font-size: var(--text-sm); color: var(--text-muted); margin-top: var(--space-2); }
+.inputs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+@media (max-width: 1279px) { .inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .inputs { grid-template-columns: minmax(0, 1fr); } }

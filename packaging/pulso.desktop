@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Pulso
+Name[es]=Pulso
+Name[de]=Pulso
+GenericName=Health dashboard
+GenericName[es]=Panel de salud
+GenericName[de]=Gesundheits-Dashboard
+Comment=Your strap data, kept and analysed on this computer
+Comment[es]=Los datos de tu pulsera, guardados y analizados en este equipo
+Comment[de]=Deine Armbanddaten, auf diesem Rechner gespeichert und ausgewertet
+Exec=pulso open
+Icon=pulso
+Terminal=false
+Categories=Utility;
+Keywords=health;sleep;heart;

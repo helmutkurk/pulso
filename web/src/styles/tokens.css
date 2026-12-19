@@ -1,0 +1,261 @@
+/* Pulso design tokens. Spec: docs/design.md. Dark is the default; light via
+   prefers-color-scheme or an explicit [data-theme] on <html>. */
+
+:root {
+  color-scheme: dark;
+
+  /* Typography: system stacks only (no runtime network, no bundled font files). */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-hero: 3rem;
+  --lh-tight: 1.1;
+  --lh-snug: 1.3;
+  --lh-body: 1.5;
+  --tracking-caps: 0.08em;
+  --weight-regular: 400;
+  --weight-medium: 560;
+  --weight-bold: 680;
+
+  /* Spacing: 4 px base. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Radii. */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  /* Layout. */
+  --sidebar-w: 232px;
+  --sidebar-w-collapsed: 72px;
+  --content-max: 1240px;
+  --gutter: var(--space-5);
+  --tabbar-h: 64px;
+  --target-min: 44px;
+
+  /* Motion. */
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  --dur-slow: 600ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Surfaces (dark). */
+  --bg: #0b0f14;
+  --surface-1: #121820;
+  --surface-2: #1a222c;
+  --surface-overlay: rgba(11, 15, 20, 0.72);
+  --border: #263140;
+  --border-strong: #3a4859;
+  --grid-line: rgba(154, 167, 182, 0.14);
+
+  /* Text (AA on bg, surface-1 and surface-2; ratios in docs/design.md). */
+  --text: #e8edf3;
+  --text-muted: #9aa7b6;
+  --text-faint: #8190a2;
+  --text-on-accent: #06222a;
+
+  /* Brand accent: pulse teal. */
+  --accent: #5cc8d7;
+  --accent-hover: #7ad7e3;
+  --accent-soft: rgba(92, 200, 215, 0.14);
+  --focus-ring: #8fe3ee;
+
+  /* Recovery bands. Fill = shapes/rings/bars; fg = text on surfaces. */
+  --band-low: #ff7a8a;
+  --band-mid: #f5b84a;
+  --band-high: #4fd1a1;
+  --band-low-fg: #ff7a8a;
+  --band-mid-fg: #f5b84a;
+  --band-high-fg: #4fd1a1;
+  --band-low-soft: rgba(255, 122, 138, 0.16);
+  --band-mid-soft: rgba(245, 184, 74, 0.16);
+  --band-high-soft: rgba(79, 209, 161, 0.16);
+  --band-none: #6b7a8c;
+
+  /* Domain colours. */
+  --domain-recovery: var(--band-high);
+  --domain-strain: #a99bff;
+  --domain-sleep: #7fa8ff;
+  --domain-heart: #ff8fa3;
+  --domain-hrv: #5cc8d7;
+  --domain-activity: #f5b84a;
+
+  /* Sleep stages (hypnogram): distinct in lightness as well as hue. */
+  --stage-awake: #f5b84a;
+  --stage-light: #6f8fd6;
+  --stage-deep: #4a73d9;
+  --stage-rem: #b79bff;
+
+  /* HR zones 1-5 (percent of HRmax). */
+  --zone-1: #6f8499;
+  --zone-2: #4fb8c8;
+  --zone-3: #6fd18a;
+  --zone-4: #f5a04a;
+  --zone-5: #ff6b7d;
+
+  /* Status. */
+  --status-ok: #4fd1a1;
+  --status-warn: #f5b84a;
+  --status-error: #ff7a8a;
+  --status-info: #7fa8ff;
+
+  /* Charts. */
+  --chart-line: var(--accent);
+  --chart-baseline: rgba(154, 167, 182, 0.18);
+  --chart-baseline-line: #9aa7b6;
+  --chart-tooltip-bg: #1a222c;
+
+  /* Elevation (dark: lighter surface + hairline, soft shadow). */
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 16px 48px rgba(0, 0, 0, 0.55);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    color-scheme: light;
+    --bg: #f5f7fa;
+    --surface-1: #ffffff;
+    --surface-2: #eef2f6;
+    --surface-overlay: rgba(245, 247, 250, 0.78);
+    --border: #d5dce5;
+    --border-strong: #aab6c4;
+    --grid-line: rgba(16, 24, 32, 0.1);
+    --text: #101820;
+    --text-muted: #4a5766;
+    --text-faint: #5a6676;
+    --text-on-accent: #ffffff;
+    --accent: #0b6e7f;
+    --accent-hover: #095a68;
+    --accent-soft: rgba(11, 110, 127, 0.1);
+    --focus-ring: #0b6e7f;
+    --band-low: #d6334c;
+    --band-mid: #c07f00;
+    --band-high: #0f8f65;
+    --band-low-fg: #b3243b;
+    --band-mid-fg: #7a5000;
+    --band-high-fg: #0b6b4b;
+    --band-low-soft: rgba(214, 51, 76, 0.1);
+    --band-mid-soft: rgba(192, 127, 0, 0.12);
+    --band-high-soft: rgba(15, 143, 101, 0.1);
+    --band-none: #8a96a5;
+    --domain-strain: #5b47d6;
+    --domain-sleep: #2f5fd0;
+    --domain-heart: #c8284f;
+    --domain-hrv: #0b6e7f;
+    --domain-activity: #b87800;
+    --stage-awake: #c07f00;
+    --stage-light: #5b7fcf;
+    --stage-deep: #1f3f98;
+    --stage-rem: #7d5ce0;
+    --zone-1: #5f7285;
+    --zone-2: #17808f;
+    --zone-3: #2a8a4a;
+    --zone-4: #c06a08;
+    --zone-5: #d6334c;
+    --status-ok: #0b6b4b;
+    --status-warn: #7a5000;
+    --status-error: #b3243b;
+    --status-info: #2f5fd0;
+    --chart-baseline: rgba(16, 24, 32, 0.08);
+    --chart-baseline-line: #4a5766;
+    --chart-tooltip-bg: #ffffff;
+    --shadow-1: 0 1px 2px rgba(16, 24, 32, 0.08);
+    --shadow-2: 0 8px 24px rgba(16, 24, 32, 0.12);
+    --shadow-3: 0 16px 48px rgba(16, 24, 32, 0.18);
+  }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f5f7fa;
+  --surface-1: #ffffff;
+  --surface-2: #eef2f6;
+  --surface-overlay: rgba(245, 247, 250, 0.78);
+  --border: #d5dce5;
+  --border-strong: #aab6c4;
+  --grid-line: rgba(16, 24, 32, 0.1);
+  --text: #101820;
+  --text-muted: #4a5766;
+  --text-faint: #5a6676;
+  --text-on-accent: #ffffff;
+  --accent: #0b6e7f;
+  --accent-hover: #095a68;
+  --accent-soft: rgba(11, 110, 127, 0.1);
+  --focus-ring: #0b6e7f;
+  --band-low: #d6334c;
+  --band-mid: #c07f00;
+  --band-high: #0f8f65;
+  --band-low-fg: #b3243b;
+  --band-mid-fg: #7a5000;
+  --band-high-fg: #0b6b4b;
+  --band-low-soft: rgba(214, 51, 76, 0.1);
+  --band-mid-soft: rgba(192, 127, 0, 0.12);
+  --band-high-soft: rgba(15, 143, 101, 0.1);
+  --band-none: #8a96a5;
+  --domain-strain: #5b47d6;
+  --domain-sleep: #2f5fd0;
+  --domain-heart: #c8284f;
+  --domain-hrv: #0b6e7f;
+  --domain-activity: #b87800;
+  --stage-awake: #c07f00;
+  --stage-light: #5b7fcf;
+  --stage-deep: #1f3f98;
+  --stage-rem: #7d5ce0;
+  --zone-1: #5f7285;
+  --zone-2: #17808f;
+  --zone-3: #2a8a4a;
+  --zone-4: #c06a08;
+  --zone-5: #d6334c;
+  --status-ok: #0b6b4b;
+  --status-warn: #7a5000;
+  --status-error: #b3243b;
+  --status-info: #2f5fd0;
+  --chart-baseline: rgba(16, 24, 32, 0.08);
+  --chart-baseline-line: #4a5766;
+  --chart-tooltip-bg: #ffffff;
+  --shadow-1: 0 1px 2px rgba(16, 24, 32, 0.08);
+  --shadow-2: 0 8px 24px rgba(16, 24, 32, 0.12);
+  --shadow-3: 0 16px 48px rgba(16, 24, 32, 0.18);
+}
+
+/* Utility bindings for recovery bands: set data-band="low|mid|high|none" on an element. */
+[data-band='low'] { --band: var(--band-low); --band-fg: var(--band-low-fg); --band-soft: var(--band-low-soft); }
+[data-band='mid'] { --band: var(--band-mid); --band-fg: var(--band-mid-fg); --band-soft: var(--band-mid-soft); }
+[data-band='high'] { --band: var(--band-high); --band-fg: var(--band-high-fg); --band-soft: var(--band-high-soft); }
+[data-band='none'] { --band: var(--band-none); --band-fg: var(--text-muted); --band-soft: transparent; }
+
+/* Focus: always visible, never removed without replacement. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0.01ms;
+    --dur-base: 0.01ms;
+    --dur-slow: 0.01ms;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

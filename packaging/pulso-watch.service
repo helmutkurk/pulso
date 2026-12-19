@@ -1,0 +1,11 @@
+[Unit]
+Description=Pulso proximity collection
+After=bluetooth.target
+[Service]
+ExecStart=/usr/bin/pulso watch
+Restart=on-failure
+RestartSec=60
+TimeoutStopSec=30
+UMask=0077
+[Install]
+WantedBy=default.target

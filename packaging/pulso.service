@@ -1,0 +1,10 @@
+[Unit]
+Description=Pulso local dashboard (127.0.0.1:8765)
+
+[Service]
+EnvironmentFile=-%h/.config/pulso/env
+ExecStart=/usr/bin/pulso serve --port 8765
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

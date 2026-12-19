@@ -1,0 +1,425 @@
+{
+ "schema": 1,
+ "sources": {
+  "kaminsky2015_friend": {
+   "citation": "Kaminsky LA, Arena R, Myers J. Reference Standards for Cardiorespiratory Fitness Measured With Cardiopulmonary Exercise Testing: Data From the Fitness Registry and the Importance of Exercise National Database. Mayo Clin Proc 2015;90(11):1515-23.",
+   "doi": "10.1016/j.mayocp.2015.07.026",
+   "population": "FRIEND registry, apparently healthy US adults 20-79 y, treadmill CPX with measured VO2max (n=4611 men, 3172 women).",
+   "method": "Treadmill cardiopulmonary exercise test, measured VO2max.",
+   "numbers": "Sex- and decade-specific percentiles 5-95 (mL/kg/min).",
+   "licence": "Publisher text-mining/fair-use notice; numbers are facts, cite the paper.",
+   "caveats": "Laboratory max-effort treadmill values; wearable VO2max estimates carry their own error. 2022 FRIEND update (doi 10.1016/j.mayocp.2021.08.020) exists but its tables were not opened for this pack."
+  },
+  "quer2020_rhr": {
+   "citation": "Quer G, Gouda P, Galarnyk M, Topol EJ, Steinhubl SR. Inter- and intraindividual variability in daily resting heart rate and its associations with age, sex, sleep, BMI, and time of year. PLoS One 2020;15(2):e0227709.",
+   "doi": "10.1371/journal.pone.0227709",
+   "population": "92,457 Fitbit users (63% women), mean age 45.8 +/- 14.4 y; age bounds not stated in text read.",
+   "method": "Fitbit wrist PPG daily resting heart rate (Charge HR, Blaze, Alta HR, etc.).",
+   "numbers": "Overall mean 65.5 +/- 7.7 bpm; central 95% of individuals' average RHR: men 50-80 bpm, women 53-82 bpm. Age-resolved values only in a figure (not encoded).",
+   "licence": "CC BY 4.0",
+   "caveats": "Consumer wearable RHR definition differs from clinical and from WHOOP; self-selected users; no age bands encoded."
+  },
+  "natarajan2021_rr": {
+   "citation": "Natarajan A, Su HW, Heneghan C, Blunt L, O'Connor C, Niehaus L. Measurement of respiratory rate using wearable devices and applications to COVID-19 detection. npj Digit Med 2021;4:136.",
+   "doi": "10.1038/s41746-021-00493-6",
+   "population": "10,000 Fitbit users aged 20-69 (US/Canada, Nov 2020); 135,947 nights.",
+   "method": "Nocturnal respiratory rate from PPG inter-beat intervals; validated against PSG/home sleep test airflow (28 participants).",
+   "numbers": "Mean 15.4, SD 2.35 /min; 90% of values 11.8-19.2; 95% of values 11.2-20.0. Sex/age differences (e.g. 20-24 y: F 16.7, M 15.5; 65-69 y: both 14.8) given in text for endpoints only; full age bins only in a figure (not encoded).",
+   "licence": "CC BY 4.0",
+   "caveats": "Fitbit algorithm; pooled over age 20-69 and both sexes in this pack."
+  },
+  "nunan2010_via_shaffer2017": {
+   "citation": "Nunan D, Sandercock GRH, Brodie DA. A quantitative systematic review of normal values for short-term heart rate variability in healthy adults. Pacing Clin Electrophysiol 2010;33(11):1407-17; values as tabulated in Shaffer F, Ginsberg JP. An Overview of Heart Rate Variability Metrics and Norms. Front Public Health 2017;5:258.",
+   "doi": "10.1111/j.1540-8159.2010.02841.x; 10.3389/fpubh.2017.00258",
+   "population": "44 studies, 21,438 healthy adults; Shaffer & Ginsberg tabulate it as age >= 40.",
+   "method": "Short-term (mostly ~5 min) ECG recordings, varied position and breathing.",
+   "numbers": "RMSSD mean (SD) 42 (15) ms, range of study means 19-75; SDNN 50 (16) ms. Read from the Shaffer & Ginsberg table (Nunan full text not opened).",
+   "licence": "Shaffer & Ginsberg: CC BY 4.0; Nunan: publisher copyright (numbers cited only).",
+   "caveats": "Not age/sex specific; awake short-term ECG, not nocturnal wearable RMSSD; SD likely across study means, so +/-1 SD is a coarse band."
+  },
+  "tudorlocke2011_steps": {
+   "citation": "Tudor-Locke C, Craig CL, Brown WJ, et al. How many steps/day are enough? for adults. Int J Behav Nutr Phys Act 2011;8:79.",
+   "doi": "10.1186/1479-5868-8-79",
+   "population": "Healthy adults (review); older adults are treated in a companion paper (doi 10.1186/1479-5868-8-80, not opened).",
+   "method": "Pedometer/accelerometer step counts, review.",
+   "numbers": "Graduated step index: <5,000 sedentary; 5,000-7,499 low active; 7,500-9,999 somewhat active; 10,000-12,499 active; >=12,500 highly active.",
+   "licence": "CC BY 2.0",
+   "caveats": "Index defined on step counts from hip-worn pedometers; wrist devices count differently. Age cap 64 here is a Pulso applicability choice, not stated by the source."
+  },
+  "who2020_pa": {
+   "citation": "Bull FC, Al-Ansari SS, Biddle S, et al. World Health Organization 2020 guidelines on physical activity and sedentary behaviour. Br J Sports Med 2020;54:1451-62.",
+   "doi": "10.1136/bjsports-2020-102955",
+   "population": "All adults (Pulso applies 18-64 per the WHO adult age grouping; not verified verbatim).",
+   "method": "Guideline recommendation.",
+   "numbers": "Adults: at least 150-300 min/week moderate-intensity, or 75-150 min vigorous, or equivalent combination; >300 min moderate for additional benefit (conditional).",
+   "licence": "CC BY 4.0 (BJSM article)",
+   "caveats": "Weekly minutes must be converted to moderate-equivalent by the caller; wearable intensity classification is approximate."
+  }
+ },
+ "tables": [
+  {
+   "metric": "vo2max_ml_kg_min",
+   "source": "kaminsky2015_friend",
+   "sex": "male",
+   "age_min": 20,
+   "age_max": 29,
+   "kind": "percentiles",
+   "percentiles": {
+    "5": 29.0,
+    "10": 32.1,
+    "25": 40.1,
+    "50": 48.0,
+    "75": 55.2,
+    "90": 61.8,
+    "95": 66.3
+   },
+   "typical_pct": [
+    25,
+    75
+   ]
+  },
+  {
+   "metric": "vo2max_ml_kg_min",
+   "source": "kaminsky2015_friend",
+   "sex": "male",
+   "age_min": 30,
+   "age_max": 39,
+   "kind": "percentiles",
+   "percentiles": {
+    "5": 27.2,
+    "10": 30.2,
+    "25": 35.9,
+    "50": 42.4,
+    "75": 49.2,
+    "90": 56.5,
+    "95": 59.8
+   },
+   "typical_pct": [
+    25,
+    75
+   ]
+  },
+  {
+   "metric": "vo2max_ml_kg_min",
+   "source": "kaminsky2015_friend",
+   "sex": "male",
+   "age_min": 40,
+   "age_max": 49,
+   "kind": "percentiles",
+   "percentiles": {
+    "5": 24.2,
+    "10": 26.8,
+    "25": 31.9,
+    "50": 37.8,
+    "75": 45.0,
+    "90": 52.1,
+    "95": 55.6
+   },
+   "typical_pct": [
+    25,
+    75
+   ]
+  },
+  {
+   "metric": "vo2max_ml_kg_min",
+   "source": "kaminsky2015_friend",
+   "sex": "male",
+   "age_min": 50,
+   "age_max": 59,
+   "kind": "percentiles",
+   "percentiles": {
+    "5": 20.9,
+    "10": 22.8,
+    "25": 27.1,
+    "50": 32.6,
+    "75": 39.7,
+    "90": 45.6,
+    "95": 50.7
+   },
+   "typical_pct": [
+    25,
+    75
+   ]
+  },
+  {
+   "metric": "vo2max_ml_kg_min",
+   "source": "kaminsky2015_friend",
+   "sex": "male",
+   "age_min": 60,
+   "age_max": 69,
+   "kind": "percentiles",
+   "percentiles": {
+    "5": 17.4,
+    "10": 19.8,
+    "25": 23.7,
+    "50": 28.2,
+    "75": 34.5,
+    "90": 40.3,
+    "95": 43.0
+   },
+   "typical_pct": [
+    25,
+    75
+   ]
+  },
+  {
+   "metric": "vo2max_ml_kg_min",
+   "source": "kaminsky2015_friend",
+   "sex": "male",
+   "age_min": 70,
+   "age_max": 79,
+   "kind": "percentiles",
+   "percentiles": {
+    "5": 16.3,
+    "10": 17.1,
+    "25": 20.4,
+    "50": 24.4,
+    "75": 30.4,
+    "90": 36.6,
+    "95": 39.7
+   },
+   "typical_pct": [
+    25,
+    75
+   ]
+  },
+  {
+   "metric": "vo2max_ml_kg_min",
+   "source": "kaminsky2015_friend",
+   "sex": "female",
+   "age_min": 20,
+   "age_max": 29,
+   "kind": "percentiles",
+   "percentiles": {
+    "5": 21.7,
+    "10": 23.9,
+    "25": 30.5,
+    "50": 37.6,
+    "75": 44.7,
+    "90": 51.3,
+    "95": 56.0
+   },
+   "typical_pct": [
+    25,
+    75
+   ]
+  },
+  {
+   "metric": "vo2max_ml_kg_min",
+   "source": "kaminsky2015_friend",
+   "sex": "female",
+   "age_min": 30,
+   "age_max": 39,
+   "kind": "percentiles",
+   "percentiles": {
+    "5": 19.0,
+    "10": 20.9,
+    "25": 25.3,
+    "50": 30.2,
+    "75": 36.1,
+    "90": 41.4,
+    "95": 45.8
+   },
+   "typical_pct": [
+    25,
+    75
+   ]
+  },
+  {
+   "metric": "vo2max_ml_kg_min",
+   "source": "kaminsky2015_friend",
+   "sex": "female",
+   "age_min": 40,
+   "age_max": 49,
+   "kind": "percentiles",
+   "percentiles": {
+    "5": 17.0,
+    "10": 18.8,
+    "25": 22.1,
+    "50": 26.7,
+    "75": 32.4,
+    "90": 38.4,
+    "95": 41.7
+   },
+   "typical_pct": [
+    25,
+    75
+   ]
+  },
+  {
+   "metric": "vo2max_ml_kg_min",
+   "source": "kaminsky2015_friend",
+   "sex": "female",
+   "age_min": 50,
+   "age_max": 59,
+   "kind": "percentiles",
+   "percentiles": {
+    "5": 16.0,
+    "10": 17.3,
+    "25": 19.9,
+    "50": 23.4,
+    "75": 27.6,
+    "90": 32.0,
+    "95": 35.9
+   },
+   "typical_pct": [
+    25,
+    75
+   ]
+  },
+  {
+   "metric": "vo2max_ml_kg_min",
+   "source": "kaminsky2015_friend",
+   "sex": "female",
+   "age_min": 60,
+   "age_max": 69,
+   "kind": "percentiles",
+   "percentiles": {
+    "5": 13.4,
+    "10": 14.6,
+    "25": 17.2,
+    "50": 20.0,
+    "75": 23.8,
+    "90": 27.0,
+    "95": 29.4
+   },
+   "typical_pct": [
+    25,
+    75
+   ]
+  },
+  {
+   "metric": "vo2max_ml_kg_min",
+   "source": "kaminsky2015_friend",
+   "sex": "female",
+   "age_min": 70,
+   "age_max": 79,
+   "kind": "percentiles",
+   "percentiles": {
+    "5": 13.1,
+    "10": 13.6,
+    "25": 15.6,
+    "50": 18.3,
+    "75": 20.8,
+    "90": 23.1,
+    "95": 24.1
+   },
+   "typical_pct": [
+    25,
+    75
+   ]
+  },
+  {
+   "metric": "resting_heart_rate_bpm",
+   "source": "quer2020_rhr",
+   "sex": "male",
+   "age_min": 18,
+   "age_max": 99,
+   "kind": "percentiles",
+   "percentiles": {
+    "2.5": 50,
+    "97.5": 80
+   },
+   "typical_pct": [
+    2.5,
+    97.5
+   ]
+  },
+  {
+   "metric": "resting_heart_rate_bpm",
+   "source": "quer2020_rhr",
+   "sex": "female",
+   "age_min": 18,
+   "age_max": 99,
+   "kind": "percentiles",
+   "percentiles": {
+    "2.5": 53,
+    "97.5": 82
+   },
+   "typical_pct": [
+    2.5,
+    97.5
+   ]
+  },
+  {
+   "metric": "nocturnal_respiratory_rate_per_min",
+   "source": "natarajan2021_rr",
+   "sex": "any",
+   "age_min": 20,
+   "age_max": 69,
+   "kind": "percentiles",
+   "percentiles": {
+    "2.5": 11.2,
+    "5": 11.8,
+    "95": 19.2,
+    "97.5": 20.0
+   },
+   "typical_pct": [
+    5,
+    95
+   ]
+  },
+  {
+   "metric": "rmssd_short_term_ms",
+   "source": "nunan2010_via_shaffer2017",
+   "sex": "any",
+   "age_min": 40,
+   "age_max": 99,
+   "kind": "mean_sd",
+   "mean": 42,
+   "sd": 15
+  },
+  {
+   "metric": "steps_per_day",
+   "source": "tudorlocke2011_steps",
+   "sex": "any",
+   "age_min": 18,
+   "age_max": 64,
+   "kind": "thresholds",
+   "bands": [
+    {
+     "label": "sedentary",
+     "lt": 5000
+    },
+    {
+     "label": "low_active",
+     "lt": 7500
+    },
+    {
+     "label": "somewhat_active",
+     "lt": 10000
+    },
+    {
+     "label": "active",
+     "lt": 12500
+    },
+    {
+     "label": "highly_active",
+     "lt": null
+    }
+   ]
+  },
+  {
+   "metric": "mvpa_moderate_equiv_min_per_week",
+   "source": "who2020_pa",
+   "sex": "any",
+   "age_min": 18,
+   "age_max": 64,
+   "kind": "thresholds",
+   "bands": [
+    {
+     "label": "below_guideline",
+     "lt": 150
+    },
+    {
+     "label": "within_guideline",
+     "le": 300
+    },
+    {
+     "label": "above_guideline",
+     "lt": null
+    }
+   ]
+  }
+ ]
+}

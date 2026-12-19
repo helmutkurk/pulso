@@ -1,0 +1,323 @@
+"""Local collection configuration, systemd integration and operational observations."""
+
+import fcntl
+import json
+import os
+import re
+import shutil
+import sqlite3
+import subprocess
+import tempfile
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+ADDRESS = re.compile(r"[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}")
+
+
+def config_home() -> Path:
+    return Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config")))
+
+
+def state_home() -> Path:
+    return Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state"))) / "pulso"
+
+
+@dataclass(frozen=True)
+class Settings:
+    address: str | None = None
+    name: str = "Strap"
+    watch: bool = True
+    live_start: str | None = None
+    live_duration: int = 28800
+
+
+def load_settings() -> Settings:
+    path = config_home() / "pulso/config.json"
+    if not path.exists():
+        return Settings()
+    data = json.loads(path.read_text())
+    settings = Settings(**data)
+    if settings.address is not None and not ADDRESS.fullmatch(settings.address):
+        raise ValueError("Invalid configured strap address; run pulso setup again")
+    if not isinstance(settings.name, str) or not 1 <= len(settings.name) <= 80:
+        raise ValueError("Display name must contain 1-80 characters")
+    if any(ord(c) < 32 for c in settings.name):
+        raise ValueError("Display name must not contain control characters")
+    return settings
+
+
+def atomic_json(path: Path, data: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd, temporary = tempfile.mkstemp(dir=path.parent)
+    try:
+        with os.fdopen(fd, "w") as stream:
+            json.dump(data, stream, ensure_ascii=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+@contextmanager
+def collection_lock() -> Iterator[None]:
+    """One nonblocking flock shared by CLI, API, watcher and live capture."""
+    folder = state_home()
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with (folder / "collection.lock").open("a") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            yield
+        finally:
+            fcntl.flock(stream, fcntl.LOCK_UN)
+
+
+def systemctl(*args: str) -> str:
+    result = subprocess.run(
+        ["systemctl", "--user", *args], capture_output=True, text=True, timeout=10, check=False
+    )
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or f"systemctl {' '.join(args)} failed")
+    return result.stdout.strip()
+
+
+def _pulso_executable() -> str:
+    """Installed `pulso` path: /usr/bin from the package, ~/.local/bin from uv tool."""
+    found = shutil.which("pulso")
+    if not found:
+        return "/usr/bin/pulso"
+    home = str(Path.home())
+    # %h keeps the rendered unit free of the user's home path.
+    return "%h" + found[len(home) :] if found.startswith(home + "/") else found
+
+
+def render_units(settings: Settings) -> dict[str, str]:
+    exe = _pulso_executable()
+    units = {
+        "pulso-sync.service": f"""[Unit]
+Description=Pulso bounded history collection
+[Service]
+Type=oneshot
+ExecStart={exe} sync --ack --background --max 3000
+TimeoutStartSec=55min
+TimeoutStopSec=30
+UMask=0077
+""",
+        "pulso-sync.timer": """[Unit]
+Description=Pulso hourly history collection
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=2min
+[Install]
+WantedBy=timers.target
+""",
+        "pulso-watch.service": f"""[Unit]
+Description=Pulso proximity collection
+After=bluetooth.target
+[Service]
+ExecStart={exe} watch
+Restart=on-failure
+RestartSec=60
+TimeoutStopSec=30
+UMask=0077
+[Install]
+WantedBy=default.target
+""",
+        "pulso-live.service": f"""[Unit]
+Description=Pulso optional nightly live capture
+[Service]
+Type=oneshot
+ExecStart={exe} live --duration {settings.live_duration}
+TimeoutStartSec={settings.live_duration + 120}
+TimeoutStopSec=30
+UMask=0077
+""",
+        "pulso-live.timer": f"""[Unit]
+Description=Pulso optional nightly live window
+[Timer]
+OnCalendar=*-*-* {settings.live_start or "23:00"}:00
+Persistent=false
+[Install]
+WantedBy=timers.target
+""",
+    }
+    return units
+
+
+def setup(settings: Settings, *, remove: bool = False) -> list[str]:
+    """Install only Pulso's units. The caller reports each successful change."""
+    units = render_units(settings)
+    folder = config_home() / "systemd/user"
+    changes: list[str] = []
+
+    def control(*args: str) -> None:
+        systemctl(*args)
+        change = "systemctl --user " + " ".join(args)
+        changes.append(change)
+        print(change, flush=True)
+
+    if remove:
+        for name in (
+            "pulso-watch.service",
+            "pulso-sync.timer",
+            "pulso-live.timer",
+            "pulso-sync.service",
+            "pulso-live.service",
+        ):
+            if (folder / name).exists():
+                control("disable", "--now", name)
+        for name in units:
+            path = folder / name
+            if path.exists():
+                path.unlink()
+                print(f"Removed {path}", flush=True)
+        path = config_home() / "pulso/config.json"
+        if path.exists():
+            path.unlink()
+            print(f"Removed {path}", flush=True)
+        control("daemon-reload")
+        return changes
+    if settings.address is None:
+        raise ValueError("Run pulso setup --address ADDR first")
+    if settings.live_start and not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", settings.live_start):
+        raise ValueError("--live-start requires HH:MM")
+    if not 1 <= settings.live_duration <= 43200:
+        raise ValueError("--live-duration must be 1-43200 seconds")
+    path = config_home() / "pulso/config.json"
+    atomic_json(path, asdict(settings))
+    print(f"Stored local address, alias and collection settings in {path} (mode 0600)", flush=True)
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, content in units.items():
+        path = folder / name
+        path.write_text(content)
+        print(f"Wrote {path}", flush=True)
+    control("daemon-reload")
+    control("enable", "--now", "pulso-sync.timer")
+    for name, enabled in (
+        ("pulso-watch.service", settings.watch),
+        ("pulso-live.timer", settings.live_start is not None),
+    ):
+        control("enable" if enabled else "disable", "--now", name)
+        if enabled and name.endswith(".service"):
+            control("restart", name)
+    return changes
+
+
+def notify(key: str, message: str, *, interval: float = 21600) -> bool:
+    """Rate limit across processes; never send raw health measurements."""
+    folder = state_home()
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with (folder / "notifications.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        path = folder / "notifications.json"
+        data = json.loads(path.read_text()) if path.exists() else {}
+        now = time.time()
+        previous = data.get(key)
+        if previous is not None and 0 <= now - previous < interval:
+            return False
+        try:
+            result = subprocess.run(
+                ["notify-send", "--app-name=Pulso", "--", load_settings().name, message],
+                capture_output=True,
+                timeout=5,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        if result.returncode:
+            return False
+        data[key] = now
+        atomic_json(path, data)
+        return True
+
+
+def collection_status(conn: sqlite3.Connection) -> dict[str, Any]:
+    settings = load_settings()
+    target = f"ble:{settings.address.upper()}" if settings.address else None
+    device = conn.execute(
+        "SELECT id FROM devices WHERE (? IS NULL OR label = ?) ORDER BY id DESC LIMIT 1",
+        (target, target),
+    ).fetchone()
+    device_id = device[0] if device else -1
+    last = conn.execute(
+        "SELECT MAX(finished_ms)/1000 FROM sync_attempts WHERE outcome='complete' AND device_id=?",
+        (device_id,),
+    ).fetchone()[0]
+    battery = conn.execute(
+        "SELECT f.recv_ms, d.fields FROM frame_diagnostics d"
+        " JOIN raw_frames f ON f.id=d.raw_frame_id"
+        " WHERE f.device_id=? ORDER BY f.recv_ms DESC LIMIT 1000",
+        (device_id,),
+    ).fetchall()
+    charge = None
+    received = None
+    for row in battery:
+        fields = json.loads(row[1])
+        value = fields.get("battery_pct")
+        if fields.get("extra") == 0 and isinstance(fields.get("battery"), dict):
+            value = fields["battery"].get("percent")
+        if isinstance(value, int | float) and 0 <= value <= 100:
+            charge, received = value, row[0] / 1000
+            break
+    try:
+        watch = systemctl("is-active", "pulso-watch.service") == "active"
+        watch_reason = None
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        watch = False
+        watch_reason = "Inactive or user systemd unavailable"
+    try:
+        next_sync = systemctl(
+            "show", "pulso-sync.timer", "--property=NextElapseUSecRealtime", "--value"
+        )
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        next_sync = ""
+    coverage = [
+        dict(row)
+        for row in conn.execute(
+            "SELECT date(day * 86400, 'unixepoch') AS day, seconds / 3600.0 AS hours "
+            "FROM hr_coverage_daily WHERE device_id=? ORDER BY day DESC LIMIT 30",
+            (device_id,),
+        )
+    ]
+    path = state_home() / "last-sync.json"
+    observation = json.loads(path.read_text()) if path.exists() else {}
+    return {
+        "name": settings.name,
+        "last_success_at": last,
+        "watch_running": watch,
+        "watch_reason": watch_reason,
+        "next_sync": next_sync or None,
+        "schedule_reason": None
+        if next_sync
+        else "Hourly timer not scheduled or systemd unavailable",
+        "battery_pct": charge,
+        "battery_observed_at": received,
+        "battery_reason": "Stored observation; current charge unknown"
+        if charge is not None
+        else "No supported battery observation retained",
+        "backlog_pages": observation.get("backlog_pages"),
+        "backlog_reason": "Page count at last range request; not a current measurement",
+        "coverage_utc": coverage,
+    }
+
+
+def check_notifications(conn: sqlite3.Connection) -> None:
+    status = collection_status(conn)
+    last = status["last_success_at"]
+    configured = config_home() / "pulso/config.json"
+    since = (
+        last if last is not None else configured.stat().st_mtime if configured.exists() else None
+    )
+    if since is not None and time.time() - since > 86400:
+        notify("stale", "No successful history sync for more than 24 hours.")
+    if (
+        status["battery_pct"] is not None
+        and status["battery_pct"] <= 20
+        and time.time() - status["battery_observed_at"] < 86400
+    ):
+        notify("battery", "Last observed strap battery is low (20% or less).")

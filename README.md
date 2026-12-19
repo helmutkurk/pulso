@@ -1,0 +1,251 @@
+# Pulso
+
+A local-first, open-source health dashboard for a WHOOP 5.0 strap that you own. Pulso reads the
+strap's stored history over Bluetooth LE on Linux, keeps it in a SQLite file on your computer,
+computes metrics with published and cited methods, and shows them in a web app on `127.0.0.1`.
+No cloud, no account, no telemetry.
+
+> **Not affiliated with WHOOP. Not a medical device.** WHOOP is a trademark of its owner.
+
+> **Status: early (0.1.0).** History offload has been verified on the owner’s strap;
+> automated operation still needs desktop validation. It talks to a device you care about through
+> an unofficial, reverse-engineered protocol. Read [Sync](#sync) before using it.
+
+## Screenshots
+
+Screenshots are temporarily withheld while privacy-safe images are regenerated from
+synthetic data. Run `make screenshots` outside the agent sandbox after building the web app.
+
+## Features
+
+- History offload from the strap, with a strict command allow-list and a `--no-ack` mode.
+- Import of an existing NOOP sync database.
+- Screens for today, sleep, heart, HRV and recovery, activity and load, trends, data quality.
+- Every metric comes with its method, citation, quality flag and limitation.
+- Quiet "vs population" bands (resting HR, respiratory rate, VO2max estimate, weekly active minutes) from cited norms for your age and sex, next to your personal baseline; omitted, with the reason, where no norm applies.
+- Experimental sport suggestion for automatically detected sessions (walking, cycling, stairs), confirmed with one click and never over your own label.
+- Missing or unusable data is shown as unavailable, with the reason, never as zero.
+- CSV export of daily metrics and one-step deletion of all stored records.
+
+## Metrics
+
+Formulas, citations and limits are in [docs/science.md](docs/science.md).
+
+| Area | Metrics | On real strap data today |
+| --- | --- | --- |
+| Heart | Min/avg/max, resting HR, reserve zones, recovery after exercise, 24 h rhythm | Available |
+| Sleep | Sleep/wake window and totals, efficiency, regularity, shortfall | Available, as estimates |
+| Activity and load | Activity minutes, TRIMP, strain, workload ratio, energy, VO2max estimate | Available, as estimates |
+| HRV and respiration | RMSSD, SDNN, pNN50, respiratory rate | **Unavailable** |
+| Recovery | HRV deviation, readiness, unusual-pattern flag | **Unavailable** (they need HRV) |
+| Sleep stages | Experimental wake/light/deep/REM estimate | **Disabled** |
+
+- Beat-to-beat metrics are implemented but switched off: the stored history did not pass the
+  pre-registered beat-continuity check (science.md §1.3).
+- The sleep-stage model reached low agreement in its own evaluation and has never been validated
+  on a WHOOP. See [the validation report](docs/sleep-staging-validation.md).
+- Many metrics need enough wear time, several days of history, or profile values (birth date,
+  sex, height, weight, time zone). Set these under **Data & Sync**.
+- Strain, readiness and the sleep score are Pulso's own conventions, not WHOOP's scores.
+- Steps, SpO2, skin temperature, blood pressure and arrhythmia detection are not provided.
+
+## Install
+
+You need Linux with BlueZ, Python 3.13, [uv](https://docs.astral.sh/uv/) and Node.js
+(20.19+ or 22.12+). From a clone of this repository:
+
+```bash
+uv sync
+cd web && npm ci && npm run build && cd ..
+uv run pulso serve          # http://127.0.0.1:8765
+```
+
+Run Pulso from the source checkout: the server reads the web app from `web/dist`.
+
+## Desktop app (Arch, Omarchy)
+
+`cd packaging && makepkg -si` installs the `pulso` command, a launcher entry and systemd user
+units; see [packaging/README.md](packaging/README.md). The package has not been installed or
+tried on a real desktop yet.
+
+`pulso open` starts the server if needed and opens Pulso in its own window. The web app follows
+the Omarchy accent colour and Hyprland window rounding while it is open.
+
+For scripts and agents, `pulso status --json` and `pulso export --json [--from DAY --to DAY]`
+print the store's counts and daily summaries (never raw samples). Both exit 0, or 1 with the
+error on stderr.
+
+| Key | Action |
+| --- | --- |
+| `?` | Show or hide the shortcut list |
+| `g` `t` / `s` / `h` | Overview / Sleep / Heart |
+| `g` `r` / `a` / `d` | HRV & Recovery / Activity & Load / Data & Sync |
+| `/` | Focus search, on pages that have one |
+| `Esc` | Close a drawer, menu or the shortcut list |
+
+## Pair the strap
+
+Pairing is something you do yourself, once; Pulso does not manage bonds for you. The strap uses
+BLE "Just Works" pairing: there is no PIN, and BlueZ stores an encrypted bond that the history
+channels require.
+
+Before you start, turn Bluetooth off on the phone with the official app (or disconnect the strap
+there), keep the strap charged and close to the computer. Then:
+
+```text
+$ bluetoothctl
+power on
+agent NoInputNoOutput
+default-agent
+scan le
+# wait for your strap to appear and note its address, AA:BB:CC:DD:EE:FF
+scan off
+pair AA:BB:CC:DD:EE:FF
+disconnect AA:BB:CC:DD:EE:FF
+quit
+```
+
+If the strap does not appear or refuses to pair, check that no other device is connected to it
+and put it in pairing mode as described in its manual. These steps have not been verified on
+every firmware or distribution.
+
+## Sync
+
+```bash
+uv run pulso sync --address AA:BB:CC:DD:EE:FF --no-ack   # first try: acknowledges nothing
+uv run pulso sync --address AA:BB:CC:DD:EE:FF --ack      # explicit full offload: acknowledges chunks
+uv run pulso status
+```
+
+### What an acknowledgement does
+
+The strap hands out its history in chunks. When the computer acknowledges a chunk, the strap may
+move past it and **reclaim that history**. Pulso acknowledges a chunk only after it is committed
+to SQLite (WAL, `synchronous=FULL`).
+
+**Data-loss caveat:**
+
+- Acknowledged history may no longer be available to the official app or anything else. Your
+  Pulso database can then be the only copy: back it up.
+- Explicit-address experiments default to `--no-ack`; configured `pulso sync` uses ACKs. The strap may
+  discard history once acknowledged. Pulso acknowledges only after a durable commit.
+- With `--no-ack` the strap tends to repeat the first chunk, so you get a sample, not your full
+  history.
+- The software comes without warranty. If you cannot afford to lose history, do not acknowledge.
+
+A sync stops after `--max` seconds (default 600); run it again to continue.
+
+After one command-line sync, **Data & Sync** in the web app can sync the same strap, and asks
+whether to acknowledge. Alternatively start the server with `PULSO_ADDRESS` set.
+
+To import a NOOP sync database instead (the source is only read):
+
+```bash
+uv run pulso import-noop /path/to/whoop.db
+```
+
+## Privacy
+
+- Data is stored in `~/.local/share/pulso/pulso.db` (override with `PULSO_DB` or `--db`). The file
+  is not encrypted by Pulso.
+- The server binds to `127.0.0.1` only and rejects foreign host names and cross-site writes. It
+  has no authentication: other users and programs on the same computer can reach it.
+- No analytics, telemetry, crash reporting or external network calls at runtime. Only the
+  optional model-development tool downloads a public dataset.
+- Do not attach your database, device address or screenshots of real data to public issues.
+
+## Safety contract
+
+- Allowed writes to the strap: client hello, realtime heart-rate and sensor stream toggles (used
+  to switch them off), data range, historical data request, historical data acknowledgement,
+  battery level, clock read and version info.
+- Never: firmware or DFU, factory reset, reboot, power cycle, ship mode, force trim, clock or
+  configuration writes, haptics.
+- Every write passes one guard that refuses anything else. Automated tests never touch hardware.
+
+## Not a medical device
+
+Pulso is a personal wellness and research dashboard. Its estimates may be inaccurate or missing.
+They do not diagnose, treat, prevent or rule out any disease and do not replace professional
+advice or validated tests. Do not change medication or make high-risk exercise decisions from
+them. Seek medical attention for concerning symptoms whatever the numbers say.
+
+## Clean room and acknowledgements
+
+Pulso is implemented from its own specifications ([protocol](docs/protocol.md),
+[science](docs/science.md)). The specification authors read community reverse-engineering work
+and recorded facts and published formulas, with attribution; implementers did not use that code,
+and none is included.
+
+Thanks to the people who documented the strap's behaviour, in particular the authors of **NOOP**
+and **OpenStrap**. Those are separate projects under their own licences. Mentioning them implies
+no endorsement of Pulso by them, and no connection with them.
+
+## Development
+
+```bash
+make install       # uv sync and npm ci
+make dev           # API plus Vite dev server
+make test          # all quality gates
+make e2e           # browser tests (needs Playwright's Chromium)
+make screenshots   # rebuild docs/img from synthetic data
+```
+
+More in the [documentation index](docs/README.md) and [CONTRIBUTING](CONTRIBUTING.md).
+
+## Licence
+
+[MIT](LICENSE). Third-party notices, including the attribution for the sleep-stage training data:
+[NOTICE.md](NOTICE.md).
+
+Local stores use private database/sidecar permissions. Newly created data directories are
+private; existing custom parent directories are not chmodded. Choose a private override
+path: a shared writable parent still permits other users to replace files. Import uploads
+are limited to 64 MiB including multipart overhead.
+
+## Daily use
+
+Install the Arch/Omarchy package first (`cd packaging && makepkg -si`), then run:
+
+```bash
+pulso setup --address ADDR --name "TEXT"
+pulso sync
+pulso status
+# To stop automatic collection and remove its units and local configuration:
+pulso setup --remove
+```
+
+Replace `ADDR` with your strap's Bluetooth address and `TEXT` with a local display alias.
+Neither is written to the strap. Setup prints every file and systemd change, saves private
+configuration under `$XDG_CONFIG_HOME/pulso/config.json` (default `~/.config`), writes user
+units under `$XDG_CONFIG_HOME/systemd/user`, and enables an hourly timer plus `pulso-watch`.
+Units use the installed `/usr/bin/pulso`. Setup/remove can be repeated; removal keeps your database.
+No services are enabled just by installing the package.
+
+Configured `pulso sync` drains history with ACKs after durable commits, recomputes metrics,
+prints chunk progress and reports newly imported HR sample hours (not elapsed transfer time).
+Explicit `--address` experiments default to `--no-ack`; `--no-ack` always overrides collection.
+The maintainer verified a multi-hour ACK'd offload without missing seconds.
+ACKs let the strap reclaim history: keep backups of the local database.
+
+The watcher scans passively for 8 seconds about once per minute, syncs on return or when the
+last completed sync is over 30 minutes old, and backs off after failures. It recreates the
+BlueZ scanner after each window to recover after suspend/resume; collection resumes when the
+PC is awake and the strap advertises. BlueZ passive advertisement monitoring must be supported
+by the adapter. The hourly timer is a fallback; absent straps and an occupied collection lock
+are skipped. Each scheduled sync is bounded to 55 minutes. A shared flock excludes manual,
+API, watcher, timer and live capture from using the strap concurrently. A live capture holds
+the lock for its entire window, so history collection waits for a later trigger.
+
+Use `pulso setup --no-watch` for hourly collection only. Optional live capture is enabled with
+`pulso setup --live-start 23:00 --live-duration 28800` (seconds); omit `--live-start` on a later
+setup to disable it. This is opt-in and requires the PC awake and strap in range. No firmware,
+clock, name or strap configuration writes are performed.
+
+`pulso status` includes completed sync time, stored battery observation, UTC coverage and watcher
+state. Data & Sync also shows the next actual timer trigger, backlog pages observed at the last
+range request, and daily missing sample hours. Unavailable observations include a reason.
+Notifications use `notify-send`/mako for start/end, fresh low battery, failed sync and more than
+24 hours without a completed sync; warning categories are limited to once per six hours.
+Install `libnotify` for notifications. Inspect failures with `journalctl --user -u pulso-watch
+-u pulso-sync` and scheduling with `systemctl --user list-timers pulso-sync.timer`.
