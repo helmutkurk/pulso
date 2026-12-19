@@ -84,6 +84,37 @@ schedule and a record of what it armed (see docs/protocol.md "Alarms and haptics
 - Both strap endpoints take the shared collection lock: 409 `collection_busy` while a sync, watch
   collection or live capture runs; 409 `no_strap` when no strap address is known.
 
+## Live strap state
+
+`pulso watch` writes `$XDG_STATE_HOME/pulso/live.json` (default `~/.local/state/pulso/`)
+atomically on every change and at least every 10 s. A cleanly stopped watcher removes it.
+
+`GET /api/live/status` returns that state plus `stale`. When the file is absent, unreadable or
+older than 120 s, `stale` is true, `phase` is `watcher_off`, `message` says why, and the live
+values (`hr_bpm`, `hr_ms`, `rr_ms`, `sync`, `next_sync_ms`) are empty. Stored history fields keep
+their last known value. Reading the status never asks the strap for anything.
+
+`GET /api/live/stream` is a Server-Sent Events stream (`text/event-stream`): one `data:` line with
+the same JSON about once per second. While a client is connected it renews the `live-wanted`
+heartbeat, so the watcher streams heart rate; 90 s after the last client leaves, streaming stops.
+Cross-site browser requests are refused (400).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `schema` | int | 1 |
+| `updated_ms` | int | Time of the last write; 0 when there is no file |
+| `phase` | string | `away`, `visible`, `connecting`, `syncing`, `live`, `error`, `watcher_off` |
+| `device_name` | string | Local alias of the strap |
+| `battery_pct`, `battery_ms` | int or null | Newest stored battery reading and its time |
+| `last_sync_ms`, `last_sync_outcome` | int / string or null | Latest finished attempt: `complete`, `idle`, `time_limit`, `disconnected`, `interrupted`, `cancelled`, `failed`, ... |
+| `next_sync_ms` | int or null | Earliest next automatic sync; null when unknown (strap away) |
+| `failures` | int | Consecutive failed rounds behind the current backoff |
+| `sync` | `{chunks, backlog_pages}` or null | Progress of the watcher's running sync |
+| `hr_bpm`, `hr_ms` | int or null | Latest live heart rate and its arrival time |
+| `rr_ms` | int[] | Up to 20 latest live R-R intervals |
+| `message` | string or null | Plain-language reason for the current phase |
+| `stale` | bool | API only; see above |
+
 ## 1. Conventions
 
 - **Time.** Instants are integers: unix seconds, UTC (`*_ts`, `t`, `*_at`). Intervals are half-open

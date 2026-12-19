@@ -13,9 +13,10 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 ADDRESS = re.compile(r"[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}")
+_PREEMPT_WAIT_S = 20
 
 
 def config_home() -> Path:
@@ -63,17 +64,88 @@ def atomic_json(path: Path, data: object) -> None:
         Path(temporary).unlink(missing_ok=True)
 
 
+def live_path() -> Path:
+    """Live state published by `pulso watch`."""
+    return state_home() / "live.json"
+
+
+def live_wanted_path() -> Path:
+    """Heartbeat (mtime) of a reader that wants live heart rate."""
+    return state_home() / "live-wanted"
+
+
+def live_yield_path() -> Path:
+    """Heartbeat of a collector waiting for the on-demand live stream to release the strap."""
+    return state_home() / "live-yield"
+
+
+def touch(path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    path.touch(mode=0o600)
+
+
+def fresh(path: Path, max_age_s: float) -> bool:
+    try:
+        return time.time() - path.stat().st_mtime < max_age_s
+    except OSError:
+        return False
+
+
 @contextmanager
-def collection_lock() -> Iterator[None]:
-    """One nonblocking flock shared by CLI, API, watcher and live capture."""
+def _flock(name: str) -> Iterator[TextIO]:
     folder = state_home()
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
-    with (folder / "collection.lock").open("a") as stream:
-        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with (folder / name).open("a") as stream:
+        yield stream
+
+
+def _streaming() -> bool:
+    with _flock("stream.lock") as stream:
+        try:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return True
+        fcntl.flock(stream, fcntl.LOCK_UN)
+        return False
+
+
+@contextmanager
+def collection_lock() -> Iterator[None]:
+    """One flock shared by CLI, API, watcher and live capture.
+
+    Busy raises BlockingIOError at once, except when the holder is the watcher's on-demand
+    live stream: that one is asked to stop and waited for.
+    """
+    deadline = time.monotonic() + _PREEMPT_WAIT_S
+    with _flock("collection.lock") as stream:
+        while True:
+            # Read before trying: the stream releases the collection lock before its marker.
+            streaming = _streaming()
+            try:
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if not streaming or time.monotonic() >= deadline:
+                    raise
+                touch(live_yield_path())
+                time.sleep(0.5)
         try:
             yield
         finally:
             fcntl.flock(stream, fcntl.LOCK_UN)
+
+
+@contextmanager
+def live_stream_lock() -> Iterator[None]:
+    """The collection lock held by a preemptible live stream; never waits."""
+    with _flock("stream.lock") as marker, _flock("collection.lock") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            fcntl.flock(marker, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            yield
+        finally:
+            fcntl.flock(stream, fcntl.LOCK_UN)
+            fcntl.flock(marker, fcntl.LOCK_UN)
 
 
 def systemctl(*args: str) -> str:
@@ -236,6 +308,24 @@ def notify(key: str, message: str, *, interval: float = 21600) -> bool:
         return True
 
 
+def battery_observation(conn: sqlite3.Connection, device_id: int) -> tuple[float, float] | None:
+    """Newest retained battery percentage and its receive time in seconds."""
+    rows = conn.execute(
+        "SELECT f.recv_ms, d.fields FROM frame_diagnostics d"
+        " JOIN raw_frames f ON f.id=d.raw_frame_id"
+        " WHERE f.device_id=? ORDER BY f.recv_ms DESC LIMIT 1000",
+        (device_id,),
+    ).fetchall()
+    for row in rows:
+        fields = json.loads(row[1])
+        value = fields.get("battery_pct")
+        if fields.get("extra") == 0 and isinstance(fields.get("battery"), dict):
+            value = fields["battery"].get("percent")
+        if isinstance(value, int | float) and 0 <= value <= 100:
+            return value, row[0] / 1000
+    return None
+
+
 def collection_status(conn: sqlite3.Connection) -> dict[str, Any]:
     settings = load_settings()
     target = f"ble:{settings.address.upper()}" if settings.address else None
@@ -248,22 +338,7 @@ def collection_status(conn: sqlite3.Connection) -> dict[str, Any]:
         "SELECT MAX(finished_ms)/1000 FROM sync_attempts WHERE outcome='complete' AND device_id=?",
         (device_id,),
     ).fetchone()[0]
-    battery = conn.execute(
-        "SELECT f.recv_ms, d.fields FROM frame_diagnostics d"
-        " JOIN raw_frames f ON f.id=d.raw_frame_id"
-        " WHERE f.device_id=? ORDER BY f.recv_ms DESC LIMIT 1000",
-        (device_id,),
-    ).fetchall()
-    charge = None
-    received = None
-    for row in battery:
-        fields = json.loads(row[1])
-        value = fields.get("battery_pct")
-        if fields.get("extra") == 0 and isinstance(fields.get("battery"), dict):
-            value = fields["battery"].get("percent")
-        if isinstance(value, int | float) and 0 <= value <= 100:
-            charge, received = value, row[0] / 1000
-            break
+    charge, received = battery_observation(conn, device_id) or (None, None)
     try:
         watch = systemctl("is-active", "pulso-watch.service") == "active"
         watch_reason = None

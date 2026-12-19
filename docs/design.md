@@ -140,12 +140,15 @@ Respect browser font-size: sizes are in rem; layouts must survive 200 % zoom.
 Each component receives data via props and renders its own empty, loading and error state.
 
 ### 8.1 App shell
-- Desktop: fixed left sidebar 232 px: wordmark, nav items (Today, Sleep, Heart, HRV & Recovery, Activity &
-  Load, Trends, Science, Data & Sync), sync status chip pinned at the bottom. Active item: `--accent-soft`
+- Desktop: fixed left sidebar 232 px: wordmark, nav items in four labelled groups (Daily: Overview, Sleep,
+  Vitals, HRV & Recovery, Activity & Load; Over time: Trends, History, Reports; Log: Journal; Setup: Alarms,
+  Science, Data & Sync), sync status chip pinned at the bottom. Tablet replaces the group labels with rules.
+  The document title is "<page> · Pulso". Active item: `--accent-soft`
   background, 3 px accent bar, `aria-current`. Top bar inside content: page title, date navigator
   (◀ date ▶ + "Today"), theme toggle (System/Dark/Light).
 - Tablet: sidebar collapses to 72 px icons with tooltips. Mobile: top bar (title, date) + bottom tab bar
-  (Overview, Sleep, Recovery, Strain, More) 64 px; "More" opens a sheet with the remaining pages.
+  (Overview, Sleep, Recovery, Strain, More) 64 px; "More" opens a sheet with the remaining pages; it shows as current on those pages and closes on Escape,
+  an outside tap or any navigation. Mobile date buttons are 44 px.
 - Content scrolls; sidebar and tab bar do not. Max content width 1240 px.
 
 ### 8.2 Metric card
@@ -223,6 +226,10 @@ Sync. A live region (`aria-live="polite"`) announces transitions, not progress t
   ("Needs 4 h of sleep data; found 1 h 20 min") plus quality badge **Calibrating**/**Low**.
 - **Baseline building**: "Calibrating 5 of 14 nights" with progress bar; metric shown but flagged **Estimate**.
 - **Error**: inline message with retry button; never a blank panel.
+- **Long caveats**: show the cause that applies now; put the rest of the limits, and lists of metrics without
+  values, behind a disclosure.
+- **Empty period**: offer the control that leads to data (Reports: "Show the current week/month").
+- Daily charts use whole-day ticks, so a date is never printed twice.
 - Loading: skeletons matching final geometry (no layout shift).
 
 ## 9. Screens
@@ -243,7 +250,8 @@ All screens: page header (title, date navigator), content grid below. Desktop gr
 **Overview (parity PU1), supersedes the Today layout above where they differ.** The screen is titled
 "Overview". Its first card has three dials in the order Recovery (UI name of `readiness_score`), Strain
 (open 270 degree gauge, 0–21) and Sleep (`sleep_component`: share of the sleep target). Each has a band
-label, the difference from the 28-day median of the metric's own trend (a Pulso display convention;
+label (all three stay in this order, above the four vitals, also when one is empty; a calibrating dial
+also states the next step), the difference from the 28-day median of the metric's own trend (a Pulso display convention;
 "Baseline building n of 14 days" before that; no comparison for the strain of an unfinished day), a
 quality badge and "Why". Empty dials say why: "Calibrating n of 5 nights" (recovery, science.md 9.2),
 "Not available" (signal unusable) or "No data". Below: heart-rate timeline and last sleep, the four
@@ -303,6 +311,7 @@ Fair 70 to below 90, Full 90 and above.
   year, DOI) · *Limitations* · *Pulso convention* flag where it is our own composite. Sticky anchor links
   match the "Why" drawer links. Top: disclaimer "Pulso is not a medical device; estimates only".
 - **390**: ToC collapses to a select at the top; sections stack; formula blocks scroll horizontally.
+- Each metric section is a closed disclosure; the contents, the select and a `#anchor` open it.
 - Content is generated from docs/science.md metadata so the app and the doc cannot drift.
 
 ### 9.8 Data & Sync

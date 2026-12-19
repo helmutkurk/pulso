@@ -190,9 +190,11 @@ def _sync_locked(args: argparse.Namespace) -> int:
             async def progress() -> None:
                 while True:
                     await asyncio.sleep(5)
+                    backlog = engine.result.page_backlog
                     print(
                         f"chunks {engine.result.chunks_committed}; "
-                        f"new history {engine.result.counts.hr_seconds / 3600:.2f} h",
+                        f"new history {engine.result.counts.hr_seconds / 3600:.2f} h"
+                        + ("" if backlog is None else f"; page backlog {backlog}"),
                         flush=True,
                     )
 
@@ -353,12 +355,26 @@ def _cmd_recompute(args: argparse.Namespace) -> int:
 
 
 def _cmd_serve(args: argparse.Namespace) -> int:
+    import contextlib
+
     import uvicorn
 
     from pulso.api import create_app
 
     print(f"Pulso on http://127.0.0.1:{args.port}")
-    uvicorn.run(create_app(args.db), host="127.0.0.1", port=args.port, log_level="warning")
+    app = create_app(args.db)
+    server = uvicorn.Server(
+        uvicorn.Config(
+            app,
+            host="127.0.0.1",
+            port=args.port,
+            log_level="warning",
+            timeout_graceful_shutdown=5,
+        )
+    )
+    app.state.closing = lambda: server.should_exit  # ends open live streams
+    with contextlib.suppress(KeyboardInterrupt):  # Ctrl-C after a clean shutdown
+        server.run()
     return 0
 
 
@@ -401,7 +417,7 @@ def _cmd_watch(args: argparse.Namespace) -> int:
     logging.basicConfig(level=logging.INFO)
     try:
         asyncio.run(watch(db_path(args.db)))
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, asyncio.CancelledError):
         return 0
     return 0
 

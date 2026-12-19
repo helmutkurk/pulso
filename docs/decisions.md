@@ -401,3 +401,16 @@ maintainer's strap, so no write is attempted. Alternative rejected: a PC-side ti
 alarm time (needs the PC on and the strap connected).
 Reverse: remove commands 19, 66 and 69 from `ALLOWED_COMMANDS` and `_check_body` in
 `src/pulso/protocol/commands.py`; the guard then refuses every alarm write and the alarm tables stay unused.
+
+## 2026-12-19 — Live heart rate on demand, published through a state file
+
+Decision: `pulso watch` publishes `live.json` and streams heart rate only while a reader renews the
+`live-wanted` heartbeat, using the existing live capture path (CLIENT_HELLO and command 3; no new
+commands). Reason: a permanent link would drain the strap battery and keep it from other collectors.
+A due sync stops the stream first. Any other collector that needs the strap (manual sync, alarm,
+`pulso live`) asks the stream to release the collection lock and waits up to 20 s, so an open page
+never makes those actions fail as "busy". The watcher now scans every minute even during sync
+backoff, so presence stays current; the backoff still gates syncs and resets after the strap was
+missed in two scans. A killed sync is recorded as `interrupted`. Alternative rejected: the API
+connecting to the strap itself (two Bluetooth owners, and nothing for the desktop bar when the web
+app is closed). Reverse by removing `_stream` in `src/pulso/ble/watch.py`.
