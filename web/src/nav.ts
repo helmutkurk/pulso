@@ -15,6 +15,7 @@ export const NAV_GROUPS: readonly NavGroup[] = ['Daily', 'Over time', 'Log', 'Se
 
 export const NAV: NavItem[] = [
   { path: '/', title: 'Overview', short: 'Overview', icon: 'today', dated: true, group: 'Daily' },
+  { path: '/live', title: 'Live', short: 'Live', icon: 'pulse', dated: false, group: 'Daily' },
   { path: '/sleep', title: 'Sleep', short: 'Sleep', icon: 'sleep', dated: true, group: 'Daily' },
   { path: '/heart', title: 'Vitals', short: 'Vitals', icon: 'heart', dated: true, group: 'Daily' },
   { path: '/recovery', title: 'HRV & Recovery', short: 'Recovery', icon: 'hrv', dated: true, group: 'Daily' },

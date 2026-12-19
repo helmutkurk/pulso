@@ -6,6 +6,7 @@ import { formatDateLong, shiftDate } from '../lib/format'
 import { NAV, NAV_GROUPS, TAB_PATHS } from '../nav'
 import { ExplainerProvider } from './Explainer'
 import { Icon } from './Icon'
+import { LivePill } from './LivePill'
 import { Shortcuts } from './Shortcuts'
 import { SyncStatus } from './SyncStatus'
 import { ThemeToggle } from './ThemeToggle'
@@ -145,6 +146,7 @@ export function AppShell() {
           <header className={styles.topbar}>
             <h1 className={styles.title}>{current.title}</h1>
             <div className={styles.tools}>
+              <LivePill />
               {current.dated && date && (
                 <div className={styles.dates} role="group" aria-label="Date">
                   <button type="button" className={styles.iconBtn} onClick={() => go(shiftDate(date, -1))} aria-label="Previous day">
