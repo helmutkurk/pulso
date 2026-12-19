@@ -131,6 +131,10 @@ def _annotate_references(ctx: Context, day: date, summary: Json) -> None:
     )
 
 
+def _value(metrics: Json | None, metric_id: str) -> Any:
+    return metrics[metric_id]["value"] if metrics else None
+
+
 def day_list(ctx: Context, start: str | None, end: str | None) -> Json:
     days = ctx.date_range(start, end, 30)
     stored = ctx.stored("day", days[0], days[-1])
@@ -143,11 +147,11 @@ def day_list(ctx: Context, start: str | None, end: str | None) -> Json:
                 "date": day.isoformat(),
                 "has_data": bool(row and row["has_data"]),
                 "complete": ctx.now >= pipeline.day_bounds(day, ctx.tz)[1],
-                "wear_minutes": (metrics["wear_minutes"]["value"] or 0.0) if metrics else 0.0,
-                "hr_coverage_pct": (metrics["hr_coverage_pct"]["value"] or 0.0) if metrics else 0.0,
-                "readiness_score": metrics["readiness_score"]["value"] if metrics else None,
-                "daily_strain": metrics["daily_strain"]["value"] if metrics else None,
-                "sleep_duration_min": metrics["sleep_duration_24h"]["value"] if metrics else None,
+                "wear_minutes": _value(metrics, "wear_minutes") or 0.0,
+                "hr_coverage_pct": _value(metrics, "hr_coverage_pct") or 0.0,
+                "readiness_score": _value(metrics, "readiness_score"),
+                "daily_strain": _value(metrics, "daily_strain"),
+                "sleep_duration_min": _value(metrics, "sleep_duration_24h"),
                 "quality": row["quality"] if row else "insufficient",
             }
         )
@@ -370,6 +374,20 @@ def bedtime_plan(ctx: Context, day: date) -> Json:
 # ---- trends --------------------------------------------------------------------------------
 
 
+def _baseline_band(
+    prior: list[float | None], floor: float | None, log: bool
+) -> tuple[baseline.PersonalBaseline, list[float | None]]:
+    """Personal baseline of the preceding days and its low/median/high band in metric units."""
+    if log:
+        prior = [None if v is None or v <= 0 else math.log(v) for v in prior]
+    base = baseline.personal_baseline(prior)
+    if base.median is None or base.mad is None:
+        return base, [None, None, None]
+    half = max(1.4826 * base.mad, floor or 0.0)
+    band = [base.median - half, base.median, base.median + half]
+    return base, [math.exp(v) for v in band] if log else list(band)
+
+
 def trend(ctx: Context, metric_id: str, days: int, start: str | None, end: str | None) -> Json:
     if metric_id not in CATALOGUE:
         raise ApiProblem(404, "not_found", f"Unknown metric: {metric_id}")
@@ -395,19 +413,8 @@ def trend(ctx: Context, metric_id: str, days: int, start: str | None, end: str |
     for day in span:
         row = rows.get(day.isoformat())
         metric = row["metrics"][metric_id] if row else None
-        prior: list[float | None] = []
-        for back in range(28, 0, -1):
-            previous = value_of(day - timedelta(days=back))
-            if previous is not None and log:
-                previous = math.log(previous) if previous > 0 else None
-            prior.append(previous)
-        base = baseline.personal_baseline(prior)
-        band: list[float | None] = [None, None, None]
-        if base.median is not None and base.mad is not None:
-            half = max(1.4826 * base.mad, floor or 0.0)
-            band = [base.median - half, base.median, base.median + half]
-            if log:
-                band = [None if v is None else math.exp(v) for v in band]
+        prior = [value_of(day - timedelta(days=back)) for back in range(28, 0, -1)]
+        base, band = _baseline_band(prior, floor, log)
         valid_days, ready = base.count, base.median is not None
         points.append(
             {
@@ -476,10 +483,7 @@ def quality_report(ctx: Context, start: str | None, end: str | None) -> Json:
         row = rows.get(day.isoformat())
         metrics = row["metrics"] if row else {}
 
-        def value(metric_id: str, metrics: Json = metrics) -> float | None:
-            return metrics[metric_id]["value"] if metrics else None
-
-        coverage = value("hr_coverage_pct") or 0.0
+        coverage = _value(metrics, "hr_coverage_pct") or 0.0
         seconds = (metrics["hr_coverage_pct"]["observed_s"] or 0) if metrics else 0
         hours = seconds / 3600.0
         out.append(
@@ -493,8 +497,8 @@ def quality_report(ctx: Context, start: str | None, end: str | None) -> Json:
                 "wear_unknown_min": row["wear"]["unknown"] if row else 0.0,
                 "hr_coverage_pct": coverage,
                 "accel_coverage_pct": None,
-                "rr_coverage_pct": value("rr_coverage_pct"),
-                "rr_artifact_pct": value("rr_artifact_pct"),
+                "rr_coverage_pct": _value(metrics, "rr_coverage_pct"),
+                "rr_artifact_pct": _value(metrics, "rr_artifact_pct"),
             }
         )
     lo = pipeline.day_bounds(days[0], ctx.tz)[0]

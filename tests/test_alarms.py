@@ -1,5 +1,6 @@
 """Alarm schedule, planning, strap sessions and CLI/API, with fake transports only."""
 
+import asyncio
 import fcntl
 import sqlite3
 import time
@@ -13,7 +14,7 @@ from fastapi.testclient import TestClient
 
 import pulso.ble.alarm as ble_alarm
 from pulso.api import create_app
-from pulso.ble.alarm import AlarmOutcome, arm_alarm, disable_alarm, reconcile, test_buzz
+from pulso.ble.alarm import AlarmOutcome, arm_alarm_async, disable_alarm_async, reconcile, test_buzz
 from pulso.ble.transport import COMMAND_RESPONSE_UUID, COMMAND_UUID, EVENTS_UUID
 from pulso.cli import main
 from pulso.operations import state_home
@@ -193,7 +194,7 @@ def test_status_is_honest(conn: sqlite3.Connection) -> None:
 def test_arm_alarm_session_order_and_body() -> None:
     strap = FakeAlarmStrap()
     wake = int(time.time()) + 3600
-    result = arm_alarm(ADDRESS, wake, 30, factory=factory(strap))
+    result = asyncio.run(arm_alarm_async(ADDRESS, wake, 30, factory=factory(strap)))
     assert result.ok and result.clock_offset_s is not None and abs(result.clock_offset_s) < 5
     assert strap.commands() == [145, 147, 66]
     body = strap.writes[-1][1][:20]
@@ -203,20 +204,23 @@ def test_arm_alarm_session_order_and_body() -> None:
 
 def test_arm_refuses_clock_skew_without_writing_alarm() -> None:
     strap = FakeAlarmStrap(clock_offset=300)
-    result = arm_alarm(ADDRESS, int(time.time()) + 3600, 30, factory=factory(strap))
+    result = asyncio.run(
+        arm_alarm_async(ADDRESS, int(time.time()) + 3600, 30, factory=factory(strap))
+    )
     assert result.outcome is AlarmOutcome.CLOCK_SKEW and result.clock_offset_s is not None
     assert 66 not in strap.commands()
 
 
 def test_arm_rejects_unreadable_clock_and_bad_window() -> None:
     strap = FakeAlarmStrap(results={147: 0})
-    assert arm_alarm(ADDRESS, int(time.time()) + 600, 30, factory=factory(strap)).outcome is (
-        AlarmOutcome.CLOCK_UNREADABLE
-    )
+    assert asyncio.run(
+        arm_alarm_async(ADDRESS, int(time.time()) + 600, 30, factory=factory(strap))
+    ).outcome is (AlarmOutcome.CLOCK_UNREADABLE)
     untouched = FakeAlarmStrap()
     for wake in (int(time.time()) - 600, int(time.time()) + 8 * 86400):
         assert (
-            arm_alarm(ADDRESS, wake, 30, factory=factory(untouched)).outcome is AlarmOutcome.INVALID
+            asyncio.run(arm_alarm_async(ADDRESS, wake, 30, factory=factory(untouched))).outcome
+            is AlarmOutcome.INVALID
         )
     assert untouched.writes == []
 
@@ -224,7 +228,9 @@ def test_arm_rejects_unreadable_clock_and_bad_window() -> None:
 @pytest.mark.parametrize("code", [0, 3])
 def test_strap_refusal_is_reported(code: int) -> None:
     strap = FakeAlarmStrap(results={66: code})
-    result = arm_alarm(ADDRESS, int(time.time()) + 600, 30, factory=factory(strap))
+    result = asyncio.run(
+        arm_alarm_async(ADDRESS, int(time.time()) + 600, 30, factory=factory(strap))
+    )
     assert result.outcome is AlarmOutcome.REJECTED and not result.ok
 
 
@@ -236,7 +242,7 @@ def test_not_in_range_and_missing_response() -> None:
 
 def test_disable_and_buzz_write_only_their_command() -> None:
     strap = FakeAlarmStrap()
-    assert disable_alarm(ADDRESS, factory=factory(strap)).ok
+    assert asyncio.run(disable_alarm_async(ADDRESS, factory=factory(strap))).ok
     assert strap.writes[-1][1][:2] == b"\x02\xff"
     assert test_buzz(ADDRESS, factory=factory(strap)).ok
     assert strap.commands() == [145, 69, 145, 19]

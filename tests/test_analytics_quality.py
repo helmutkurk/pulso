@@ -8,7 +8,7 @@ import pytest
 from pulso.analytics import quality as q
 
 
-def test_wear_state_no_events_and_explicit_off() -> None:  # wear_state
+def test_wear_state_no_events_and_explicit_off() -> None:
     hr = np.full(10, 60.0)
     state, conflicts = q.wear_state(hr)
     assert (state == q.WEAR_PROBABLE_ON).all() and conflicts == 0
@@ -27,7 +27,7 @@ def test_wear_state_event_stops_at_record_gap() -> None:
     assert state[0] == q.WEAR_ON and state[-1] == q.WEAR_PROBABLE_ON
 
 
-def test_wear_minutes() -> None:  # wear_minutes
+def test_wear_minutes() -> None:
     state = np.concatenate(
         [np.full(3600, q.WEAR_ON), np.full(1800, q.WEAR_PROBABLE_ON), np.full(600, q.WEAR_OFF)]
     )
@@ -40,7 +40,7 @@ def test_wear_minutes() -> None:  # wear_minutes
     assert q.wear_minutes(np.full(60, q.WEAR_OFF)).value == 0
 
 
-def test_hr_coverage_pct() -> None:  # hr_coverage_pct
+def test_hr_coverage_pct() -> None:
     hr = np.full(300, 60.0)
     hr[270:] = np.nan
     assert q.hr_coverage_pct(hr, np.ones(300, bool)).value == pytest.approx(90.0)
@@ -48,7 +48,7 @@ def test_hr_coverage_pct() -> None:  # hr_coverage_pct
     assert q.hr_coverage_pct(np.empty(0), np.empty(0, bool)).value is None
 
 
-def test_accel_coverage_pct() -> None:  # accel_coverage_pct
+def test_accel_coverage_pct() -> None:
     valid = np.zeros(300, bool)
     valid[:240] = True
     worn = np.ones(300, bool)
@@ -57,7 +57,7 @@ def test_accel_coverage_pct() -> None:  # accel_coverage_pct
     assert unk.value is None and unk.quality == "unsupported"
 
 
-def test_rr_coverage_pct_overlap_not_extra() -> None:  # rr_coverage_pct
+def test_rr_coverage_pct_overlap_not_extra() -> None:
     ends = np.array([100.0, 200.0, 290.0, 291.0])
     rr = np.array([100000.0, 100000.0, 85000.0, 85000.0])  # last two overlap each other
     acc = np.ones(4, bool)
@@ -76,7 +76,7 @@ def test_rr_coverage_285_of_300() -> None:
     ).value == pytest.approx(95.0)
 
 
-def test_rr_density_and_retention() -> None:  # rr_density
+def test_rr_density_and_retention() -> None:
     dens, ret = q.rr_density(300, 297, 300)
     assert dens.value == pytest.approx(1.0) and ret.value == pytest.approx(99.0)
     dens, ret = q.rr_density(0, 0, 300)
@@ -84,13 +84,13 @@ def test_rr_density_and_retention() -> None:  # rr_density
     assert q.rr_density(10, 10, 0)[0].value is None
 
 
-def test_rr_artifact_pct() -> None:  # rr_artifact_pct
+def test_rr_artifact_pct() -> None:
     assert q.rr_artifact_pct(3, 300, True).value == pytest.approx(1.0)
     assert q.rr_artifact_pct(0, 0, True).value is None
     assert q.rr_artifact_pct(3, 300, False).quality == "unsupported"
 
 
-def test_signal_quality_score() -> None:  # signal_quality_score
+def test_signal_quality_score() -> None:
     hr = q.signal_quality_score("hr", 90.0)
     assert hr.value == 90.0 and hr.quality == "low"
     rr = q.signal_quality_score("rr", 95.0, 98, 100)

@@ -7,7 +7,7 @@ import pytest
 from pulso.analytics import fitness as fit
 
 
-def test_vo2max_hr_ratio() -> None:  # vo2max_hr_ratio
+def test_vo2max_hr_ratio() -> None:
     res = fit.vo2max_hr_ratio(180, 60, age=30, sex="male")
     assert res.value == pytest.approx(45.9) and res.quality == "ok"
     assert fit.vo2max_hr_ratio(180, 50, age=30).value == pytest.approx(55.08)
