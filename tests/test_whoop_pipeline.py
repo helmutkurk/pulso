@@ -11,7 +11,6 @@ import pytest
 from pulso import pipeline
 from pulso.analytics import whoop_scores
 from pulso.store import activity_labels, connect
-from tests import synth_db
 from tests.synth_db import at
 
 NOW = at("2024-03-07", "12:00")
@@ -19,16 +18,9 @@ VERIFIED = pipeline.Capabilities(axes_verified=True, rr_order_verified=True)
 DAY = date(2024, 3, 5)
 
 
-@pytest.fixture(scope="module")
-def built(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    path = tmp_path_factory.mktemp("whoop") / "two.db"
-    synth_db.build(path)
-    return path
-
-
 @pytest.fixture
-def db(built: Path, tmp_path: Path) -> Iterator[Path]:
-    copy = Path(shutil.copy(built, tmp_path / "copy.db"))
+def db(synthetic_history: Path, tmp_path: Path) -> Iterator[Path]:
+    copy = Path(shutil.copy(synthetic_history, tmp_path / "copy.db"))
     yield copy
     for leftover in tmp_path.glob("copy.db*"):
         leftover.unlink()

@@ -1,7 +1,7 @@
 # Pulso HTTP API contract (`api_v1`)
 
-Contract between the FastAPI backend (`src/pulso/api/`) and the web app (`web/`). Every response
-body is JSON (`application/json; charset=utf-8`) except `GET /api/export.csv`. The server binds to
+Contract between the FastAPI backend (`src/pulso/api/`) and the web app (`web/`). Responses use JSON except CSV exports and the live event stream.
+Responses such as 204 have no body. The server binds to
 `127.0.0.1` only, has no authentication, and makes no outbound network calls.
 
 Machine-readable counterparts, all generated from one schema table in
@@ -14,7 +14,7 @@ Machine-readable counterparts, all generated from one schema table in
 | `web/src/api/fixtures/*.json` | Synthetic response for every endpoint (30 days, fixed seed) |
 | `web/src/api/fixtures/index.json` | Fixture file name → schema name |
 
-Regenerate and validate with `python3 tests/fixtures/gen_api_fixtures.py`. The script exits non-zero
+Regenerate and validate with `uv run python tests/fixtures/gen_api_fixtures.py`. The script exits non-zero
 if any fixture violates its schema, and rewrites the **Schema reference** block at the end of this
 file. Do not edit that block by hand. Fixtures are invented; they are not derived from real data.
 
@@ -82,7 +82,9 @@ schedule and a record of what it armed (see docs/protocol.md "Alarms and haptics
   status reflects them.
 - `POST /api/alarms/test` vibrates the strap once (`AlarmAction`).
 - Both strap endpoints take the shared collection lock: 409 `collection_busy` while a sync, watch
-  collection or live capture runs; 409 `no_strap` when no strap address is known.
+  collection or live capture runs. The test endpoint returns 409 `no_strap` when no address
+  is known. Sync returns 200 with `ok: false` and `outcome: not_in_range` when a write is
+  needed but no address is configured; if nothing needs writing, it returns `unchanged`.
 
 ## Live strap state
 
@@ -97,7 +99,10 @@ their last known value. Reading the status never asks the strap for anything.
 `GET /api/live/stream` is a Server-Sent Events stream (`text/event-stream`): one `data:` line with
 the same JSON about once per second. While a client is connected it renews the `live-wanted`
 heartbeat, so the watcher streams heart rate; 90 s after the last client leaves, streaming stops.
-Cross-site browser requests are refused (400).
+Cross-site and same-site requests from other origins are refused (400). A due history sync
+preempts on-demand streaming; streaming resumes if the heartbeat is still fresh.
+The status endpoint is read-only. The stream requests Bluetooth activity through the watcher,
+so use the status endpoint for passive indicators.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -117,9 +122,9 @@ Cross-site browser requests are refused (400).
 
 ## 1. Conventions
 
-- **Time.** Instants are integers: unix seconds, UTC (`*_ts`, `t`, `*_at`). Intervals are half-open
-  `[start, end)`. Durations carry their unit in the field name or description (`_s` seconds, `_min`
-  minutes).
+- **Time.** Instants are integers: Unix seconds, UTC (`*_ts`, `t`, `*_at`). Intervals are half-open
+  `[start, end)`. Live state fields ending in `_ms` use Unix milliseconds.
+  Durations carry their unit in the field name or description (`_s` seconds, `_min` minutes).
 - **Local days.** A day is local midnight to next local midnight in the profile's IANA timezone
   (`Profile.timezone`); its length is 82800, 86400 or 90000 s. Dates are strings `YYYY-MM-DD` in that
   zone. **Sleep belongs to the local date of its final awakening** (the wake-up day). Each day

@@ -235,10 +235,14 @@ Dialog semantics (`role="dialog"`, labelled by title), focus trap, Esc/scrim clo
 Footer: "Open in Science" link to the metric's anchor.
 
 ### 8.11 Sync status
-Chip in sidebar/top bar: state icon + text. States: Synced (green check, "Synced 4 min ago"), Syncing (animated
-ring, "Syncing… 62 %"; static under reduced motion), Stale (amber, "Last sync 2 d ago"), Strap not found
-(neutral, "Strap not in range"), Error (red, message + "Details"). Text always present; clicking opens Data &
-Sync. A live region (`aria-live="polite"`) announces transitions, not progress ticks.
+The status pill reads watcher state without requesting live heart rate. It shows the strap as away,
+visible, connecting, syncing, live, or in error. State older than 120 seconds shows watcher off.
+Sync progress counts received blocks; the strap provides no total for a percentage.
+The label remains visible, and the pill opens **Live**. Stored battery and sync times remain
+historical observations, not proof of a current connection.
+
+The optional Omarchy bar button follows the same phases. Its popup shows battery, sync times,
+and available stored daily metrics. A middle click opens the app. The bar never requests live streaming.
 
 ### 8.12 Empty and insufficient-data states
 - **Empty (no data at all)**: centred card, illustration, title ("No data yet"), one sentence, primary
@@ -395,3 +399,17 @@ Every null value shows two short lines: the cause and `Next:` with one concrete 
 
 The heart-rate chart starts at the first sample received and grows until it holds 5 minutes, then slides
 (at least 30 s wide; below 150 s the ticks show seconds).
+
+## Live mode and alarms
+
+**Live** requests an event stream while the screen is mounted. It shows current HR only when
+the sample is at most 10 seconds old. The chart keeps up to five minutes and breaks across gaps.
+Recent R-R intervals list at most 20 values in milliseconds. Waiting, syncing, disconnected,
+and watcher-off states give a reason instead of a fabricated value. A battery-use note explains
+that leaving the screen ends the request; the watcher allows a 90-second heartbeat expiry.
+
+**Alarms** contains the alarm schedule and controls to save, enable, disable, delete,
+arm, and test alarms. The Overview shows the next alarm. Saving updates the local schedule and then tries to arm the next alarm.
+The test buzz also contacts the strap. Status distinguishes the local armed record from
+pending or failed writes. Explain that the strap holds one time and cannot confirm it by read-back.
+Recurring alarms need the PC to see the strap again before the next occurrence can be armed.
