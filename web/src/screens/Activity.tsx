@@ -16,6 +16,7 @@ import { EmptyState } from '../components/states'
 import { useTimeZone } from '../lib/timezone'
 import { formatClock, formatDuration } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { hardZoneMinutes } from '../lib/zones'
 import grid from '../components/grid.module.css'
 import styles from './Activity.module.css'
 
@@ -28,8 +29,9 @@ export function Activity() {
   return (
     <div className={grid.stack}>
       <Async state={dayState} retry={retryDay} skeletonHeight={420}>
-        {(day) =>
-          !day.has_data ? (
+        {(day) => {
+          const strain = day.metrics.day_strain_estimate
+          return !day.has_data ? (
             <EmptyState title="No data for this day">No activity data was found for {day.date}.</EmptyState>
           ) : (
             <>
@@ -37,19 +39,19 @@ export function Activity() {
                 <Card title="Strain">
                   <div className={styles.ring}>
                     <Ring
-                      value={day.metrics.day_strain_estimate.value}
+                      value={strain.value}
                       max={21}
                       arc={270}
                       color="var(--domain-strain)"
-                      display={day.metrics.day_strain_estimate.value === null ? undefined : day.metrics.day_strain_estimate.value.toFixed(1)}
-                      caption={day.metrics.day_strain_estimate.reasons.some((r) => r.code === 'day_in_progress') ? 'of 21 so far' : 'of 21'}
+                      display={strain.value === null ? undefined : strain.value.toFixed(1)}
+                      caption={strain.reasons.some((r) => r.code === 'day_in_progress') ? 'of 21 so far' : 'of 21'}
                       emptyCaption="No data"
-                      label={day.metrics.day_strain_estimate.value === null ? 'Strain not available' : `Strain ${day.metrics.day_strain_estimate.value.toFixed(1)} of 21`}
+                      label={strain.value === null ? 'Strain not available' : `Strain ${strain.value.toFixed(1)} of 21`}
                     />
-                    <QualityBadge quality={day.metrics.day_strain_estimate.quality} evidence={day.metrics.day_strain_estimate.evidence} />
-                    {day.metrics.day_strain_estimate.reasons.filter((r) => r.code === 'day_in_progress' || day.metrics.day_strain_estimate.value === null).map((r) => <p key={r.code} className={styles.muted}>{r.text}</p>)}
+                    <QualityBadge quality={strain.quality} evidence={strain.evidence} />
+                    {strain.reasons.filter((r) => r.code === 'day_in_progress' || strain.value === null).map((r) => <p key={r.code} className={styles.muted}>{r.text}</p>)}
                     <details><summary>Why this number</summary>
-                      {day.metrics.day_strain_estimate.value !== null && day.metrics.day_strain_estimate.reasons.filter((r) => r.code !== 'day_in_progress').map((r) => <p key={r.code}>{r.text}</p>)}
+                      {strain.value !== null && strain.reasons.filter((r) => r.code !== 'day_in_progress').map((r) => <p key={r.code}>{r.text}</p>)}
                       <p>0.78115 × L<sup>0.40855</sup>, capped at 21, where L adds exp(0.065 × (HR − 100)) for every minute whose mean heart rate is at least 94 bpm. A calendar day, strap heart-rate scale.</p>
                       <p>Pulso's own convention for the same day: {day.metrics.daily_strain.value === null ? 'not available' : `${day.metrics.daily_strain.value.toFixed(1)} of 21`} (detected-union load; session annotations do not establish a complete day log).</p>
                       {day.metrics.daily_strain.reasons.map((r) => <p key={r.code}>{r.text}</p>)}
@@ -60,7 +62,7 @@ export function Activity() {
                   <MetricTile label="Active minutes (MVPA)" m={day.metrics.mvpa_minutes} unit="min" />
                   <StatTile
                     label="Time in zones ≥ Z3"
-                    value={day.hr_zones ? formatDuration(day.hr_zones.minutes.zone_3 + day.hr_zones.minutes.zone_4 + day.hr_zones.minutes.zone_5) : null}
+                    value={day.hr_zones ? formatDuration(hardZoneMinutes(day.hr_zones)) : null}
                     context={day.hr_zones ? undefined : 'Zones need HRmax and resting HR'}
                   />
                   <MetricTile label="Exercise energy (estimate)" m={day.metrics.exercise_energy_gross} unit="kcal" />
@@ -86,7 +88,7 @@ export function Activity() {
               </div>
             </>
           )
-        }
+        }}
       </Async>
       <StoredResearch fields={["steps_counter", "counter_61", "selector_64", "cadence_raw", "activity_class", "activity_annotation", "band_state", "band_annotation", "steps", "limitation"]} />
     </div>

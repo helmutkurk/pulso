@@ -8,9 +8,11 @@ import { Card } from '../components/Card'
 import grid from '../components/grid.module.css'
 import { Bars } from '../components/history/Bars'
 import { Calendar } from '../components/history/Calendar'
+import { CoverageCalendar } from '../components/history/CoverageCalendar'
 import styles from '../components/history/history.module.css'
 import { MetricTable } from '../components/history/MetricTable'
 import { SeriesChart } from '../components/history/SeriesChart'
+import { StaleNote } from '../components/history/StaleNote'
 import { Segmented } from '../components/Segmented'
 import { StatTile } from '../components/StatTile'
 import { formatDateLong, formatMinuteOfDay, shiftDate } from '../lib/format'
@@ -26,11 +28,6 @@ const PERIODS: { value: HistoryQuery['period']; label: string }[] = [
   { value: 'custom', label: 'Custom' },
 ]
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-
-export function StaleNote({ days }: { days: number }) {
-  if (days === 0) return null
-  return <p className={styles.muted}>{days} stored {days === 1 ? 'day predates' : 'days predate'} some metrics. Run “pulso recompute” to fill them.</p>
-}
 
 function Detail({ detail, reference }: { detail: HistoryDetail; reference: Reference }) {
   const { metric: m, trend, change } = detail
@@ -242,14 +239,7 @@ export function History() {
                     {reference !== 'none' && <p className={styles.muted}>Mann–Whitney test, adjusted for the number of metrics. Consecutive days are not independent, so treat readings as hints.</p>}
                   </Card>
                   <Card title="Data coverage" span={4}>
-                    <Calendar
-                      title="Heart-rate coverage"
-                      from={data.from}
-                      to={data.to}
-                      values={new Map(data.coverage.filter((d) => d.has_data).map((d) => [d.date, d.hr_coverage_pct]))}
-                      format={(v) => `${Math.round(v)} %`}
-                      domain={[0, 100]}
-                    />
+                    <CoverageCalendar overview={data} />
                   </Card>
                 </div>
               )

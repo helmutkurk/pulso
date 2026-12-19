@@ -5,6 +5,7 @@ import { useOutletContext } from 'react-router-dom'
 import type { DayContext } from '../components/AppShell'
 import { Async } from '../components/Async'
 import { Card } from '../components/Card'
+import type { SeriesColor } from '../components/chartColors'
 import { HabitsInputs } from '../components/HabitsInputs'
 import { MetricTile } from '../components/MetricTile'
 import { Segmented } from '../components/Segmented'
@@ -16,7 +17,6 @@ import { useAsync } from '../lib/useAsync'
 import grid from '../components/grid.module.css'
 import styles from './Trends.module.css'
 
-type Color = 'accent' | 'hrv' | 'heart' | 'sleep' | 'strain' | 'activity'
 type Group = 'all' | 'recovery' | 'sleep' | 'activity' | 'body'
 const GROUPS: { value: Group; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -31,7 +31,7 @@ interface Chart {
   title: string
   group: Exclude<Group, 'all'>
   digits: number
-  color: Color
+  color: SeriesColor
   duration?: boolean
 }
 
@@ -64,6 +64,7 @@ export function Trends() {
   const [dayState, retryDay] = useAsync((s) => api.day(today, s), [today])
   const inGroup = CHARTS.filter((c) => group === 'all' || c.group === group)
   const shown = series === 'all' ? inGroup : inGroup.filter((c) => c.id === series)
+  const loadedDay = dayState.status === 'ready' ? dayState.data : undefined
   return (
     <div className={grid.stack}>
       <div className={styles.sticky}>
@@ -110,7 +111,7 @@ export function Trends() {
             span={series === 'all' ? 2 : 4}
             height={series === 'all' ? 200 : 300}
             format={c.duration ? (v) => formatDuration(v) : undefined}
-            emptyReason={dayState.status === 'ready' ? emptyReason(metric(dayState.data, c.id)) : undefined}
+            emptyReason={loadedDay && emptyReason(metric(loadedDay, c.id))}
           />
         ))}
       </div>
@@ -127,7 +128,7 @@ export function Trends() {
         </Async>
       </Card>
       {group === 'all' && series === 'all' && (
-        <HabitsInputs days={days} day={dayState.status === 'ready' ? dayState.data : undefined} />
+        <HabitsInputs days={days} day={loadedDay} />
       )}
     </div>
   )

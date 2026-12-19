@@ -144,6 +144,8 @@ export function Sleep() {
   const [dayState, retryDay] = useAsync((s) => api.day(date, s), [date, revision])
   const [nightState, retryNight] = useAsync((s) => api.sleep(date, s), [date, revision])
 
+  const loadedDay = dayState.status === 'ready' ? dayState.data : undefined
+
   return (
     <div className={grid.stack}>
       <Async state={dayState} retry={retryDay} skeletonHeight={120}>
@@ -157,17 +159,17 @@ export function Sleep() {
             return (
               <EmptyState title="No sleep to show for this night">
                 <span className={styles.emptyReason}>
-                  {(dayState.status === 'ready' && dayState.data.metrics.total_sleep_time.reasons[0]?.text) ||
+                  {loadedDay?.metrics.total_sleep_time.reasons[0]?.text ||
                     `No main sleep window ended on ${date}. Naps may be missed.`}
                 </span>
-                <QualityBadge quality={dayState.status === 'ready' ? dayState.data.metrics.total_sleep_time.quality : 'insufficient'} />
+                <QualityBadge quality={loadedDay?.metrics.total_sleep_time.quality ?? 'insufficient'} />
                 <span className={styles.emptyReason}>After a recorded night, this view shows estimated time asleep and overnight signals. Stage estimates appear only when an eligible experimental model is available.</span>
               </EmptyState>
             )
           }
           return (
             <>
-              <Night night={night} hypno={hypno} day={dayState.status === 'ready' ? dayState.data : undefined} />
+              <Night night={night} hypno={hypno} day={loadedDay} />
               {!hypno.staged && (
                 <Card title="Sleep stages are not available" span={4} actions={<QualityBadge quality="unsupported" />} >
                   <StagesUnavailable limitations={night.limitations} />

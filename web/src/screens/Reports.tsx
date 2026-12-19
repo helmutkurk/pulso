@@ -6,13 +6,13 @@ import type { DayContext } from '../components/AppShell'
 import { Async } from '../components/Async'
 import { Card } from '../components/Card'
 import grid from '../components/grid.module.css'
-import { Calendar } from '../components/history/Calendar'
+import { CoverageCalendar } from '../components/history/CoverageCalendar'
 import styles from '../components/history/history.module.css'
 import { MetricTable } from '../components/history/MetricTable'
+import { StaleNote } from '../components/history/StaleNote'
 import { Segmented } from '../components/Segmented'
 import { formatDateLong, shiftDate } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
-import { StaleNote } from './History'
 
 type Kind = 'week' | 'month'
 
@@ -84,14 +84,7 @@ export function Reports() {
                   <p className={styles.muted}>Comparisons use Mann–Whitney U with Benjamini–Hochberg adjustment across metrics. Consecutive days are dependent; results describe associations, not causes. Quality flags belong to the stored estimates.</p>
                 </Card>
                 <Card title="Data coverage">
-                  <Calendar
-                    title="Heart-rate coverage"
-                    from={data.from}
-                    to={data.to}
-                    values={new Map(data.coverage.filter((d) => d.has_data).map((d) => [d.date, d.hr_coverage_pct]))}
-                    format={(v) => `${Math.round(v)} %`}
-                    domain={[0, 100]}
-                  />
+                  <CoverageCalendar overview={data} />
                 </Card>
               </>
             )}

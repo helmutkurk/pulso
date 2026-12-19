@@ -17,6 +17,7 @@ import { formatDuration } from '../lib/format'
 import { metric, reasonOf } from '../lib/metrics'
 import { useExplainer } from '../components/explainerContext'
 import { useAsync } from '../lib/useAsync'
+import { hardZoneMinutes } from '../lib/zones'
 import grid from '../components/grid.module.css'
 
 const VITALS = [
@@ -120,7 +121,7 @@ export function Heart() {
                   <MetricTile label="Mean HR" m={day.metrics.hr_avg} unit="bpm" />
                   <StatTile
                     label="Time in zones ≥ Z3"
-                    value={day.hr_zones ? formatDuration(day.hr_zones.minutes.zone_3 + day.hr_zones.minutes.zone_4 + day.hr_zones.minutes.zone_5) : null}
+                    value={day.hr_zones ? formatDuration(hardZoneMinutes(day.hr_zones)) : null}
                     context={day.hr_zones ? undefined : 'Needs HRmax and a daytime resting HR.'}
                   />
                 </div>

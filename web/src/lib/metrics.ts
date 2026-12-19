@@ -18,7 +18,6 @@ export function metric(day: DaySummary, id: DailyMetricId): MetricValue {
   return { ...m, quality: 'unsupported', reasons: [{ code: SLEEP_UNAVAILABLE, text: 'Depends on sleep detection, which is not available yet.' }] }
 }
 
-/** First reason text for a missing value, or undefined. */
 export function reasonOf(m: MetricValue): string | undefined {
   return m.value === null ? m.reasons[0]?.text : undefined
 }

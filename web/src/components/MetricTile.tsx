@@ -1,7 +1,8 @@
 import type { MetricValue } from '../api/types'
 import { reasonOf } from '../lib/metrics'
+import { referenceText } from '../lib/reference'
 import { QualityBadge } from './QualityBadge'
-import { ReferenceLine, referenceText } from './ReferenceLine'
+import { ReferenceLine } from './ReferenceLine'
 import { StatTile } from './StatTile'
 
 interface Props {

@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { api, FIXTURE_MODE, todayDate } from '../api/client'
 import { TimeZoneContext } from '../lib/timezone'
 import { formatDateLong, shiftDate } from '../lib/format'
-import { NAV, NAV_GROUPS, TAB_PATHS } from '../nav'
+import { NAV, NAV_GROUPS, TAB_PATHS, type NavItem } from '../nav'
 import { ExplainerProvider } from './Explainer'
 import { Icon } from './Icon'
 import { LivePill } from './LivePill'
@@ -117,6 +117,7 @@ export function AppShell() {
   const tabs = NAV.filter((n) => TAB_PATHS.includes(n.path))
   const more = NAV.filter((n) => !TAB_PATHS.includes(n.path))
   const search = params.get('date') ? `?date=${params.get('date')}` : ''
+  const linkTo = (n: NavItem) => ({ pathname: n.path, search: n.dated ? search : '' })
 
   return (
     <TimeZoneContext.Provider value={zone}>
@@ -131,7 +132,7 @@ export function AppShell() {
               <div key={g} role="group" aria-label={g} className={styles.group}>
                 <p className={styles.groupName} aria-hidden="true">{g}</p>
                 {NAV.filter((n) => n.group === g).map((n) => (
-                  <NavLink key={n.path} to={{ pathname: n.path, search: n.dated ? search : '' }} end={n.path === '/'} className={styles.link} title={n.title}>
+                  <NavLink key={n.path} to={linkTo(n)} end={n.path === '/'} className={styles.link} title={n.title}>
                     <Icon name={n.icon} />
                     <span className={styles.linkText}>{n.title}</span>
                   </NavLink>
@@ -176,7 +177,7 @@ export function AppShell() {
 
         <nav aria-label="Tabs" className={styles.tabbar}>
           {tabs.map((n) => (
-            <NavLink key={n.path} to={{ pathname: n.path, search: n.dated ? search : '' }} end={n.path === '/'} className={styles.tab}>
+            <NavLink key={n.path} to={linkTo(n)} end={n.path === '/'} className={styles.tab}>
               <Icon name={n.icon} />
               <span>{n.short}</span>
             </NavLink>
@@ -190,7 +191,7 @@ export function AppShell() {
         {moreOpen && (
           <nav id={moreId} className={styles.sheet} aria-label="More pages">
             {more.map((n) => (
-              <NavLink key={n.path} to={{ pathname: n.path, search: n.dated ? search : '' }} className={styles.sheetLink} onClick={() => setMoreOpen(false)}>
+              <NavLink key={n.path} to={linkTo(n)} className={styles.sheetLink} onClick={() => setMoreOpen(false)}>
                 <Icon name={n.icon} />
                 {n.title}
               </NavLink>

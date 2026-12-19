@@ -4,7 +4,7 @@ import type { Evidence, MetricId, MetricValue, Quality } from '../api/types'
 import { Icon } from './Icon'
 import { QualityBadge } from './QualityBadge'
 import { ReferenceLine } from './ReferenceLine'
-import { InsufficientNote, Skeleton } from './states'
+import { InsufficientNote } from './states'
 import { useExplainer } from './explainerContext'
 import styles from './MetricCard.module.css'
 
@@ -25,15 +25,13 @@ interface Props {
   /** Shown instead of the value when it is null. */
   reason?: string
   spark?: ReactNode
-  loading?: boolean
 }
 
 export function MetricCard({
   label, metricId, metric, value, unit, deltaValue, deltaDigits = 0, deltaUnit, deltaContext = 'vs baseline',
-  quality, evidence, coveragePct, reason, spark, loading,
+  quality, evidence, coveragePct, reason, spark,
 }: Props) {
   const { open } = useExplainer()
-  if (loading) return <Skeleton height={176} />
   const delta = deltaValue === undefined ? null : formatDelta(deltaValue, deltaDigits, deltaUnit)
   return (
     <article className={styles.card} aria-label={label}>

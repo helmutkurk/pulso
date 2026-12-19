@@ -5,8 +5,9 @@ import type { MetricId, MetricInfo, MetricValue } from '../api/types'
 import { useAsync } from '../lib/useAsync'
 import { formatNumber } from '../lib/format'
 import { Icon } from './Icon'
+import { CitationText } from './CitationText'
 import { QualityBadge } from './QualityBadge'
-import { referenceText, sourceName } from './ReferenceLine'
+import { referenceText, sourceName } from '../lib/reference'
 import { ExplainerContext as Ctx } from './explainerContext'
 import { ErrorState, Skeleton } from './states'
 import styles from './Explainer.module.css'
@@ -160,9 +161,7 @@ export function ExplainerBody({ info, value, onNavigate }: { info: MetricInfo; v
         {info.citations.length === 0 && <p>No published citation; this is Pulso’s own convention.</p>}
         <ul className={styles.list}>
           {info.citations.map((c) => (
-            <li key={c.key}>
-              {c.authors} ({c.year}). {c.title}.{c.doi && <> DOI: <code>{c.doi}</code></>}
-            </li>
+            <li key={c.key}><CitationText citation={c} /></li>
           ))}
         </ul>
         <p className={styles.note}>Evidence label: {info.evidence.replace('_', ' ')}.</p>

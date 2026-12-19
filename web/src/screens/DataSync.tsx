@@ -8,8 +8,8 @@ import { ChartFrame } from '../components/ChartFrame'
 import { SyncChip } from '../components/SyncStatus'
 import { deriveSync } from '../lib/sync'
 import { EmptyState, ErrorState } from '../components/states'
-import { formatBytes, formatDuration, timeAgo } from '../lib/format'
-import { useAsync } from '../lib/useAsync'
+import { formatBytes, formatDateTime, formatDuration, timeAgo } from '../lib/format'
+import { toError, useAsync } from '../lib/useAsync'
 import { useTimeZone } from '../lib/timezone'
 import grid from '../components/grid.module.css'
 import styles from './DataSync.module.css'
@@ -27,8 +27,8 @@ function DeviceCard({ device }: { device: Device }) {
       <dt>Firmware</dt><dd>{device.firmware ?? device.firmware_reason ?? 'unknown'}</dd>
       <dt>Battery</dt><dd>{device.battery_pct === null ? 'not read' : `${device.battery_pct.toFixed(0)} %`}</dd>
       <dt>Battery reading</dt><dd>{sentenceCase(device.battery_quality)}: {device.battery_reason}</dd>
-      <dt>Battery record time</dt><dd>{device.battery_read_at === null ? 'Unknown' : new Date(device.battery_read_at * 1000).toLocaleString('en-GB')}</dd>
-      <dt>Battery received</dt><dd>{device.battery_received_ms === null ? 'Unknown' : new Date(device.battery_received_ms).toLocaleString('en-GB')} · {device.battery_source ?? 'unavailable'}</dd>
+      <dt>Battery record time</dt><dd>{device.battery_read_at === null ? 'Unknown' : formatDateTime(device.battery_read_at * 1000)}</dd>
+      <dt>Battery received</dt><dd>{device.battery_received_ms === null ? 'Unknown' : formatDateTime(device.battery_received_ms)} · {device.battery_source ?? 'unavailable'}</dd>
       <dt>Last seen</dt><dd>{now ? timeAgo(device.last_seen, now) : '—'}</dd>
     </dl>
   )
@@ -55,7 +55,7 @@ function SyncCard() {
         setError(null)
         timer = window.setTimeout(tick, s.state === 'running' ? 1000 : 30000)
       } catch (e) {
-        if (!ctrl.signal.aborted) setError(e instanceof Error ? e : new Error(String(e)))
+        if (!ctrl.signal.aborted) setError(toError(e))
       }
     }
     void tick()
@@ -72,7 +72,7 @@ function SyncCard() {
       setPoll((n) => n + 1)
       window.dispatchEvent(new Event('pulso-sync'))
     } catch (e) {
-      setError(e instanceof Error ? e : new Error(String(e)))
+      setError(toError(e))
     }
   }
 
@@ -82,7 +82,7 @@ function SyncCard() {
     <div className={styles.stack}>
       {status?.collection && <dl className={styles.facts}>
         <dt>Local alias</dt><dd>{status.collection.name}</dd>
-        <dt>Last completed sync</dt><dd>{status.collection.last_success_at === null ? 'No completed sync recorded' : new Date(status.collection.last_success_at * 1000).toLocaleString('en-GB')}</dd>
+        <dt>Last completed sync</dt><dd>{status.collection.last_success_at === null ? 'No completed sync recorded' : formatDateTime(status.collection.last_success_at * 1000)}</dd>
         <dt>Next hourly sync</dt><dd>{status.collection.next_sync ?? status.collection.schedule_reason}</dd>
         <dt>Proximity watcher</dt><dd>{status.collection.watch_running ? 'Running' : status.collection.watch_reason}</dd>
         <dt>History backlog</dt><dd>{status.collection.backlog_pages === null ? 'Unavailable: no range observation' : `${status.collection.backlog_pages} pages`}. {status.collection.backlog_reason}</dd>
@@ -194,7 +194,7 @@ function ImportCard({ onImported }: { onImported: () => void }) {
       onImported()
       setResult(`${r.filename}: ${r.records_inserted} new, ${r.records_duplicate} duplicate, ${r.records_rejected} rejected of ${r.records_read} records; ${r.days_recomputed.length} days recomputed.`)
     } catch (e) {
-      setError(e instanceof Error ? e : new Error(String(e)))
+      setError(toError(e))
     } finally {
       setBusy(false)
     }
@@ -222,7 +222,7 @@ function DataCard({ info, onDeleted }: { info: DataInfo; onDeleted: () => void }
       setTyped('')
       onDeleted()
     } catch (e) {
-      setError(e instanceof Error ? e : new Error(String(e)))
+      setError(toError(e))
     }
   }
   return (
@@ -273,7 +273,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
       setError(null)
     } catch (err) {
       setMessage(null)
-      setError(err instanceof Error ? err : new Error(String(err)))
+      setError(toError(err))
     }
   }
 

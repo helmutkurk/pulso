@@ -3,8 +3,8 @@ import { ApiRequestError } from '../api/client'
 import { Icon } from './Icon'
 import styles from './states.module.css'
 
-export function Skeleton({ height = 120, className }: { height?: number | string; className?: string }) {
-  return <div className={`${styles.skeleton} ${className ?? ''}`} style={{ height }} aria-hidden="true" data-testid="skeleton" />
+export function Skeleton({ height = 120 }: { height?: number }) {
+  return <div className={styles.skeleton} style={{ height }} aria-hidden="true" data-testid="skeleton" />
 }
 
 interface EmptyProps {

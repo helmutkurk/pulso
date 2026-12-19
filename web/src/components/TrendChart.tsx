@@ -1,17 +1,18 @@
 import { useCallback, useMemo } from 'react'
 import uPlot from 'uplot'
 import type { Trend } from '../api/types'
-import { formatDateLong, formatNumber, summarize } from '../lib/format'
+import { dayStartTs, formatDateLong, formatNumber, summarize } from '../lib/format'
 import { STRESS_NOTE } from '../lib/stress'
 import { ChartFrame } from './ChartFrame'
 import { CalibratingBar } from './states'
 import { UPlotChart, type ChartColors, type ChartOptions } from './UPlotChart'
 import { axis, timeAxis } from './timeAxis'
+import type { SeriesColor } from './chartColors'
 
 interface Props {
   trend: Trend
   height?: number
-  color?: 'accent' | 'hrv' | 'heart' | 'sleep' | 'strain' | 'activity'
+  color?: SeriesColor
   digits?: number
 }
 
@@ -27,16 +28,12 @@ const NOTES: Record<string, string> = {
   autonomic_load_still: STRESS_NOTE,
 }
 
-function toTs(date: string): number {
-  return Date.parse(`${date}T00:00:00Z`) / 1000
-}
-
 /** Daily values with the personal baseline band; outside-band points are filled, inside hollow. */
 export function TrendChart({ trend, height = 220, color = 'accent', digits = 0 }: Props) {
   const { points } = trend
   const data = useMemo<uPlot.AlignedData>(
     () => [
-      points.map((p) => toTs(p.date)),
+      points.map((p) => dayStartTs(p.date)),
       points.map((p) => p.value),
       points.map((p) => p.baseline_low),
       points.map((p) => p.baseline_high),

@@ -121,14 +121,12 @@ function DialTile({ d, day, trend }: { d: Dial; day: DaySummary; trend?: Trend }
       <p className={styles.band} data-band={d.band}>
         {d.bandLabel ?? 'No data'}
       </p>
-      {d.state === 'value' ? <Baseline d={d} day={day} trend={trend} /> : <p className={styles.reason}>{emptyReason(d)}</p>}
+      <Baseline d={d} day={day} trend={trend} />
       <QualityBadge
         quality={d.metric.quality}
         evidence={d.metric.evidence}
         coveragePct={d.metric.coverage_pct}
-        kind={calibrating ? 'calibrating' : undefined}
-        label={undefined}
-        title={d.state === 'value' ? (d.metric.reasons[0]?.text ?? DIAL_NOTE[d.id]) : emptyReason(d)}
+        title={d.metric.reasons[0]?.text ?? DIAL_NOTE[d.id]}
       />
       <p className={styles.note}>{DIAL_NOTE[d.id]}</p>
     </section>
@@ -140,7 +138,7 @@ function Dials({ day, trends }: { day: DaySummary; trends: Trends }) {
   const sentence = daySentence(day, recovery.bandLabel ?? '', formatDuration(day.metrics.sleep_duration_24h.value ?? day.metrics.total_sleep_time.value))
 
   return (
-    <Card as="section" span={4} className={styles.hero}>
+    <Card span={4} className={styles.hero}>
       <div className={styles.dials}>
         {(['recovery', 'strain', 'sleep'] as const).map((id) => {
           const d = dial(day, id)

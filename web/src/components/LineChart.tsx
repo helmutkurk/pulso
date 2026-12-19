@@ -4,12 +4,13 @@ import { formatClock, summarize } from '../lib/format'
 import { ChartFrame } from './ChartFrame'
 import { UPlotChart, type ChartColors, type ChartOptions } from './UPlotChart'
 import { axis, timeAxis, timeOptions } from './timeAxis'
+import type { SeriesColor } from './chartColors'
 import { useTimeZone } from '../lib/timezone'
 
 export interface LineSeries {
   label: string
   values: (number | null)[]
-  color: keyof Pick<ChartColors, 'accent' | 'heart' | 'sleep' | 'hrv' | 'strain' | 'activity'>
+  color: SeriesColor
 }
 
 interface Props {

@@ -8,13 +8,12 @@ interface Props {
   children: ReactNode
   className?: string
   span?: 1 | 2 | 3 | 4
-  as?: 'section' | 'div' | 'article'
 }
 
 /** Surface container; `span` is the number of grid columns on desktop. */
-export function Card({ title, eyebrow, actions, children, className, span = 1, as: Tag = 'section' }: Props) {
+export function Card({ title, eyebrow, actions, children, className, span = 1 }: Props) {
   return (
-    <Tag className={`${styles.card} ${className ?? ''}`} data-span={span}>
+    <section className={`${styles.card} ${className ?? ''}`} data-span={span}>
       {(title || eyebrow || actions) && (
         <header className={styles.header}>
           <div>
@@ -25,6 +24,6 @@ export function Card({ title, eyebrow, actions, children, className, span = 1, a
         </header>
       )}
       {children}
-    </Tag>
+    </section>
   )
 }

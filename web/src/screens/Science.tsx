@@ -3,12 +3,12 @@ import { useLocation } from 'react-router-dom'
 import { api } from '../api/client'
 import type { MetricGroup, MetricInfo } from '../api/types'
 import { Async } from '../components/Async'
+import { CitationText } from '../components/CitationText'
 import { QualityBadge } from '../components/QualityBadge'
 import { useAsync } from '../lib/useAsync'
 import grid from '../components/grid.module.css'
 import styles from './Science.module.css'
 
-/** Expands a method and brings it into view. */
 function reveal(anchor: string) {
   const section = document.getElementById(anchor)
   if (section instanceof HTMLDetailsElement) section.open = true
@@ -42,7 +42,7 @@ function Section({ m }: { m: MetricInfo }) {
           {m.citations.length === 0 ? 'None; Pulso’s own convention.' : (
             <ul>
               {m.citations.map((c) => (
-                <li key={c.key}>{c.authors} ({c.year}). {c.title}.{c.doi && <> DOI: <code>{c.doi}</code></>}</li>
+                <li key={c.key}><CitationText citation={c} /></li>
               ))}
             </ul>
           )}

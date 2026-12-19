@@ -10,6 +10,7 @@ import { QualityBadge } from './QualityBadge'
 import { ReferenceLine } from './ReferenceLine'
 import { Segmented } from './Segmented'
 import { TrendChart } from './TrendChart'
+import type { SeriesColor } from './chartColors'
 import { useExplainer } from './explainerContext'
 
 interface Props {
@@ -17,7 +18,7 @@ interface Props {
   metricId: MetricId
   title: string
   digits?: number
-  color?: 'accent' | 'hrv' | 'heart' | 'sleep' | 'strain' | 'activity'
+  color?: SeriesColor
   /** Fixed range; when omitted the card shows its own 7/30/90 toggle. */
   days?: TrendDays
   span?: 1 | 2 | 3 | 4
