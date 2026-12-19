@@ -10,7 +10,7 @@ export function DeviceTimeline({ device }: { device: string }) {
     <p>{Object.entries(data.states).map(([key, value]) => `${key}: ${value === null ? 'unknown' : value ? 'on' : 'off'}`).join(' · ')}</p>
     <details><summary>Wear, charging, pack, tap and live events ({data.items.length})</summary>
       <ul>{data.items.map((event) => <li key={event.id}>
-        {event.record_time === null ? 'Unknown record time' : new Date(event.record_time * 1000).toLocaleString()}: {event.name ?? event.event_number} — {event.quality}. {event.reason}
+        {event.record_time === null ? 'Unknown record time' : new Date(event.record_time * 1000).toLocaleString('en-GB')}: {event.name ?? event.event_number} — {event.quality}. {event.reason}
       </li>)}</ul>
     </details>
   </>}</Async>
@@ -21,8 +21,8 @@ function ResearchRows({ device, packetType, fields }: { device: string; packetTy
   return <Async state={state} retry={retry} skeletonHeight={80}>{(data) => <>
     <p>{data.limitation}</p>
     {data.items.length === 0 && <p>Unavailable: no retained records for this stream.</p>}
-    {data.items.map((row) => <details key={row.id}><summary>{row.kind} · {row.record_time === null ? 'record time unknown' : new Date(row.record_time * 1000).toLocaleString()} · research</summary>
-      <p>Received {new Date(row.received_ms).toLocaleString()} · {row.channel ?? 'channel unknown'} · {row.decoder_version}</p>
+    {data.items.map((row) => <details key={row.id}><summary>{row.kind} · {row.record_time === null ? 'record time unknown' : new Date(row.record_time * 1000).toLocaleString('en-GB')} · research</summary>
+      <p>Received {new Date(row.received_ms).toLocaleString('en-GB')} · {row.channel ?? 'channel unknown'} · {row.decoder_version}</p>
       <dl>{Object.entries(row.fields).filter(([key]) => !fields || fields.includes(key)).map(([key, value]) => <div key={key}><dt>{key}</dt><dd style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{value}</dd></div>)}</dl>
     </details>)}
     {data.next_before !== null && <p>Showing the latest {data.items.length} stored records. Older records remain in the local database.</p>}
@@ -54,7 +54,7 @@ export function DeviceLedger({ device }: { device: string }) {
     <Async state={state} retry={retry} skeletonHeight={40}>{(data) => <>
       {data.attempts.length === 0 && <p>Unavailable: no Pulso BLE attempts recorded. Imports do not establish successful syncs.</p>}
       <ul>{data.attempts.map((attempt) => <li key={attempt.id}>
-        {new Date(attempt.started_ms).toLocaleString()} · {attempt.outcome} · {attempt.integrity_errors} integrity errors
+        {new Date(attempt.started_ms).toLocaleString('en-GB')} · {attempt.outcome} · {attempt.integrity_errors} integrity errors
         <ul>{attempt.boundaries.map((boundary) => <li key={boundary.id}>
           Received {boundary.received} frames · expected raw count {boundary.expected_word ?? 'unknown'} · {boundary.reject_reason ?? 'committed'} · {boundary.acked_ms === null ? 'not acknowledged' : 'acknowledged after commit'}
         </li>)}</ul>

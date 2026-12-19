@@ -121,6 +121,23 @@ function SleepPlanCard({ date }: { date: string }) {
   }}</Async>
 }
 
+function StagesUnavailable({ limitations }: { limitations: string[] }) {
+  const cause = limitations.find((l) => /no sleep stages/i.test(l))
+  const rest = limitations.filter((l) => l !== cause)
+  return (
+    <>
+      <p className={styles.note}>Light, deep and REM estimates are unavailable for this night; sleep and wake are still shown.</p>
+      <p className={styles.note}>{cause ?? 'No qualifying stage estimate was returned.'}</p>
+      {rest.length > 0 && (
+        <details className={styles.note}>
+          <summary>Limits of the stage estimate ({rest.length})</summary>
+          <ul>{rest.map((l) => <li key={l}>{l}</li>)}</ul>
+        </details>
+      )}
+    </>
+  )
+}
+
 export function Sleep() {
   const { date } = useOutletContext<DayContext>()
   const [revision, setRevision] = useState(0)
@@ -153,10 +170,7 @@ export function Sleep() {
               <Night night={night} hypno={hypno} day={dayState.status === 'ready' ? dayState.data : undefined} />
               {!hypno.staged && (
                 <Card title="Sleep stages are not available" span={4} actions={<QualityBadge quality="unsupported" />} >
-                  <p className={styles.note}>
-                    Light, deep and REM estimates are unavailable for this night. No qualifying stage estimate was returned; sleep and wake are retained.
-                    {night.limitations.join(' ')}
-                  </p>
+                  <StagesUnavailable limitations={night.limitations} />
                 </Card>
               )}
               {validation && <details className={styles.method}><summary>Stage model validation</summary><ValidationPanel validation={validation} /></details>}

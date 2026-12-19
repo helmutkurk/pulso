@@ -14,6 +14,8 @@ import { useTimeZone } from '../lib/timezone'
 import grid from '../components/grid.module.css'
 import styles from './DataSync.module.css'
 
+const sentenceCase = (code: string) => (code.charAt(0).toUpperCase() + code.slice(1)).replaceAll('_', ' ')
+
 function DeviceCard({ device }: { device: Device }) {
   const [now, setNow] = useState(0)
   useEffect(() => {
@@ -24,9 +26,9 @@ function DeviceCard({ device }: { device: Device }) {
       <dt>Device</dt><dd>{device.name} ({device.model})</dd>
       <dt>Firmware</dt><dd>{device.firmware ?? device.firmware_reason ?? 'unknown'}</dd>
       <dt>Battery</dt><dd>{device.battery_pct === null ? 'not read' : `${device.battery_pct.toFixed(0)} %`}</dd>
-      <dt>Battery quality</dt><dd>{device.battery_quality} — {device.battery_reason}</dd>
-      <dt>Battery record time</dt><dd>{device.battery_read_at === null ? 'Unknown' : new Date(device.battery_read_at * 1000).toLocaleString()}</dd>
-      <dt>Battery received</dt><dd>{device.battery_received_ms === null ? 'Unknown' : new Date(device.battery_received_ms).toLocaleString()} · {device.battery_source ?? 'unavailable'}</dd>
+      <dt>Battery reading</dt><dd>{sentenceCase(device.battery_quality)}: {device.battery_reason}</dd>
+      <dt>Battery record time</dt><dd>{device.battery_read_at === null ? 'Unknown' : new Date(device.battery_read_at * 1000).toLocaleString('en-GB')}</dd>
+      <dt>Battery received</dt><dd>{device.battery_received_ms === null ? 'Unknown' : new Date(device.battery_received_ms).toLocaleString('en-GB')} · {device.battery_source ?? 'unavailable'}</dd>
       <dt>Last seen</dt><dd>{now ? timeAgo(device.last_seen, now) : '—'}</dd>
     </dl>
   )
@@ -80,7 +82,7 @@ function SyncCard() {
     <div className={styles.stack}>
       {status?.collection && <dl className={styles.facts}>
         <dt>Local alias</dt><dd>{status.collection.name}</dd>
-        <dt>Last completed sync</dt><dd>{status.collection.last_success_at === null ? 'No completed sync recorded' : new Date(status.collection.last_success_at * 1000).toLocaleString()}</dd>
+        <dt>Last completed sync</dt><dd>{status.collection.last_success_at === null ? 'No completed sync recorded' : new Date(status.collection.last_success_at * 1000).toLocaleString('en-GB')}</dd>
         <dt>Next hourly sync</dt><dd>{status.collection.next_sync ?? status.collection.schedule_reason}</dd>
         <dt>Proximity watcher</dt><dd>{status.collection.watch_running ? 'Running' : status.collection.watch_reason}</dd>
         <dt>History backlog</dt><dd>{status.collection.backlog_pages === null ? 'Unavailable: no range observation' : `${status.collection.backlog_pages} pages`}. {status.collection.backlog_reason}</dd>
@@ -125,7 +127,7 @@ function SyncCard() {
                   <td>{timeAgo(r.started_at, now)}</td>
                   <td>{r.records_committed} / {r.records_received}</td>
                   <td>{r.finished_at === null ? '—' : formatDuration((r.finished_at - r.started_at) / 60)}</td>
-                  <td>{r.outcome.replace('_', ' ')}</td>
+                  <td>{sentenceCase(r.outcome)}</td>
                 </tr>
               ))}
             </tbody>

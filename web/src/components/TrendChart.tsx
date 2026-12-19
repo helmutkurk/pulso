@@ -28,7 +28,7 @@ const NOTES: Record<string, string> = {
 }
 
 function toTs(date: string): number {
-  return Date.parse(`${date}T12:00:00Z`) / 1000
+  return Date.parse(`${date}T00:00:00Z`) / 1000
 }
 
 /** Daily values with the personal baseline band; outside-band points are filled, inside hollow. */
@@ -51,7 +51,7 @@ export function TrendChart({ trend, height = 220, color = 'accent', digits = 0 }
       const duration = trend.unit === 'min' && trend.metric_id.startsWith('sleep')
       const hasBand = points.some((p) => p.baseline_low !== null)
       return {
-        padding: [8, 8, 0, 0],
+        padding: [8, 24, 0, 0],
         legend: { show: false },
         cursor: { drag: { x: false, y: false } },
         tzDate: (ts) => uPlot.tzDate(new Date(ts * 1000), 'Etc/UTC'),

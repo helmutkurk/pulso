@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { api, FIXTURE_MODE, todayDate } from '../api/client'
 import { TimeZoneContext } from '../lib/timezone'
 import { formatDateLong, shiftDate } from '../lib/format'
-import { NAV, TAB_PATHS } from '../nav'
+import { NAV, NAV_GROUPS, TAB_PATHS } from '../nav'
 import { ExplainerProvider } from './Explainer'
 import { Icon } from './Icon'
 import { Shortcuts } from './Shortcuts'
@@ -93,6 +93,9 @@ export function AppShell() {
   }, [location.pathname])
 
   const current = NAV.find((n) => n.path === location.pathname) ?? NAV[0]
+  useEffect(() => {
+    document.title = `${current.title} · Pulso`
+  }, [current.title])
   const date = params.get('date') ?? today
   const isToday = date === today
 
@@ -101,6 +104,13 @@ export function AppShell() {
     if (next === today) p.delete('date')
     else p.set('date', next)
     setParams(p)
+  }
+
+  // Any navigation closes the sheet, including the tabs outside it and the back button.
+  const [seenPath, setSeenPath] = useState(location.pathname)
+  if (seenPath !== location.pathname) {
+    setSeenPath(location.pathname)
+    setMoreOpen(false)
   }
 
   const tabs = NAV.filter((n) => TAB_PATHS.includes(n.path))
@@ -116,11 +126,16 @@ export function AppShell() {
         <aside className={styles.sidebar}>
           <Wordmark />
           <nav aria-label="Primary" className={styles.nav}>
-            {NAV.map((n) => (
-              <NavLink key={n.path} to={{ pathname: n.path, search: n.dated ? search : '' }} end={n.path === '/'} className={styles.link} title={n.title}>
-                <Icon name={n.icon} />
-                <span className={styles.linkText}>{n.title}</span>
-              </NavLink>
+            {NAV_GROUPS.map((g) => (
+              <div key={g} role="group" aria-label={g} className={styles.group}>
+                <p className={styles.groupName} aria-hidden="true">{g}</p>
+                {NAV.filter((n) => n.group === g).map((n) => (
+                  <NavLink key={n.path} to={{ pathname: n.path, search: n.dated ? search : '' }} end={n.path === '/'} className={styles.link} title={n.title}>
+                    <Icon name={n.icon} />
+                    <span className={styles.linkText}>{n.title}</span>
+                  </NavLink>
+                ))}
+              </div>
             ))}
           </nav>
           <div className={styles.sync}><SyncStatus /></div>
@@ -164,11 +179,12 @@ export function AppShell() {
               <span>{n.short}</span>
             </NavLink>
           ))}
-          <button type="button" className={styles.tab} aria-expanded={moreOpen} aria-controls={moreId} onClick={() => setMoreOpen((v) => !v)}>
+          <button type="button" className={styles.tab} data-current={more.some((n) => n.path === location.pathname) || undefined} aria-expanded={moreOpen} aria-controls={moreId} onClick={() => setMoreOpen((v) => !v)}>
             <Icon name="more" />
             <span>More</span>
           </button>
         </nav>
+        {moreOpen && <div className={styles.scrim} aria-hidden="true" onClick={() => setMoreOpen(false)} />}
         {moreOpen && (
           <nav id={moreId} className={styles.sheet} aria-label="More pages">
             {more.map((n) => (

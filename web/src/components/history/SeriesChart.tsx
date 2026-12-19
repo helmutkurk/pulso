@@ -7,7 +7,7 @@ import { ChartFrame } from '../ChartFrame'
 import { axis, timeAxis } from '../timeAxis'
 import { UPlotChart, type ChartColors, type ChartOptions } from '../UPlotChart'
 
-const toTs = (date: string) => Date.parse(`${date}T12:00:00Z`) / 1000
+const toTs = (date: string) => Date.parse(`${date}T00:00:00Z`) / 1000
 
 /** Axis labels; plain decimals when rounding to display precision would repeat a label. */
 function tickLabels(id: string, unit: string, ticks: number[]): string[] {
@@ -33,7 +33,7 @@ export function SeriesChart({ detail }: { detail: HistoryDetail }) {
 
   const build = useCallback(
     (c: ChartColors): ChartOptions => ({
-      padding: [8, 8, 0, 0],
+      padding: [8, 24, 0, 0],
       legend: { show: false },
       cursor: { drag: { x: false, y: false } },
       tzDate: (ts) => new Date((ts + new Date(ts * 1000).getTimezoneOffset() * 60) * 1000),

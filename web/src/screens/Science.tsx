@@ -8,6 +8,13 @@ import { useAsync } from '../lib/useAsync'
 import grid from '../components/grid.module.css'
 import styles from './Science.module.css'
 
+/** Expands a method and brings it into view. */
+function reveal(anchor: string) {
+  const section = document.getElementById(anchor)
+  if (section instanceof HTMLDetailsElement) section.open = true
+  section?.scrollIntoView?.({ block: 'start' })
+}
+
 const GROUP_LABEL: Record<MetricGroup, string> = {
   quality: 'Data quality', heart_rate: 'Heart rate', hrv: 'HRV', respiration: 'Respiration', sleep: 'Sleep',
   activity: 'Activity', load: 'Load', energy: 'Energy', fitness: 'Fitness', recovery: 'Recovery', circadian: 'Circadian rhythm',
@@ -15,12 +22,12 @@ const GROUP_LABEL: Record<MetricGroup, string> = {
 
 function Section({ m }: { m: MetricInfo }) {
   return (
-    <article id={m.science_anchor} className={styles.section}>
-      <header className={styles.sectionHead}>
+    <details id={m.science_anchor} className={styles.section}>
+      <summary className={styles.sectionHead}>
         <h3>{m.name}</h3>
         {m.is_estimate && <QualityBadge kind="estimate" />}
         {m.is_pulso_convention && <span className={styles.convention}>Pulso convention</span>}
-      </header>
+      </summary>
       <dl className={styles.dl}>
         <dt>What it measures</dt>
         <dd>{m.name} ({m.unit || 'unitless'}), group: {GROUP_LABEL[m.group]}.</dd>
@@ -49,7 +56,7 @@ function Section({ m }: { m: MetricInfo }) {
           </ul>
         </dd>
       </dl>
-    </article>
+    </details>
   )
 }
 
@@ -58,7 +65,7 @@ export function Science() {
   const { hash } = useLocation()
   const ready = state.status === 'ready'
   useEffect(() => {
-    if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+    if (ready && hash) reveal(hash.slice(1))
   }, [ready, hash])
 
   const byGroup = useMemo(() => {
@@ -73,7 +80,7 @@ export function Science() {
       <Async state={state} retry={retry} skeletonHeight={400}>
         {(cat) => (
           <>
-            <p className={styles.disclaimer} role="note">{cat.disclaimer} Method version {cat.method_version}.</p>
+            <p className={styles.disclaimer} role="note">{cat.disclaimer} Method version {cat.method_version}. Open a metric to read its formula, sources and limits.</p>
             <div className={styles.layout}>
               <nav className={styles.toc} aria-label="Metrics">
                 <label className={styles.select}>
@@ -81,7 +88,7 @@ export function Science() {
                   <select
                     value=""
                     onChange={(e) => {
-                      if (e.target.value) document.getElementById(e.target.value)?.scrollIntoView({ block: 'start' })
+                      if (e.target.value) reveal(e.target.value)
                     }}
                   >
                     <option value="">Jump to metric…</option>
@@ -96,7 +103,7 @@ export function Science() {
                       <p className={styles.tocGroup}>{GROUP_LABEL[g]}</p>
                       <ul>
                         {items.map((m) => (
-                          <li key={m.id}><a href={`#${m.science_anchor}`}>{m.name}</a></li>
+                          <li key={m.id}><a href={`#${m.science_anchor}`} onClick={() => reveal(m.science_anchor)}>{m.name}</a></li>
                         ))}
                       </ul>
                     </div>

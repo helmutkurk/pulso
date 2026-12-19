@@ -8,9 +8,12 @@
 .tocList ul { display: flex; flex-direction: column; gap: 2px; }
 .tocList a { color: var(--text); text-decoration: none; display: block; padding: 2px 0; }
 .tocList a:hover { color: var(--accent); }
-.sections { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
-.section { scroll-margin-top: var(--space-4); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); }
-.sectionHead { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.sections { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.section { scroll-margin-top: var(--space-4); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0 var(--space-5); }
+.sectionHead { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; min-height: var(--target-min); padding: var(--space-3) 0; cursor: pointer; }
+.sectionHead::before { content: '▸'; color: var(--text-muted); }
+.section[open] > .sectionHead::before { content: '▾'; }
+.section[open] { padding-bottom: var(--space-5); }
 .sectionHead h3 { font-size: var(--text-lg); font-weight: var(--weight-medium); }
 .convention { font-size: var(--text-xs); padding: 2px var(--space-2); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-muted); }
 .dl { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--space-2) var(--space-4); }

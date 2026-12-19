@@ -28,7 +28,7 @@
 @media (max-width: 767px) {
   .hero { padding: var(--space-4); gap: var(--space-4); }
   .dials { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-3); }
-  .dial:first-child, .dial:last-child:nth-child(even) { grid-column: 1 / -1; }
+  .dials > :first-child { grid-column: 1 / -1; }
   .why { width: 44px; height: 44px; }
 }
 .vitals { display: contents; }
@@ -36,8 +36,7 @@
   .vitals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 }
 
-.compactDial { flex: 1 1 260px; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); text-align: center; }
+.compactDial { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); text-align: center; }
 .compactDial p { margin: 4px 0; }
+.compactDial .link { align-self: center; min-height: var(--target-min); }
 
-.unavailableDials { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.unavailableDials:empty, .dials:empty { display: none; }

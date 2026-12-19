@@ -94,6 +94,7 @@ function DialTile({ d, day, trend }: { d: Dial; day: DaySummary; trend?: Trend }
     <section className={styles.compactDial} data-dial={d.id} aria-label={d.name}>
       <strong>{d.name}: {calibrating ? 'Calibrating' : 'Not available'}</strong>
       <p className={styles.reason}>{emptyReason(d)}</p>
+      {calibrating && <p className={styles.reason}>Next: wear the strap overnight, then sync.</p>}
       <button type="button" className={styles.link} onClick={() => open(d.metricId, d.metric)}>Why this number: {d.name}</button>
     </section>
   )
@@ -141,14 +142,10 @@ function Dials({ day, trends }: { day: DaySummary; trends: Trends }) {
   return (
     <Card as="section" span={4} className={styles.hero}>
       <div className={styles.dials}>
-        {(['recovery', 'strain', 'sleep'] as const).map((id) => dial(day, id)).filter((d) => d.state === 'value').map((d) => (
-          <DialTile key={d.id} d={d} day={day} trend={trends[d.metricId as keyof Trends]} />
-        ))}
-      </div>
-      <div className={styles.unavailableDials}>
-        {(['recovery', 'strain', 'sleep'] as const).map((id) => dial(day, id)).filter((d) => d.state !== 'value').map((d) => (
-          <DialTile key={d.id} d={d} day={day} />
-        ))}
+        {(['recovery', 'strain', 'sleep'] as const).map((id) => {
+          const d = dial(day, id)
+          return <DialTile key={id} d={d} day={day} trend={trends[d.metricId as keyof Trends]} />
+        })}
       </div>
       <div className={styles.summary}>
         <p className={styles.eyebrow}>This day in one sentence</p>
@@ -295,6 +292,7 @@ function DataQuality({ day }: { day: DaySummary }) {
       <div>
         <QualityBadge quality={day.quality} coveragePct={hr.value} title="Overall data quality of this day" />
       </div>
+      <p className={styles.sub}>This flag covers the whole day. Open “Why” on a number for its own limits.</p>
       <SyncStatus />
       <NextAlarm />
     </Card>
@@ -324,8 +322,8 @@ export function Today() {
           ) : (
             <>
               <div className={grid.grid}>
-                <div className={styles.vitals}><Vitals day={day} trends={trends} /></div>
                 <Dials day={day} trends={trends} />
+                <div className={styles.vitals}><Vitals day={day} trends={trends} /></div>
               </div>
               <div className={grid.grid}>
                 <Card title={day.complete ? 'Heart rate' : 'Heart rate today'} span={3}>

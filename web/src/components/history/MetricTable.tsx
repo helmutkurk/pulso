@@ -71,9 +71,19 @@ export function MetricTable({ metrics, reference, onSelect }: Props) {
         </div>
       )}
       {empty.length > 0 && (
-        <p className={styles.muted}>
-          No values in this period: {empty.map((m) => (m.excluded_days > 0 ? `${m.name} (${m.excluded_days} short-wear or unfinished days excluded)` : `${m.name}${m.unavailable_reasons.length ? ` (${m.unavailable_reasons.join('; ')})` : ''}`)).join(', ')}.
-        </p>
+        <details className={styles.muted}>
+          <summary>No values in this period: {empty.length} {empty.length === 1 ? 'metric' : 'metrics'} (show why)</summary>
+          <ul>
+            {empty.map((m) => (
+              <li key={m.id}>
+                <strong>{m.name}</strong>
+                {m.excluded_days > 0
+                  ? `: ${m.excluded_days} short-wear or unfinished days excluded`
+                  : m.unavailable_reasons.length > 0 && `: ${m.unavailable_reasons.join(' ')}`}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </>
   )

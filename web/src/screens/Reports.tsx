@@ -69,10 +69,14 @@ export function Reports() {
               <StaleNote days={data.stale_days} />
             </header>
             {data.days_with_data === 0 ? (
-              <p>
-                Nothing was recorded in this {kind}. Recording starts {formatDateLong(data.first_data_date)}
-                {next && next <= today ? '; use “Later” to move forward.' : '.'}
-              </p>
+              <div className={grid.stack}>
+                <p>Nothing was recorded in this {kind}. Recording starts {formatDateLong(data.first_data_date)}.</p>
+                {next && next <= today && (
+                  <p className="no-print">
+                    <button type="button" className={styles.button} onClick={() => setAnchor(today)}>Show the current {kind}</button>
+                  </p>
+                )}
+              </div>
             ) : (
               <>
                 <Card title="Metrics">

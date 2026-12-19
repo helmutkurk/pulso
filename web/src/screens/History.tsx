@@ -137,7 +137,7 @@ function Rhythm({ data }: { data: HistoryPatterns }) {
         </ul>
       </Card>
       <Card title="What moves together" eyebrow="Association, not cause" span={4}>
-        <p className={styles.muted}>Habit associations are unavailable because Pulso does not yet store journal entries. Sleep uses the wake date; a next-day sleep value describes the following night.</p>
+        <p className={styles.muted}>Journal habits are not compared here; the Journal screen shows their next-day associations. Sleep uses the wake date; a next-day sleep value describes the following night.</p>
         {tested.length > 0 && (
           <ul className={styles.list}>
             {tested.map((a) => (

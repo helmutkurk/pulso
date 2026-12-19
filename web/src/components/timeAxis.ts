@@ -17,6 +17,8 @@ export function timeAxis(c: ChartColors, timeZone: string | undefined, daily = f
   return {
     ...axis(c),
     space: daily ? 70 : 56,
+    // Daily series: never split a day, which would print the same date twice.
+    ...(daily ? { incrs: [1, 2, 5, 7, 14, 30, 61, 91, 182, 365].map((days) => days * 86400) } : {}),
     values: (_u, splits, _i, _space, incr) =>
       splits.map((s) => {
         const d = timeZone ? uPlot.tzDate(new Date(s * 1000), timeZone) : new Date(s * 1000)
