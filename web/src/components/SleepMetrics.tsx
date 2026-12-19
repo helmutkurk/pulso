@@ -1,3 +1,4 @@
+import { GapNote } from './GapNote'
 import type { DaySummary, MetricValue } from '../api/types'
 import { formatDuration } from '../lib/format'
 import { Card } from './Card'
@@ -21,7 +22,7 @@ function Detail({ label, m, unit, note }: { label: string; m: MetricValue; unit?
       <p className={styles.value}>{m.value === null ? '—' : unit ? `${Math.round(m.value * 10) / 10} ${unit}` : formatDuration(m.value)}</p>
       <div><Quality m={m} /></div>
       <p className={styles.note}>{note}</p>
-      {m.reasons.map((r) => <p key={r.code} className={styles.note}>{r.text}</p>)}
+      {m.value === null ? <p className={styles.note}><GapNote m={m} /></p> : m.reasons.map((r) => <p key={r.code} className={styles.note}>{r.text}</p>)}
     </Card>
   )
 }
@@ -44,7 +45,7 @@ export function SleepMetrics({ day }: { day: DaySummary }) {
             <Quality m={performance} />
           </div>
           <p className={styles.note}>Time asleep divided by the adjusted sleep target, capped at 100%. A planning convention, not a measure of sleep quality. The Sleep dial on Overview is a different score that approximates WHOOP’s.</p>
-          {performance.reasons.map((r) => <p key={r.code} className={styles.note}>{r.text}</p>)}
+          {performance.value === null ? <p className={styles.note}><GapNote m={performance} /></p> : performance.reasons.map((r) => <p key={r.code} className={styles.note}>{r.text}</p>)}
         </Card>
         <Card title="Target and time asleep" eyebrow="Main night">
           {bars.map(({ label, m: value }) => (
@@ -53,7 +54,7 @@ export function SleepMetrics({ day }: { day: DaySummary }) {
               <p className={styles.value}>{value.value === null ? '—' : formatDuration(value.value)}</p>
               <div className={styles.track} aria-hidden="true">{value.value !== null && <div className={styles.fill} style={{ width: `${100 * value.value / scale}%` }} />}</div>
               <Quality m={value} />
-              {value.reasons.map((r) => <p key={r.code} className={styles.note}>{r.text}</p>)}
+              {value.value === null ? <p className={styles.note}><GapNote m={value} /></p> : value.reasons.map((r) => <p key={r.code} className={styles.note}>{r.text}</p>)}
             </div>
           ))}
           <p className={styles.note}>Adjusted target = personal target + decayed debt, with up to 1 hour added. Pulso convention; not measured biological need.</p>

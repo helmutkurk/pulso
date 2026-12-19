@@ -1,3 +1,4 @@
+import { GapNote } from '../components/GapNote'
 import { Link, useOutletContext } from 'react-router-dom'
 import { api } from '../api/client'
 import type { DailyMetricId, DaySummary, MetricId, Trend } from '../api/types'
@@ -55,11 +56,6 @@ const DIAL_NOTE: Record<DialId, string> = {
   sleep: `${APPROX} Time asleep against an estimated need.`,
 }
 
-function emptyReason(d: Dial): string {
-  if (d.state === 'calibrating') return `Calibrating: night ${d.nights} of ${CALIBRATION_NIGHTS} with HRV and resting HR; the score starts after the third night.`
-  return reasonOf(d.metric) ?? 'No data for this day.'
-}
-
 /** Difference from the 28-day median, or why there is none yet. */
 function Baseline({ d, day, trend }: { d: Dial; day: DaySummary; trend?: Trend }) {
   const value = d.metric.value
@@ -93,8 +89,8 @@ function DialTile({ d, day, trend }: { d: Dial; day: DaySummary; trend?: Trend }
   if (d.state !== 'value') return (
     <section className={styles.compactDial} data-dial={d.id} aria-label={d.name}>
       <strong>{d.name}: {calibrating ? 'Calibrating' : 'Not available'}</strong>
-      <p className={styles.reason}>{emptyReason(d)}</p>
-      {calibrating && <p className={styles.reason}>Next: wear the strap overnight, then sync.</p>}
+      {calibrating && <p className={styles.reason}>Night {d.nights} of {CALIBRATION_NIGHTS} with HRV and resting HR.</p>}
+      <p className={styles.reason}><GapNote m={d.metric} /></p>
       <button type="button" className={styles.link} onClick={() => open(d.metricId, d.metric)}>Why this number: {d.name}</button>
     </section>
   )
@@ -175,7 +171,7 @@ function Vitals({ day, trends }: { day: DaySummary; trends: Trends }) {
               label={v.label}
               value={value}
               unit={isDuration ? undefined : v.unit}
-              context={d ? `${d.arrow} ${d.text} vs baseline` : (reasonOf(m) ?? undefined)}
+              context={d ? `${d.arrow} ${d.text} vs baseline` : m.value === null ? <GapNote m={m} /> : undefined}
               badge={<QualityBadge quality={m.quality} evidence={m.evidence} coveragePct={m.coverage_pct} title={reasonOf(m)} />}
             />
           )
@@ -194,7 +190,6 @@ function Vitals({ day, trends }: { day: DaySummary; trends: Trends }) {
             quality={m.quality}
             evidence={m.evidence}
             coveragePct={m.coverage_pct}
-            reason={reasonOf(m)}
             spark={
               points.filter((p) => p.value !== null).length > 1 ? (
                 <Sparkline
@@ -262,7 +257,7 @@ function LastSleep({ day }: { day: DaySummary }) {
       )}
       <p className={styles.big}>{formatDuration(slept.value)}</p>
       {slept.value === null ? (
-        <p className={styles.sub}>{reasonOf(slept)}</p>
+        <p className={styles.sub}><GapNote m={slept} /></p>
       ) : (
         <p className={styles.sub}>Asleep in the main night, estimated from heart rate and movement.</p>
       )}

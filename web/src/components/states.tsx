@@ -25,11 +25,6 @@ export function EmptyState({ title = 'No data yet', children, action }: EmptyPro
   )
 }
 
-/** Card keeps its layout; value shows an em dash and the reason names the threshold. */
-export function InsufficientNote({ reason }: { reason: string }) {
-  return <p className={styles.insufficient}>{reason}</p>
-}
-
 export function ErrorState({ error, onRetry }: { error: Error; onRetry?: () => void }) {
   const network = error instanceof ApiRequestError && error.code === 'network'
   return (

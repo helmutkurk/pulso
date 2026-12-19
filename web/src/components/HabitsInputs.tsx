@@ -50,9 +50,6 @@ const INPUTS: Input[] = [
 function InputCard({ input, trend, day }: { input: Input; trend: Trend; day?: DaySummary }) {
   const { latest, latest_date, previous_period_mean, days_with_data, days_total } = trend.summary
   const today = day?.metrics[input.id]
-  // The day summary explains today only; an older latest value has no reason of its own here.
-  const current = latest === null || latest_date === day?.date
-  const reason = current ? today?.reasons[0]?.text : undefined
   const values = trend.points.flatMap((p) => (p.value === null ? [] : [p.value]))
   const change =
     values.length === 0 || previous_period_mean === null
@@ -72,7 +69,6 @@ function InputCard({ input, trend, day }: { input: Input; trend: Trend; day?: Da
       quality={latest === null ? (today?.quality ?? trend.quality_latest) : trend.quality_latest}
       evidence={trend.evidence}
       coveragePct={trend.points.find((p) => p.date === latest_date)?.coverage_pct}
-      reason={latest === null ? (reason ?? `No value in the last ${days_total} days.`) : reason}
       spark={
         <>
           {values.length > 1 && (

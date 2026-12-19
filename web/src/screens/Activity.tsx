@@ -1,3 +1,4 @@
+import { GapNote } from '../components/GapNote'
 import { StoredResearch } from '../components/DeviceDiagnostics'
 import { useState, type FormEvent } from 'react'
 import { useOutletContext } from 'react-router-dom'
@@ -49,7 +50,7 @@ export function Activity() {
                       label={strain.value === null ? 'Strain not available' : `Strain ${strain.value.toFixed(1)} of 21`}
                     />
                     <QualityBadge quality={strain.quality} evidence={strain.evidence} />
-                    {strain.reasons.filter((r) => r.code === 'day_in_progress' || strain.value === null).map((r) => <p key={r.code} className={styles.muted}>{r.text}</p>)}
+                    {strain.value === null ? <p className={styles.muted}><GapNote m={strain} /></p> : strain.reasons.filter((r) => r.code === 'day_in_progress').map((r) => <p key={r.code} className={styles.muted}>{r.text}</p>)}
                     <details><summary>Why this number</summary>
                       {strain.value !== null && strain.reasons.filter((r) => r.code !== 'day_in_progress').map((r) => <p key={r.code}>{r.text}</p>)}
                       <p>0.78115 × L<sup>0.40855</sup>, capped at 21, where L adds exp(0.065 × (HR − 100)) for every minute whose mean heart rate is at least 94 bpm. A calendar day, strap heart-rate scale.</p>

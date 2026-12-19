@@ -1,3 +1,8 @@
+import { GapNote } from '../GapNote'
+import { useAsync } from '../../lib/useAsync'
+import { metric } from '../../lib/metrics'
+import type { DailyMetricId, DaySummary } from '../../api/types'
+import { api } from '../../api/client'
 import { useExplainer } from '../explainerContext'
 import type { HistoryMetric } from '../../api/types'
 import { formatDateLong } from '../../lib/format'
@@ -9,11 +14,20 @@ interface Props {
   reference: Reference
   /** When given, metric names are buttons. */
   onSelect?: (id: HistoryMetric['id']) => void
+  /** Last day of the period: its stored causes explain the empty metrics. */
+  until: string
+}
+
+function EmptyReason({ day, m }: { day: DaySummary | null; m: HistoryMetric }) {
+  const id = m.id as DailyMetricId
+  if (day?.metrics[id]?.value === null) return <>: <GapNote m={metric(day, id)} /></>
+  return m.unavailable_reasons.length > 0 && `: ${m.unavailable_reasons.join(' ')}`
 }
 
 /** One row per metric with data; metrics without any value are listed by name underneath. */
-export function MetricTable({ metrics, reference, onSelect }: Props) {
+export function MetricTable({ metrics, reference, onSelect, until }: Props) {
   const { open } = useExplainer()
+  const [day] = useAsync((s) => api.day(until, s), [until])
   const rows = metrics.filter((m) => m.n > 0)
   const empty = metrics.filter((m) => m.n === 0)
   return (
@@ -79,7 +93,7 @@ export function MetricTable({ metrics, reference, onSelect }: Props) {
                 <strong>{m.name}</strong>
                 {m.excluded_days > 0
                   ? `: ${m.excluded_days} short-wear or unfinished days excluded`
-                  : m.unavailable_reasons.length > 0 && `: ${m.unavailable_reasons.join(' ')}`}
+                  : <EmptyReason day={day.status === 'ready' ? day.data : null} m={m} />}
               </li>
             ))}
           </ul>

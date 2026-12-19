@@ -1,3 +1,5 @@
+import { metric } from '../lib/metrics'
+import { GapNote } from '../components/GapNote'
 import { useState } from 'react'
 import { SleepDiary } from '../components/SleepDiary'
 import { StoredResearch } from '../components/DeviceDiagnostics'
@@ -121,6 +123,14 @@ function SleepPlanCard({ date }: { date: string }) {
   }}</Async>
 }
 
+/** The step matching the cause sentence the server wrote for a night without stages. */
+function stageStep(cause: string): string {
+  if (/once this noon-to-noon/.test(cause)) return 'Check back after noon, when this night’s interval has ended.'
+  if (/coverage/.test(cause)) return 'Wear the strap snugly all night, then sync.'
+  if (/no completed main sleep window|outside the recorded signals/.test(cause)) return 'Wear the strap tonight with the PC nearby, then sync.'
+  return 'Recording more will not change this with the current Pulso version.'
+}
+
 function StagesUnavailable({ limitations }: { limitations: string[] }) {
   const cause = limitations.find((l) => /no sleep stages/i.test(l))
   const rest = limitations.filter((l) => l !== cause)
@@ -128,6 +138,7 @@ function StagesUnavailable({ limitations }: { limitations: string[] }) {
     <>
       <p className={styles.note}>Light, deep and REM estimates are unavailable for this night; sleep and wake are still shown.</p>
       <p className={styles.note}>{cause ?? 'No qualifying stage estimate was returned.'}</p>
+      {cause && <p className={styles.note}>Next: {stageStep(cause)}</p>}
       {rest.length > 0 && (
         <details className={styles.note}>
           <summary>Limits of the stage estimate ({rest.length})</summary>
@@ -159,8 +170,11 @@ export function Sleep() {
             return (
               <EmptyState title="No sleep to show for this night">
                 <span className={styles.emptyReason}>
-                  {loadedDay?.metrics.total_sleep_time.reasons[0]?.text ||
-                    `No main sleep window ended on ${date}. Naps may be missed.`}
+                  {loadedDay && loadedDay.metrics.total_sleep_time.value === null ? (
+                    <GapNote m={metric(loadedDay, 'total_sleep_time')} />
+                  ) : (
+                    `No main sleep window ended on ${date}. Naps may be missed.`
+                  )}
                 </span>
                 <QualityBadge quality={loadedDay?.metrics.total_sleep_time.quality ?? 'insufficient'} />
                 <span className={styles.emptyReason}>After a recorded night, this view shows estimated time asleep and overnight signals. Stage estimates appear only when an eligible experimental model is available.</span>

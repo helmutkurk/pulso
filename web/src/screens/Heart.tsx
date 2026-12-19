@@ -1,3 +1,4 @@
+import { GapNote } from '../components/GapNote'
 import { StoredResearch } from '../components/DeviceDiagnostics'
 import { useOutletContext } from 'react-router-dom'
 import { api } from '../api/client'
@@ -14,7 +15,7 @@ import styles from './Heart.module.css'
 import { ZoneBar } from '../components/ZoneBar'
 import { EmptyState } from '../components/states'
 import { formatDuration } from '../lib/format'
-import { metric, reasonOf } from '../lib/metrics'
+import { metric } from '../lib/metrics'
 import { useExplainer } from '../components/explainerContext'
 import { useAsync } from '../lib/useAsync'
 import { hardZoneMinutes } from '../lib/zones'
@@ -43,8 +44,7 @@ function Vital({ spec, date, m, deviation }: { spec: typeof VITALS[number]; date
         <QualityBadge quality={m.quality} evidence={m.evidence} coveragePct={m.coverage_pct} />
         <button className={styles.why} type="button" onClick={() => open(spec.id, m)} aria-label={`Why this number: ${spec.label}`}>Why this number</button>
       </div>
-      {m.value === null && m.reasons.map((r) => <p className={styles.note} key={r.code}>{r.text}</p>)}
-      {m.value === null && m.reasons.length === 0 && <p className={styles.note}>No eligible nightly observations for this date.</p>}
+      {m.value === null && <p className={styles.note}><GapNote m={m} /></p>}
       <details className={styles.about}><summary>About this measurement</summary>
         <p className={styles.note}>{spec.note}</p>
         {m.value !== null && m.reasons.map((r) => <p className={styles.note} key={r.code}>{r.text}</p>)}
@@ -90,7 +90,7 @@ function Pattern({ m }: { m: MetricValue }) {
       <QualityBadge quality={m.quality} evidence={m.evidence} />
       <button className={styles.why} type="button" onClick={() => open('unusual_pattern_flag', m)}>Why this pattern</button>
     </div>
-    <p className={styles.note}>{reasonOf(m)}</p>
+    {m.value === null && <p className={styles.note}><GapNote m={m} /></p>}
     <p className={styles.note}>Pulso convention: elevated resting HR and respiration with depressed log HRV on two consecutive days. Skin temperature is context only. Sleep, exercise, alcohol, stress and measurement conditions can change these signals. This is not a diagnosis or reassurance.</p>
   </Card>
 }

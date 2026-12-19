@@ -235,7 +235,7 @@ export function History() {
               data && (
                 <div className={grid.grid}>
                   <Card title="All metrics" span={4}>
-                    <MetricTable metrics={data.metrics} reference={reference} onSelect={setMetricId} />
+                    <MetricTable metrics={data.metrics} reference={reference} onSelect={setMetricId} until={data.to} />
                     {reference !== 'none' && <p className={styles.muted}>Mann–Whitney test, adjusted for the number of metrics. Consecutive days are not independent, so treat readings as hints.</p>}
                   </Card>
                   <Card title="Data coverage" span={4}>

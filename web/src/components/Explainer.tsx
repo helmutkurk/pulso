@@ -1,3 +1,4 @@
+import { GapNote } from './GapNote'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
@@ -106,13 +107,7 @@ export function ExplainerBody({ info, value, onNavigate }: { info: MetricInfo; v
           </p>
         ) : (
           <p>
-            No value is available for this day.
-            {value?.reasons.map((r) => (
-              <span key={r.code} className={styles.reason}>
-                {' '}
-                {r.text}
-              </span>
-            ))}
+            No value is available for this day. {value && <GapNote m={value} />}
           </p>
         )}
         {value && value.value !== null && value.reasons.length > 0 && (

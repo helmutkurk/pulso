@@ -80,7 +80,7 @@ export function Reports() {
             ) : (
               <>
                 <Card title="Metrics">
-                  <MetricTable metrics={data.metrics} reference="previous" />
+                  <MetricTable metrics={data.metrics} reference="previous" until={data.to} />
                   <p className={styles.muted}>Comparisons use Mann–Whitney U with Benjamini–Hochberg adjustment across metrics. Consecutive days are dependent; results describe associations, not causes. Quality flags belong to the stored estimates.</p>
                 </Card>
                 <Card title="Data coverage">

@@ -123,7 +123,7 @@ describe('Overview', () => {
         day_strain_estimate: empty('insufficient', 'no_heart_rate_minutes', 'Worn less than 20 h.'),
       }),
     )
-    expect(await screen.findByText('Calibrating: night 1 of 3 with HRV and resting HR; the score starts after the third night.')).toBeInTheDocument()
+    expect(await screen.findByText('Night 1 of 3 with HRV and resting HR.')).toBeInTheDocument()
     expect(screen.queryByRole('img', { name: 'Strain: no data for this day' })).not.toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Strain' })).toHaveTextContent('Not available')
     expect(screen.getByText('Worn less than 20 h.')).toBeInTheDocument()

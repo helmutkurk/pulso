@@ -64,9 +64,10 @@ describe('MetricCard', () => {
     )
   }
   it('shows an em dash and the reason for a null value, with a delta marker otherwise', () => {
-    wrap(<MetricCard label="HRV (RMSSD)" metricId="rmssd" value={null} quality="insufficient" reason="Needs 4 h of sleep; found 1 h." />)
+    wrap(<MetricCard label="HRV (RMSSD)" metricId="rmssd" value={null} quality="insufficient" metric={{ ...(fixture.metrics.rmssd as MetricValue), value: null, reasons: [{ code: 'no_eligible_sleep_episode', text: 'Needs 4 h of sleep; found 1 h.' }] }} />)
     expect(screen.getByText('—')).toBeInTheDocument()
-    expect(screen.getAllByText('Needs 4 h of sleep; found 1 h.').length).toBeGreaterThan(0)
+    expect(screen.getByText('Needs 4 h of sleep; found 1 h.')).toBeInTheDocument()
+    expect(screen.getByText('Next: Wear the strap tonight with the PC nearby, then sync.')).toBeInTheDocument()
     expect(screen.getByText('Calibrating')).toBeInTheDocument()
   })
   it('renders a signed delta with an arrow', () => {

@@ -108,7 +108,52 @@ def day_summary(ctx: Context, day: date) -> Json:
         stored["complete"] = ctx.now >= stored["end_ts"]
         summary = stored
     _annotate_references(ctx, day, summary)
+    _annotate_baseline_waits(ctx, day, summary)
     return summary
+
+
+# Cause code -> (metric whose history is missing, window in days, values needed in the window),
+# as the rules of docs/science.md require them (see the functions that emit each code).
+_BASELINE_WAITS = {
+    ("sleep_debt", "seven_complete_nights_required"): ("total_sleep_time", 7, 7),
+    ("sleep_shortfall_7d", "seven_complete_days_required"): ("sleep_duration_24h", 7, 7),
+    ("ln_rmssd_deviation", "missing_current_or_baseline"): ("ln_rmssd", 7, 5),
+    ("resting_hr_deviation", "missing_current_or_baseline"): ("resting_hr_sleep", 7, 5),
+    ("skin_temperature_deviation", "thermal_baseline_calibrating"): (
+        "skin_temperature_index",
+        14,
+        7,
+    ),
+}
+
+
+def _annotate_baseline_waits(ctx: Context, day: date, summary: Json) -> None:
+    """``details.days_until_available`` on values that wait for a baseline: the soonest day,
+    counted from ``day``, on which the window is full if every day from now on has the input."""
+    for (metric_id, code), (source, window, needed) in _BASELINE_WAITS.items():
+        metric = summary["metrics"].get(metric_id)
+        if metric is None or metric["value"] is not None:
+            continue
+        if all(item["code"] != code for item in metric["reasons"]):
+            continue
+        # A deviation also needs the day's own value: with it missing the cause is not the baseline.
+        if code == "missing_current_or_baseline" and summary["metrics"][source]["value"] is None:
+            continue
+        rows = ctx.stored("day", day - timedelta(days=window), day - timedelta(days=1))
+        known = [
+            day - timedelta(days=back)
+            for back in range(window, 0, -1)
+            if _value(rows.get((day - timedelta(days=back)).isoformat(), {}).get("metrics"), source)
+            is not None
+        ]
+        if summary["metrics"][source]["value"] is not None:
+            known.append(day)
+        wait = next(
+            k
+            for k in range(1, window + 2)
+            if sum(d >= day + timedelta(days=k - window) for d in known) + k - 1 >= needed
+        )
+        metric["details"] = {**(metric["details"] or {}), "days_until_available": wait}
 
 
 def _annotate_references(ctx: Context, day: date, summary: Json) -> None:

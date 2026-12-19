@@ -354,3 +354,18 @@ separate labelled units (RHR bpm, skin index °C). Expandable daily rows expose 
 quality and Why explanation, with unknown entries and unavailable reasons preserved. Use
 existing tokens, 44 px controls and responsive SVG; no horizontal page overflow at 390 px.
 A Why disclosure states the Pulso display convention and absence of inference.
+
+## Missing values: cause and next step (IDEA-09)
+
+Every null value shows two short lines: the cause and `Next:` with one concrete step.
+
+- The cause is the server's first reason that is not a method or validation label
+  (`causeOf` in `web/src/api/reasons.ts`). Without one, the UI says the cause was not recorded.
+- The step comes from one table keyed by reason code. A code without an entry says no step is
+  known; a cause is never inferred from the data in the browser.
+- Baseline waits show a count when the server can compute it: recovery calibration nights, and
+  `details.days_until_available` for sleep debt, 7-day shortfall, the HRV and resting-HR
+  deviations and the skin-temperature deviation. It is a lower bound that assumes no more gaps.
+- `GapNote` renders the pair (cards, tiles, dials, "Why this number"); views that only hold a
+  series (empty trend charts, the history table) use the reason stored for the period's last day.
+- "Why this number" stays on every metric, with or without a value.

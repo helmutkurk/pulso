@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, type TrendDays } from '../api/client'
-import type { DailyMetricId, MetricValue } from '../api/types'
+import type { DailyMetricId } from '../api/types'
 import { useOutletContext } from 'react-router-dom'
 import type { DayContext } from '../components/AppShell'
 import { Async } from '../components/Async'
@@ -11,8 +11,6 @@ import { MetricTile } from '../components/MetricTile'
 import { Segmented } from '../components/Segmented'
 import { TrendCard } from '../components/TrendCard'
 import { formatDuration, formatMinuteOfDay } from '../lib/format'
-import { isUnverified } from '../lib/availability'
-import { metric } from '../lib/metrics'
 import { useAsync } from '../lib/useAsync'
 import grid from '../components/grid.module.css'
 import styles from './Trends.module.css'
@@ -49,12 +47,6 @@ const CHARTS: Chart[] = [
   { id: 'skin_temperature_index', title: 'Skin temperature', group: 'body', digits: 2, color: 'heart' },
   { id: 'autonomic_load_still', title: 'Stress (load while still)', group: 'body', digits: 0, color: 'hrv' },
 ]
-
-/** Why a chart is empty: a signal Pulso cannot use yet, or else what the current day reports. */
-function emptyReason(m: MetricValue): string | undefined {
-  if (m.value !== null || m.reasons.length === 0) return undefined
-  return isUnverified(m) ? m.reasons[0].text : `Latest day: ${m.reasons[0].text}`
-}
 
 export function Trends() {
   const { today } = useOutletContext<DayContext>()
@@ -111,7 +103,6 @@ export function Trends() {
             span={series === 'all' ? 2 : 4}
             height={series === 'all' ? 200 : 300}
             format={c.duration ? (v) => formatDuration(v) : undefined}
-            emptyReason={loadedDay && emptyReason(metric(loadedDay, c.id))}
           />
         ))}
       </div>

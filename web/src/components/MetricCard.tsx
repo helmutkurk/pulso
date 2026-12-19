@@ -4,7 +4,8 @@ import type { Evidence, MetricId, MetricValue, Quality } from '../api/types'
 import { Icon } from './Icon'
 import { QualityBadge } from './QualityBadge'
 import { ReferenceLine } from './ReferenceLine'
-import { InsufficientNote } from './states'
+import { GapNote } from './GapNote'
+import { reasonOf } from '../lib/metrics'
 import { useExplainer } from './explainerContext'
 import styles from './MetricCard.module.css'
 
@@ -22,14 +23,12 @@ interface Props {
   quality: Quality
   evidence?: Evidence
   coveragePct?: number | null
-  /** Shown instead of the value when it is null. */
-  reason?: string
   spark?: ReactNode
 }
 
 export function MetricCard({
   label, metricId, metric, value, unit, deltaValue, deltaDigits = 0, deltaUnit, deltaContext = 'vs baseline',
-  quality, evidence, coveragePct, reason, spark,
+  quality, evidence, coveragePct, spark,
 }: Props) {
   const { open } = useExplainer()
   const delta = deltaValue === undefined ? null : formatDelta(deltaValue, deltaDigits, deltaUnit)
@@ -45,7 +44,7 @@ export function MetricCard({
         <span className={styles.number}>{value ?? '—'}</span>
         {value !== null && unit && <span className={styles.unit}>{unit}</span>}
       </p>
-      {value === null && reason && <InsufficientNote reason={reason} />}
+      {value === null && metric && <p><GapNote m={metric} /></p>}
       {delta && (
         <p className={styles.delta} data-direction={delta.direction}>
           <span aria-hidden="true">{delta.arrow}</span> {delta.text} <span className={styles.context}>{deltaContext}</span>
@@ -54,7 +53,7 @@ export function MetricCard({
       <ReferenceLine reference={metric?.reference} />
       {spark && <div className={styles.spark}>{spark}</div>}
       <footer>
-        <QualityBadge quality={quality} evidence={evidence} coveragePct={coveragePct} title={reason} />
+        <QualityBadge quality={quality} evidence={evidence} coveragePct={coveragePct} title={metric && reasonOf(metric)} />
       </footer>
     </article>
   )
