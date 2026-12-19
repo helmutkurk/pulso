@@ -3,23 +3,20 @@
   display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center;
   padding: var(--space-8) var(--space-5); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-md);
 }
-.emptyNote { display: flex; align-items: center; gap: var(--space-4); color: var(--text-muted); font-size: var(--text-sm); }
-.emptyNote svg { flex: none; }
-@media (max-width: 479px) { .emptyNote { flex-direction: column; text-align: center; } }
+.emptyIcon { color: var(--text-faint); }
 .emptyTitle { font-size: var(--text-xl); font-weight: var(--weight-medium); line-height: var(--lh-snug); }
 .muted { color: var(--text-muted); max-width: 52ch; }
+.insufficient { font-size: var(--text-sm); color: var(--text-muted); }
 .error {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); justify-content: flex-start;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); justify-content: space-between;
   padding: var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--status-error);
   background: color-mix(in srgb, var(--status-error) 10%, var(--surface-1));
 }
 .button {
   min-height: 36px; padding: 0 var(--space-4); border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
-  background: var(--surface-2); display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto;
+  background: var(--surface-2);
 }
 .button:hover { border-color: var(--accent); }
 .calibrating { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-muted); }
 .bar { height: 6px; border-radius: var(--radius-pill); background: var(--surface-2); overflow: hidden; }
 .bar > div { height: 100%; background: var(--accent); }
-.why { display: block; }
-.insufficient { font-size: var(--text-sm); color: var(--text-muted); }

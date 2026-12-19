@@ -69,10 +69,6 @@ RESULT_SUCCESS = 1
 RANGE_BODY_LEN = 65
 
 
-def _now_ms() -> int:
-    return time.time_ns() // 1_000_000
-
-
 class Outcome(StrEnum):
     COMPLETE = "complete"
     NO_ACK_BOUNDARY = "no_ack_boundary"
@@ -133,10 +129,6 @@ class _Received:
 @dataclass(frozen=True, slots=True)
 class _IntegrityFailure:
     channel: str
-
-
-def _has_history(frames: list[_Received]) -> bool:
-    return any(item.channel in _HISTORY_CHANNELS.values() for item in frames)
 
 
 class _Stop(Exception):
@@ -214,7 +206,7 @@ def commit_chunk(
                     marker.count_word if marker else None,
                     marker.end_data if marker else None,
                     reject_reason,
-                    _now_ms(),
+                    time.time_ns() // 1_000_000,
                 ),
             )
         conn.execute("COMMIT")
@@ -324,6 +316,8 @@ class _Session:
             self._seq = 2
         return self._seq
 
+    # -- notifications -------------------------------------------------------------
+
     def _on_disconnect(self) -> None:
         self._queue.put_nowait(None)
         for future in self._pending.values():
@@ -344,7 +338,10 @@ class _Session:
                     continue
                 if item.packet_type == PKT_COMMAND_RESPONSE:
                     self._on_response(item)
-                self._queue.put_nowait(_Received(channel, item, _now_ms()))
+                    self._queue.put_nowait(_Received(channel, item, time.time_ns() // 1_000_000))
+                    continue
+                recv_ms = time.time_ns() // 1_000_000
+                self._queue.put_nowait(_Received(channel, item, recv_ms))
             if reassembler.pending:
                 self._partial_since.setdefault(uuid, self._e._clock())
             else:
@@ -366,6 +363,8 @@ class _Session:
         self._res.hr_notifications += 1
         self._res.last_hr = parse_hr_measurement(data)
 
+    # -- requests ------------------------------------------------------------------
+
     async def _request(self, frame: bytes, command: int, sequence: int) -> CommandResponse | None:
         """Send and wait for the final (non-pending) response; None after the timeout."""
         future: asyncio.Future[CommandResponse] = asyncio.get_running_loop().create_future()
@@ -386,6 +385,8 @@ class _Session:
     async def _command(self, command: int, body: bytes) -> CommandResponse | None:
         seq = self._next_seq()
         return await self._request(build_command(command, seq, body), command, seq)
+
+    # -- session -------------------------------------------------------------------
 
     async def run(self) -> Outcome:
         outcome = Outcome.DISCONNECTED
@@ -411,7 +412,7 @@ class _Session:
                 "UPDATE sync_attempts SET finished_ms = ?, outcome = ?, integrity_errors = ? "
                 "WHERE id = ?",
                 (
-                    _now_ms(),
+                    time.time_ns() // 1_000_000,
                     outcome.value,
                     self._res.integrity_errors,
                     self._attempt_id,
@@ -487,7 +488,9 @@ class _Session:
         if self._chunk:
             try:
                 self._commit_tail(
-                    "unprocessed history at disconnect" if _has_history(self._chunk) else None
+                    "unprocessed history at disconnect"
+                    if any(f.channel in _HISTORY_CHANNELS.values() for f in self._chunk)
+                    else None
                 )
             except _Stop:
                 stored = False
@@ -536,6 +539,11 @@ class _Session:
             try:
                 item = await asyncio.wait_for(self._queue.get(), max(0.0, wake - now))
             except TimeoutError:
+                now = clock()
+                if now >= self._deadline:
+                    return Outcome.TIME_LIMIT
+                if now >= last_progress + self._cfg.idle_s:
+                    return Outcome.IDLE
                 continue
             if item is None:
                 return Outcome.DISCONNECTED
@@ -566,7 +574,11 @@ class _Session:
             tail = self._chunk[:-1]
             if tail:
                 self._chunk = tail
-                self._commit_tail("frames before START" if _has_history(tail) else None)
+                self._commit_tail(
+                    "frames before START"
+                    if any(f.channel in _HISTORY_CHANNELS.values() for f in tail)
+                    else None
+                )
             self._chunk = [item]
             self._tainted = False
             self._started = True
@@ -632,7 +644,7 @@ class _Session:
             self._e._conn.execute(
                 "UPDATE sync_boundaries SET acked_ms = ? WHERE id = (SELECT MAX(id) FROM "
                 "sync_boundaries WHERE attempt_id = ?)",
-                (_now_ms(), self._attempt_id),
+                (time.time_ns() // 1_000_000, self._attempt_id),
             )
         except sqlite3.Error as err:
             log.warning("could not record ACK time: %s", err)

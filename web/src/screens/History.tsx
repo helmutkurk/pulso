@@ -8,18 +8,14 @@ import { Card } from '../components/Card'
 import grid from '../components/grid.module.css'
 import { Bars } from '../components/history/Bars'
 import { Calendar } from '../components/history/Calendar'
-import { CoverageCalendar } from '../components/history/CoverageCalendar'
 import styles from '../components/history/history.module.css'
 import { MetricTable } from '../components/history/MetricTable'
 import { SeriesChart } from '../components/history/SeriesChart'
-import { StaleNote } from '../components/history/StaleNote'
 import { Segmented } from '../components/Segmented'
 import { StatTile } from '../components/StatTile'
 import { formatDateLong, formatMinuteOfDay, shiftDate } from '../lib/format'
 import { comparisonOf, formatChange, formatValue, unitLabel, verdict, type Reference } from '../lib/history'
 import { useAsync } from '../lib/useAsync'
-import { EmptyNote } from '../components/states'
-import { Icon } from '../components/Icon'
 
 const PERIODS: { value: HistoryQuery['period']; label: string }[] = [
   { value: '7d', label: '7 days' },
@@ -31,16 +27,21 @@ const PERIODS: { value: HistoryQuery['period']; label: string }[] = [
 ]
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
+export function StaleNote({ days }: { days: number }) {
+  if (days === 0) return null
+  return <p className={styles.muted}>{days} stored {days === 1 ? 'day predates' : 'days predate'} some metrics. Run “pulso recompute” to fill them.</p>
+}
+
 function Detail({ detail, reference }: { detail: HistoryDetail; reference: Reference }) {
   const { metric: m, trend, change } = detail
   const value = (v: number | null) => formatValue(m.id, m.unit, v)
   const unit = unitLabel(m.id, m.unit)
   if (m.n === 0) {
     return (
-      <Card title={m.name} span={4} icon="chart">
-        <EmptyNote art="chart"><p>
+      <Card title={m.name} span={4}>
+        <p className={styles.muted}>
           No values in this period{m.excluded_days > 0 ? `; ${m.excluded_days} short-wear or unfinished days are excluded from daily totals` : ''}.
-        </p></EmptyNote>
+        </p>
       </Card>
     )
   }
@@ -48,18 +49,18 @@ function Detail({ detail, reference }: { detail: HistoryDetail; reference: Refer
   const color = new Map(detail.points.map((p) => [p.date, p.value]))
   return (
     <>
-      <Card title={m.name} eyebrow="Period summary" icon="list" span={4}>
+      <Card title={m.name} eyebrow="Period summary" span={4}>
         <div className={grid.tiles}>
-          <StatTile label="Median" icon="scale" value={value(m.median)} unit={unit} context={`mean ${value(m.mean)}`} />
-          <StatTile label="Middle half" icon="bars" value={m.q1 === null ? null : `${value(m.q1)} – ${value(m.q3)}`} context={m.q1 === null ? 'needs 4 days' : '25th to 75th percentile'} />
-          <StatTile label="Lowest" icon="prev" value={value(m.min)} unit={unit} context={m.min_date ? formatDateLong(m.min_date) : undefined} />
-          <StatTile label="Highest" icon="next" value={value(m.max)} unit={unit} context={m.max_date ? formatDateLong(m.max_date) : undefined} />
-          {m.best_date && <StatTile label="Personal best in period" icon="sparkles" value={value(m.best)} unit={unit} context={formatDateLong(m.best_date)} />}
-          <StatTile label="Days with data" icon="calendarCheck" value={`${m.n} of ${m.days_total}`} context={m.excluded_days > 0 ? `${m.excluded_days} excluded (short wear or unfinished)` : undefined} />
-          {reference !== 'none' && c && <StatTile label={reference === 'previous' ? 'Against previous period' : 'Against last year'} icon="compare" value={formatChange(m.id, m.unit, c.delta_median)} context={verdict(c)} />}
+          <StatTile label="Median" value={value(m.median)} unit={unit} context={`mean ${value(m.mean)}`} />
+          <StatTile label="Middle half" value={m.q1 === null ? null : `${value(m.q1)} – ${value(m.q3)}`} context={m.q1 === null ? 'needs 4 days' : '25th to 75th percentile'} />
+          <StatTile label="Lowest" value={value(m.min)} unit={unit} context={m.min_date ? formatDateLong(m.min_date) : undefined} />
+          <StatTile label="Highest" value={value(m.max)} unit={unit} context={m.max_date ? formatDateLong(m.max_date) : undefined} />
+          {m.best_date && <StatTile label="Personal best in period" value={value(m.best)} unit={unit} context={formatDateLong(m.best_date)} />}
+          <StatTile label="Days with data" value={`${m.n} of ${m.days_total}`} context={m.excluded_days > 0 ? `${m.excluded_days} excluded (short wear or unfinished)` : undefined} />
+          {reference !== 'none' && c && <StatTile label={reference === 'previous' ? 'Against previous period' : 'Against last year'} value={formatChange(m.id, m.unit, c.delta_median)} context={verdict(c)} />}
         </div>
       </Card>
-      <Card title="Over time" icon="chart" span={4}>
+      <Card title="Over time" span={4}>
         <SeriesChart detail={detail} />
         <p>
           {trend.text ?? trend.unavailable}
@@ -74,16 +75,16 @@ function Detail({ detail, reference }: { detail: HistoryDetail; reference: Refer
             : change.unavailable}
         </p>
       </Card>
-      <Card title="Calendar" icon="history" span={4}>
+      <Card title="Calendar" span={4}>
         <Calendar title={m.name} from={detail.from} to={detail.to} values={color} format={(v) => formatValue(m.id, m.unit, v)} />
       </Card>
-      <Card title="Distribution" icon="bars" span={2}>
+      <Card title="Distribution" span={2}>
         <Bars
           caption={`${m.name}: number of days per value range.`}
           bars={detail.histogram.map((b) => ({ label: value(b.lo), value: b.count, text: `${b.count} d` }))}
         />
       </Card>
-      <Card title="By weekday" icon="calendarCheck" span={2}>
+      <Card title="By weekday" span={2}>
         <Bars caption={`${m.name}: median per weekday.`} bars={detail.weekdays.map((w) => ({ label: WEEKDAYS[w.weekday], value: w.median, text: value(w.median) }))} />
         <p className={styles.muted}>
           {detail.weekend.unavailable ??
@@ -101,7 +102,7 @@ function Rhythm({ data }: { data: HistoryPatterns }) {
   const waiting = data.associations.filter((a) => a.rho === null)
   return (
     <>
-      <Card title="Sleep timing and social jet lag" icon="bed" domain="sleep" span={2}>
+      <Card title="Sleep timing and social jet lag" span={2}>
         <div className={styles.scroll}>
           <table className={styles.table}>
             <thead>
@@ -123,7 +124,7 @@ function Rhythm({ data }: { data: HistoryPatterns }) {
         <p>{t.social_jetlag_min === null ? t.unavailable : `Social jet lag: ${Math.round(t.social_jetlag_min)} min between weekend and weekday mid-sleep.`}</p>
         <p className={styles.muted}>Weekends stand in for free days. Times come from the estimated sleep window.</p>
       </Card>
-      <Card title="Weekly rhythm" icon="repeat" span={2}>
+      <Card title="Weekly rhythm" span={2}>
         <ul className={styles.list}>
           {data.weekly.map((w) => (
             <li key={w.id}>
@@ -135,8 +136,8 @@ function Rhythm({ data }: { data: HistoryPatterns }) {
           ))}
         </ul>
       </Card>
-      <Card title="What moves together" icon="compare" eyebrow="Association, not cause" span={4}>
-        <p className={styles.muted}>Journal habits are not compared here; the Journal screen shows their next-day associations. Sleep uses the wake date; a next-day sleep value describes the following night.</p>
+      <Card title="What moves together" eyebrow="Association, not cause" span={4}>
+        <p className={styles.muted}>Habit associations are unavailable because Pulso does not yet store journal entries. Sleep uses the wake date; a next-day sleep value describes the following night.</p>
         {tested.length > 0 && (
           <ul className={styles.list}>
             {tested.map((a) => (
@@ -150,7 +151,7 @@ function Rhythm({ data }: { data: HistoryPatterns }) {
         )}
         {waiting.length > 0 && (
           <details>
-            <summary><Icon name="clock" size={16} />{waiting.length} pairs not tested yet</summary>
+            <summary>{waiting.length} pairs not tested yet</summary>
             <ul className={styles.list}>
               {waiting.map((a) => (
                 <li key={`${a.x_id}-${a.y_id}-${a.lag_days}`}>{a.x_name} → {a.y_name}: {a.unavailable}</li>
@@ -236,12 +237,19 @@ export function History() {
             {(data) =>
               data && (
                 <div className={grid.grid}>
-                  <Card title="All metrics" icon="grid" span={4}>
-                    <MetricTable metrics={data.metrics} reference={reference} onSelect={setMetricId} until={data.to} />
+                  <Card title="All metrics" span={4}>
+                    <MetricTable metrics={data.metrics} reference={reference} onSelect={setMetricId} />
                     {reference !== 'none' && <p className={styles.muted}>Mann–Whitney test, adjusted for the number of metrics. Consecutive days are not independent, so treat readings as hints.</p>}
                   </Card>
-                  <Card title="Data coverage" icon="shield" span={4}>
-                    <CoverageCalendar overview={data} />
+                  <Card title="Data coverage" span={4}>
+                    <Calendar
+                      title="Heart-rate coverage"
+                      from={data.from}
+                      to={data.to}
+                      values={new Map(data.coverage.filter((d) => d.has_data).map((d) => [d.date, d.hr_coverage_pct]))}
+                      format={(v) => `${Math.round(v)} %`}
+                      domain={[0, 100]}
+                    />
                   </Card>
                 </div>
               )

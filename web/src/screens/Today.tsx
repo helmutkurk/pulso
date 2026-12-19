@@ -1,4 +1,3 @@
-import { GapNote } from '../components/GapNote'
 import { Link, useOutletContext } from 'react-router-dom'
 import { api } from '../api/client'
 import type { DailyMetricId, DaySummary, MetricId, Trend } from '../api/types'
@@ -7,7 +6,7 @@ import { Async } from '../components/Async'
 import { Availability } from '../components/Availability'
 import { Card } from '../components/Card'
 import { HrTimeline } from '../components/HrTimeline'
-import { Icon, type IconName } from '../components/Icon'
+import { Icon } from '../components/Icon'
 import { MetricCard } from '../components/MetricCard'
 import { QualityBadge } from '../components/QualityBadge'
 import { Ring } from '../components/Ring'
@@ -17,9 +16,7 @@ import { StressStrip } from '../components/StressStrip'
 import { NextAlarm } from '../components/NextAlarm'
 import { SyncStatus } from '../components/SyncStatus'
 import { useExplainer } from '../components/explainerContext'
-import { EmptyNote, EmptyState } from '../components/states'
-import { IconChip } from '../components/IconChip'
-import { metricLook, type Domain } from '../lib/domain'
+import { EmptyState } from '../components/states'
 import { CALIBRATION_NIGHTS, dial, type Dial, type DialId } from '../lib/dials'
 import { formatClock, formatDelta, formatDuration, formatNumber } from '../lib/format'
 import { daySentence, metric, reasonOf } from '../lib/metrics'
@@ -51,17 +48,16 @@ function useTrends(date: string) {
   )
 }
 
-const DIAL_LOOK: Record<DialId, { icon: IconName; domain: Domain }> = {
-  recovery: { icon: 'sparkles', domain: 'recovery' },
-  strain: { icon: 'gauge', domain: 'strain' },
-  sleep: { icon: 'sleep', domain: 'sleep' },
-}
-
 const APPROX = "Approximation of WHOOP's score, external single-subject validation."
 const DIAL_NOTE: Record<DialId, string> = {
   recovery: `${APPROX} Rough estimate from HRV, resting HR and sleep; it often reads high.`,
   strain: `${APPROX} Heart-rate load on a 0 to 21 scale; strength work reads low.`,
   sleep: `${APPROX} Time asleep against an estimated need.`,
+}
+
+function emptyReason(d: Dial): string {
+  if (d.state === 'calibrating') return `Calibrating: night ${d.nights} of ${CALIBRATION_NIGHTS} with HRV and resting HR; the score starts after the third night.`
+  return reasonOf(d.metric) ?? 'No data for this day.'
 }
 
 /** Difference from the 28-day median, or why there is none yet. */
@@ -95,18 +91,15 @@ function DialTile({ d, day, trend }: { d: Dial; day: DaySummary; trend?: Trend }
   const primary = d.id === 'recovery'
   const calibrating = d.state === 'calibrating'
   if (d.state !== 'value') return (
-    <section className={styles.compactDial} data-dial={d.id} data-domain={d.id === 'strain' ? 'strain' : d.id} aria-label={d.name}>
-      <IconChip {...DIAL_LOOK[d.id]} size={22} />
+    <section className={styles.compactDial} data-dial={d.id} aria-label={d.name}>
       <strong>{d.name}: {calibrating ? 'Calibrating' : 'Not available'}</strong>
-      {calibrating && <p className={styles.reason}>Night {d.nights} of {CALIBRATION_NIGHTS} with HRV and resting HR.</p>}
-      <p className={styles.reason}><GapNote m={d.metric} /></p>
+      <p className={styles.reason}>{emptyReason(d)}</p>
       <button type="button" className={styles.link} onClick={() => open(d.metricId, d.metric)}>Why this number: {d.name}</button>
     </section>
   )
   return (
-    <section className={styles.dial} data-dial={d.id} data-domain={d.id} aria-label={d.name}>
+    <section className={styles.dial} data-dial={d.id} aria-label={d.name}>
       <h2 className={styles.dialName}>
-        <IconChip {...DIAL_LOOK[d.id]} size={16} />
         {d.name}
         <button type="button" className={styles.why} onClick={() => open(d.metricId, d.metric)} aria-label={`Why this number: ${d.name}`}>
           <Icon name="why" size={16} />
@@ -127,12 +120,14 @@ function DialTile({ d, day, trend }: { d: Dial; day: DaySummary; trend?: Trend }
       <p className={styles.band} data-band={d.band}>
         {d.bandLabel ?? 'No data'}
       </p>
-      <Baseline d={d} day={day} trend={trend} />
+      {d.state === 'value' ? <Baseline d={d} day={day} trend={trend} /> : <p className={styles.reason}>{emptyReason(d)}</p>}
       <QualityBadge
         quality={d.metric.quality}
         evidence={d.metric.evidence}
         coveragePct={d.metric.coverage_pct}
-        title={d.metric.reasons[0]?.text ?? DIAL_NOTE[d.id]}
+        kind={calibrating ? 'calibrating' : undefined}
+        label={undefined}
+        title={d.state === 'value' ? (d.metric.reasons[0]?.text ?? DIAL_NOTE[d.id]) : emptyReason(d)}
       />
       <p className={styles.note}>{DIAL_NOTE[d.id]}</p>
     </section>
@@ -144,15 +139,19 @@ function Dials({ day, trends }: { day: DaySummary; trends: Trends }) {
   const sentence = daySentence(day, recovery.bandLabel ?? '', formatDuration(day.metrics.sleep_duration_24h.value ?? day.metrics.total_sleep_time.value))
 
   return (
-    <Card span={4} className={styles.hero}>
+    <Card as="section" span={4} className={styles.hero}>
       <div className={styles.dials}>
-        {(['recovery', 'strain', 'sleep'] as const).map((id) => {
-          const d = dial(day, id)
-          return <DialTile key={id} d={d} day={day} trend={trends[d.metricId as keyof Trends]} />
-        })}
+        {(['recovery', 'strain', 'sleep'] as const).map((id) => dial(day, id)).filter((d) => d.state === 'value').map((d) => (
+          <DialTile key={d.id} d={d} day={day} trend={trends[d.metricId as keyof Trends]} />
+        ))}
+      </div>
+      <div className={styles.unavailableDials}>
+        {(['recovery', 'strain', 'sleep'] as const).map((id) => dial(day, id)).filter((d) => d.state !== 'value').map((d) => (
+          <DialTile key={d.id} d={d} day={day} />
+        ))}
       </div>
       <div className={styles.summary}>
-        <p className={styles.eyebrow}><Icon name="insight" size={16} />This day in one sentence</p>
+        <p className={styles.eyebrow}>This day in one sentence</p>
         <p className={styles.sentence}>{sentence ?? 'Not enough data to summarise this day yet.'}</p>
         <p className={styles.sub}>
           Recovery bands are 67–100 green, 34–66 yellow and 0–33 red; they are not medical categories.
@@ -169,7 +168,7 @@ function Vitals({ day, trends }: { day: DaySummary; trends: Trends }) {
     <>
       {VITALS.map((v) => {
         const m = metric(day, v.id)
-        const points = trends[v.id]?.points.slice(-14) ?? []
+        const points = trends[v.id]?.points.slice(-7) ?? []
         const isDuration = v.id === 'total_sleep_time'
         const value = m.value === null ? null : isDuration ? formatDuration(m.value) : formatNumber(m.value, v.digits)
         const delta = m.deviation?.delta ?? null
@@ -179,10 +178,9 @@ function Vitals({ day, trends }: { day: DaySummary; trends: Trends }) {
             <StatTile
               key={v.id}
               label={v.label}
-              {...metricLook(v.id)}
               value={value}
               unit={isDuration ? undefined : v.unit}
-              context={d ? `${d.arrow} ${d.text} vs baseline` : m.value === null ? <GapNote m={m} /> : undefined}
+              context={d ? `${d.arrow} ${d.text} vs baseline` : (reasonOf(m) ?? undefined)}
               badge={<QualityBadge quality={m.quality} evidence={m.evidence} coveragePct={m.coverage_pct} title={reasonOf(m)} />}
             />
           )
@@ -201,8 +199,9 @@ function Vitals({ day, trends }: { day: DaySummary; trends: Trends }) {
             quality={m.quality}
             evidence={m.evidence}
             coveragePct={m.coverage_pct}
+            reason={reasonOf(m)}
             spark={
-              points.filter((p) => p.value !== null).length >= 3 ? (
+              points.filter((p) => p.value !== null).length > 1 ? (
                 <Sparkline
                   values={points.map((p) => p.value)}
                   baselineLow={points.map((p) => p.baseline_low)}
@@ -232,14 +231,14 @@ const INSIGHT_NAME: Partial<Record<MetricId, string>> = {
 function InsightsList({ day }: { day: DaySummary }) {
   const { open } = useExplainer()
   return (
-    <Card title="Insights" icon="insight" domain="recovery" span={2}>
+    <Card title="Insights" span={2}>
       {day.insights.length === 0 ? (
-        <EmptyNote art="calm"><p>No insights for this day. Insights appear when a metric differs from your baseline or target.</p></EmptyNote>
+        <p className={styles.sub}>No insights for this day. Insights appear when a metric differs from your baseline or target.</p>
       ) : (
         <ul className={styles.insights}>
           {day.insights.slice(0, 4).map((i) => (
             <li key={i.id} className={styles.insight}>
-              <span className={styles.chip}><Icon name={metricLook(i.metric_id).icon} size={12} />{INSIGHT_NAME[i.metric_id] ?? i.metric_id.replaceAll('_', ' ')}</span>
+              <span className={styles.chip}>{INSIGHT_NAME[i.metric_id] ?? i.metric_id.replaceAll('_', ' ')}</span>
               <p>
                 {(i.direction === 'up' || i.direction === 'down') && <span aria-hidden="true">{i.direction === 'up' ? '▲ ' : '▼ '}</span>}{i.text}
               </p>
@@ -258,7 +257,7 @@ function LastSleep({ day }: { day: DaySummary }) {
   const zone = useTimeZone()
   const slept = metric(day, 'total_sleep_time')
   return (
-    <Card title="Last sleep" icon="bed" domain="sleep">
+    <Card title="Last sleep">
       {day.sleep ? (
         <p>
           {formatClock(day.sleep.onset_ts, zone)} to {formatClock(day.sleep.final_awakening_ts, zone)}
@@ -268,14 +267,14 @@ function LastSleep({ day }: { day: DaySummary }) {
       )}
       <p className={styles.big}>{formatDuration(slept.value)}</p>
       {slept.value === null ? (
-        <p className={styles.sub}><GapNote m={slept} /></p>
+        <p className={styles.sub}>{reasonOf(slept)}</p>
       ) : (
         <p className={styles.sub}>Asleep in the main night, estimated from heart rate and movement.</p>
       )}
       <div>
         <QualityBadge quality={slept.quality} evidence={slept.evidence} coveragePct={slept.coverage_pct} title={reasonOf(slept)} />
       </div>
-      <Link to={`/sleep?date=${day.date}`} className={styles.more}>Sleep details<Icon name="next" size={16} /></Link>
+      <Link to={`/sleep?date=${day.date}`} className={styles.more}>Sleep details</Link>
     </Card>
   )
 }
@@ -284,19 +283,18 @@ function DataQuality({ day }: { day: DaySummary }) {
   const { hr_coverage_pct: hr, rr_coverage_pct: rr } = day.metrics
   const percent = (value: number | null) => (value === null ? 'Not available' : `${formatNumber(value, 0)} %`)
   return (
-    <Card title="Data quality" icon="shield" span={2}>
+    <Card title="Data quality" span={2}>
       <dl className={styles.facts}>
-        <dt><Icon name="heart" size={14} />Heart-rate coverage</dt>
+        <dt>Heart-rate coverage</dt>
         <dd>{percent(hr.value)} of the day{day.complete ? '' : ' so far'}</dd>
-        <dt><Icon name="hrv" size={14} />Beat-to-beat coverage</dt>
+        <dt>Beat-to-beat coverage</dt>
         <dd>{percent(rr.value)}</dd>
-        <dt><Icon name="watch" size={14} />Worn</dt>
+        <dt>Worn</dt>
         <dd>{formatDuration(day.wear.on + day.wear.probable_on)}</dd>
       </dl>
       <div>
         <QualityBadge quality={day.quality} coveragePct={hr.value} title="Overall data quality of this day" />
       </div>
-      <p className={styles.sub}>This flag covers the whole day. Open “Why” on a number for its own limits.</p>
       <SyncStatus />
       <NextAlarm />
     </Card>
@@ -318,7 +316,6 @@ export function Today() {
         {(day) =>
           !day.has_data ? (
             <EmptyState
-              art="strap"
               title="No data for this day"
               action={<Link to="/data" className={styles.primary}>Open Data &amp; Sync</Link>}
             >
@@ -327,11 +324,11 @@ export function Today() {
           ) : (
             <>
               <div className={grid.grid}>
-                <Dials day={day} trends={trends} />
                 <div className={styles.vitals}><Vitals day={day} trends={trends} /></div>
+                <Dials day={day} trends={trends} />
               </div>
               <div className={grid.grid}>
-                <Card title={day.complete ? 'Heart rate' : 'Heart rate today'} icon="heart" domain="heart" span={3}>
+                <Card title={day.complete ? 'Heart rate' : 'Heart rate today'} span={3}>
                   <Async state={hrState} retry={retryHr} skeletonHeight={220}>
                     {(hr) => (
                       <HrTimeline
@@ -348,7 +345,7 @@ export function Today() {
                 <LastSleep day={day} />
               </div>
               <div className={grid.grid}>
-                <Card title="Load while still" icon="seated" domain="heart" span={4}>
+                <Card title="Load while still" span={4}>
                   <Async state={stressState} retry={retryStress} skeletonHeight={96}>
                     {(strip) => <StressStrip strip={strip} timeZone={zone} />}
                   </Async>

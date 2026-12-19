@@ -9,6 +9,7 @@ interface Props<T> {
   children: (data: T) => ReactNode
 }
 
+/** Renders loading skeleton, inline error with retry, or the ready content. */
 export function Async<T>({ state, retry, skeletonHeight = 160, children }: Props<T>) {
   if (state.status === 'loading') return <Skeleton height={skeletonHeight} />
   if (state.status === 'error') return <ErrorState error={state.error} onRetry={retry} />

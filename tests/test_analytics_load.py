@@ -20,7 +20,7 @@ def _all(hr: np.ndarray) -> np.ndarray:
     return np.ones(hr.size, dtype=bool)
 
 
-def test_trimp_banister() -> None:
+def test_trimp_banister() -> None:  # trimp_banister
     hr = _hr_at(0.5)
     male = ld.trimp_banister(hr, _all(hr), REST, MAX, "male")
     female = ld.trimp_banister(hr, _all(hr), REST, MAX, "female")
@@ -50,14 +50,14 @@ def test_trimp_integrated_union_counts_overlap_once() -> None:
     assert both == pytest.approx(one)
 
 
-def test_trimp_edwards() -> None:
+def test_trimp_edwards() -> None:  # trimp_edwards
     hr = np.concatenate([np.full(600, v) for v in (110.0, 130.0, 150.0, 170.0, 190.0)])
     assert ld.trimp_edwards(hr, _all(hr), 200.0).value == pytest.approx(150.0)
     low = np.full(600, 98.0)  # 49% of 200
     assert ld.trimp_edwards(low, _all(low), 200.0).value == 0.0
 
 
-def test_trimp_lucia() -> None:
+def test_trimp_lucia() -> None:  # trimp_lucia
     hr = np.concatenate([np.full(600, v) for v in (120.0, 140.0, 170.0)])
     res = ld.trimp_lucia(hr, _all(hr), 200.0, 130.0, 160.0)
     assert res.value == pytest.approx(60.0)
@@ -94,7 +94,7 @@ def test_reserve_below_zero_set_to_zero() -> None:
     assert "reserve_below_zero_set_to_zero" in res.reasons
 
 
-def test_daily_strain() -> None:
+def test_daily_strain() -> None:  # daily_strain
     ok = (100.0, 22.0, True)
     assert ld.daily_strain(0.0, *ok).value == 0.0
     assert ld.daily_strain(20.0, *ok).value == pytest.approx(21 * math.log(2) / math.log(26))

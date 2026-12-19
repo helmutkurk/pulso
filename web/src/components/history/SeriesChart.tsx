@@ -1,11 +1,13 @@
 import { useCallback, useMemo } from 'react'
 import type uPlot from 'uplot'
 import type { HistoryDetail } from '../../api/types'
-import { dayStartTs, shiftDate } from '../../lib/format'
+import { shiftDate } from '../../lib/format'
 import { formatValue } from '../../lib/history'
 import { ChartFrame } from '../ChartFrame'
 import { axis, timeAxis } from '../timeAxis'
 import { UPlotChart, type ChartColors, type ChartOptions } from '../UPlotChart'
+
+const toTs = (date: string) => Date.parse(`${date}T12:00:00Z`) / 1000
 
 /** Axis labels; plain decimals when rounding to display precision would repeat a label. */
 function tickLabels(id: string, unit: string, ticks: number[]): string[] {
@@ -23,15 +25,15 @@ export function SeriesChart({ detail }: { detail: HistoryDetail }) {
     const { start_date, end_date, start_value, end_value } = trend
     const line = (d: string) => {
       if (!start_date || !end_date || start_value === null || end_value === null || start_date === end_date) return null
-      const share = (dayStartTs(d) - dayStartTs(start_date)) / (dayStartTs(end_date) - dayStartTs(start_date))
+      const share = (toTs(d) - toTs(start_date)) / (toTs(end_date) - toTs(start_date))
       return start_value + share * (end_value - start_value)
     }
-    return [days.map(dayStartTs), days.map((d) => values.get(d) ?? null), days.map(line)]
+    return [days.map(toTs), days.map((d) => values.get(d) ?? null), days.map(line)]
   }, [points, trend])
 
   const build = useCallback(
     (c: ChartColors): ChartOptions => ({
-      padding: [8, 24, 0, 0],
+      padding: [8, 8, 0, 0],
       legend: { show: false },
       cursor: { drag: { x: false, y: false } },
       tzDate: (ts) => new Date((ts + new Date(ts * 1000).getTimezoneOffset() * 60) * 1000),

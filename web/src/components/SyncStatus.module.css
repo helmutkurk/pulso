@@ -5,9 +5,10 @@
 }
 .chip:hover { border-color: var(--accent); }
 .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mark { display: inline-flex; flex: none; color: var(--text-faint); }
-.chip[data-kind='synced'] .mark { color: var(--status-ok); }
-.chip[data-kind='stale'] .mark { color: var(--status-warn); }
-.chip[data-kind='error'] .mark { color: var(--status-error); }
-.chip[data-kind='syncing'] .mark { color: var(--accent); animation: spin 1.4s linear infinite; }
+.dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--band-none); }
+.chip[data-kind='synced'] .dot { background: var(--status-ok); }
+.chip[data-kind='stale'] .dot { background: var(--status-warn); }
+.chip[data-kind='error'] .dot { background: var(--status-error); border-radius: 2px; }
+.chip[data-kind='syncing'] .dot { background: none; border: 2px solid var(--accent); border-top-color: transparent; width: 12px; height: 12px; animation: spin 1s linear infinite; }
+.chip[data-kind='not_found'] .dot, .chip[data-kind='never'] .dot { background: none; border: 2px solid var(--band-none); }
 @keyframes spin { to { transform: rotate(360deg); } }

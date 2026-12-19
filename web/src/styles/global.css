@@ -25,15 +25,6 @@ table { border-collapse: collapse; width: 100%; }
   padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm); text-decoration: none; font-weight: var(--weight-medium);
 }
 .skip-link:focus { top: var(--space-3); }
-/* Icon tile in the colour of its domain (IconChip). */
-.icon-chip {
-  display: inline-grid; place-items: center; flex: none; width: 2em; height: 2em; font-size: var(--text-md);
-  border-radius: var(--radius-sm); background: var(--domain-soft); color: var(--domain);
-}
-summary svg { display: inline-block; vertical-align: -3px; margin-inline: var(--space-1) var(--space-2); color: var(--text-muted); }
-/* A screen arrives with one short rise; data refreshes do not replay it. */
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
-main > * { animation: rise var(--dur-base) var(--ease-out); }
 @keyframes pulse { 50% { opacity: 0.45; } }
 @media (forced-colors: active) {
   svg [data-ring-value], svg [data-ring-track] { stroke: CanvasText; }

@@ -67,8 +67,11 @@ def test_api_validation_and_persistence(tmp_path: Path) -> None:
         assert client.get(url).json()["bed_ts"] is None
 
 
-def test_pipeline_worked_night_and_plan(history_db: Path) -> None:
-    path = history_db
+def test_pipeline_worked_night_and_plan(tmp_path: Path) -> None:
+    from tests import synth_db
+
+    path = tmp_path / "worked.db"
+    synth_db.build(path)
     conn = connect(path)
     caps = pipeline.Capabilities(axes_verified=True, rr_order_verified=True)
     ctx = Context(conn, caps, at("2024-03-07", "12:00"))

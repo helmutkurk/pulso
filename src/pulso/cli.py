@@ -3,21 +3,18 @@
 import argparse
 import dataclasses
 import json
+import re
 import sqlite3
 import sys
-from collections.abc import Awaitable, Sequence
+from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pulso import __version__
 from pulso.protocol import FrameError, parse_frame
 from pulso.protocol.records import decode
 from pulso.store import SCHEMA_VERSION, connect, db_path
-
-if TYPE_CHECKING:
-    from pulso.ble import SyncEngine
-    from pulso.ble.alarm import AlarmResult
 
 
 def _jsonable(value: Any) -> Any:
@@ -151,58 +148,24 @@ def _cmd_open(args: argparse.Namespace) -> int:
     return 0
 
 
+_MAC_RE = re.compile(r"^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$")
+
+
 def _device_label(address: str) -> str:
     return f"ble:{address.upper()}"
-
-
-async def _cancel_on_sigterm[T](work: Awaitable[T]) -> T:
-    import asyncio
-    import signal
-
-    loop = asyncio.get_running_loop()
-    task = asyncio.current_task()
-    assert task is not None
-    loop.add_signal_handler(signal.SIGTERM, task.cancel)
-    try:
-        return await work
-    finally:
-        loop.remove_signal_handler(signal.SIGTERM)
-
-
-async def _sync_with_progress(engine: "SyncEngine", timeout_s: float) -> None:
-    import asyncio
-
-    async def progress() -> None:
-        while True:
-            await asyncio.sleep(5)
-            backlog = engine.result.page_backlog
-            print(
-                f"chunks {engine.result.chunks_committed}; "
-                f"new history {engine.result.counts.hr_seconds / 3600:.2f} h"
-                + ("" if backlog is None else f"; page backlog {backlog}"),
-                flush=True,
-            )
-
-    reporter = asyncio.create_task(progress())
-    try:
-        await asyncio.wait_for(engine.run(), timeout_s)
-    finally:
-        reporter.cancel()
-        await asyncio.gather(reporter, return_exceptions=True)
 
 
 def _sync_locked(args: argparse.Namespace) -> int:
     import asyncio
     import logging
     import math
-    import time
 
     from pulso.ble import BleakTransport, Outcome, SyncConfig, SyncEngine
-    from pulso.operations import ADDRESS, atomic_json, check_notifications, notify, state_home
+    from pulso.operations import atomic_json, check_notifications, notify, state_home
     from pulso.pipeline import recompute
     from pulso.store import get_or_create_device
 
-    if not args.address or not ADDRESS.fullmatch(args.address):
+    if not args.address or not _MAC_RE.fullmatch(args.address):
         print("pulso sync: --address must look like AA:BB:CC:DD:EE:FF", file=sys.stderr)
         return 2
     if any(not math.isfinite(value) or value <= 0 for value in (args.idle, args.max)):
@@ -216,19 +179,45 @@ def _sync_locked(args: argparse.Namespace) -> int:
         config = SyncConfig(no_ack=args.no_ack, idle_s=args.idle, max_s=args.max)
         engine = SyncEngine(lambda: BleakTransport(args.address), conn, device_id, config)
 
+        async def run() -> object:
+            import signal
+
+            loop = asyncio.get_running_loop()
+            task = asyncio.current_task()
+            assert task is not None
+            loop.add_signal_handler(signal.SIGTERM, task.cancel)
+
+            async def progress() -> None:
+                while True:
+                    await asyncio.sleep(5)
+                    print(
+                        f"chunks {engine.result.chunks_committed}; "
+                        f"new history {engine.result.counts.hr_seconds / 3600:.2f} h",
+                        flush=True,
+                    )
+
+            reporter = asyncio.create_task(progress())
+            try:
+                await asyncio.wait_for(engine.run(), args.max + 30)
+            finally:
+                reporter.cancel()
+                await asyncio.gather(reporter, return_exceptions=True)
+                loop.remove_signal_handler(signal.SIGTERM)
+            return None
+
         notify("start", "Sincronizando…", interval=120)
         try:
-            asyncio.run(_cancel_on_sigterm(_sync_with_progress(engine, args.max + 30)))
+            asyncio.run(run())
+            result = engine.result
         except (KeyboardInterrupt, asyncio.CancelledError):
             print("pulso sync: cancelled", file=sys.stderr)
             return 130
-        result = engine.result
         days = recompute(conn)
         atomic_json(
             state_home() / "last-sync.json",
             {
                 "backlog_pages": result.page_backlog,
-                "observed_at": time.time(),
+                "observed_at": __import__("time").time(),
             },
         )
         check_notifications(conn)
@@ -261,15 +250,15 @@ def _cmd_live(args: argparse.Namespace) -> int:
     import asyncio
     import logging
     import math
-    from datetime import timedelta
+    import signal
+    from datetime import datetime, timedelta
 
     from pulso.ble import BleakTransport
     from pulso.ble.live import capture_live
-    from pulso.operations import ADDRESS
     from pulso.pipeline import recompute
     from pulso.store import get_or_create_device
 
-    if not args.address or not ADDRESS.fullmatch(args.address):
+    if not args.address or not _MAC_RE.fullmatch(args.address):
         print("pulso live: invalid --address", file=sys.stderr)
         return 2
     duration = args.duration
@@ -293,18 +282,24 @@ def _cmd_live(args: argparse.Namespace) -> int:
     try:
         device_id = get_or_create_device(conn, _device_label(args.address))
 
-        try:
-            count = asyncio.run(
-                _cancel_on_sigterm(
-                    capture_live(
-                        lambda: BleakTransport(args.address),
-                        conn,
-                        device_id,
-                        duration,
-                        args.verbose,
-                    )
+        async def run() -> int:
+            loop = asyncio.get_running_loop()
+            task = asyncio.current_task()
+            assert task is not None
+            loop.add_signal_handler(signal.SIGTERM, task.cancel)
+            try:
+                return await capture_live(
+                    lambda: BleakTransport(args.address),
+                    conn,
+                    device_id,
+                    duration,
+                    args.verbose,
                 )
-            )
+            finally:
+                loop.remove_signal_handler(signal.SIGTERM)
+
+        try:
+            count = asyncio.run(run())
         except (KeyboardInterrupt, asyncio.CancelledError):
             print("pulso live: stopped; captured samples retained", file=sys.stderr)
             return 130
@@ -358,26 +353,12 @@ def _cmd_recompute(args: argparse.Namespace) -> int:
 
 
 def _cmd_serve(args: argparse.Namespace) -> int:
-    import contextlib
-
     import uvicorn
 
     from pulso.api import create_app
 
     print(f"Pulso on http://127.0.0.1:{args.port}")
-    app = create_app(args.db)
-    server = uvicorn.Server(
-        uvicorn.Config(
-            app,
-            host="127.0.0.1",
-            port=args.port,
-            log_level="warning",
-            timeout_graceful_shutdown=5,
-        )
-    )
-    app.state.closing = lambda: server.should_exit  # ends open live streams
-    with contextlib.suppress(KeyboardInterrupt):  # Ctrl-C after a clean shutdown
-        server.run()
+    uvicorn.run(create_app(args.db), host="127.0.0.1", port=args.port, log_level="warning")
     return 0
 
 
@@ -404,7 +385,7 @@ def _cmd_setup(args: argparse.Namespace) -> int:
             live_start=args.live_start,
             live_duration=args.live_duration,
         )
-        setup(settings)
+        setup(settings, remove=args.remove)
     except (OSError, ValueError, TypeError, RuntimeError) as err:
         print(f"pulso setup: {err}", file=sys.stderr)
         return 1
@@ -413,18 +394,15 @@ def _cmd_setup(args: argparse.Namespace) -> int:
 
 def _cmd_watch(args: argparse.Namespace) -> int:
     import asyncio
-    import contextlib
     import logging
 
     from pulso.ble.watch import watch
 
     logging.basicConfig(level=logging.INFO)
     try:
-        with contextlib.suppress(KeyboardInterrupt, asyncio.CancelledError):
-            asyncio.run(watch(db_path(args.db)))
-    except BlockingIOError:
-        print("pulso watch: another watcher is already running", file=sys.stderr)
-        return 1
+        asyncio.run(watch(db_path(args.db)))
+    except KeyboardInterrupt:
+        return 0
     return 0
 
 
@@ -508,10 +486,6 @@ def _alarm_rows(view: dict[str, Any]) -> list[str]:
     return lines
 
 
-def _arming_fields(result: "AlarmResult") -> dict[str, Any]:
-    return {"outcome": result.outcome.value, "message": result.message}
-
-
 def _cmd_alarm(args: argparse.Namespace) -> int:
     import time
 
@@ -552,7 +526,13 @@ def _cmd_alarm(args: argparse.Namespace) -> int:
                     raise alarms.AlarmError("No strap is configured; run pulso setup.")
                 result = test_buzz(address)
                 print(
-                    json.dumps({"ok": result.ok, **_arming_fields(result)})
+                    json.dumps(
+                        {
+                            "ok": result.ok,
+                            "outcome": result.outcome.value,
+                            "message": result.message,
+                        }
+                    )
                     if args.json
                     else f"test vibration: {result.outcome.value}: {result.message}"
                 )
@@ -577,7 +557,11 @@ def _cmd_alarm(args: argparse.Namespace) -> int:
     if args.json:
         payload: dict[str, Any] = {**view}
         if arming is not None and arming.result is not None:
-            payload["arming"] = {"action": arming.action, **_arming_fields(arming.result)}
+            payload["arming"] = {
+                "action": arming.action,
+                "outcome": arming.result.outcome.value,
+                "message": arming.result.message,
+            }
         print(json.dumps(payload))
         return code
     if message:

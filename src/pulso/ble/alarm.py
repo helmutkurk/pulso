@@ -80,6 +80,10 @@ class AlarmResult:
         return self.outcome is AlarmOutcome.OK
 
 
+def _fail(outcome: AlarmOutcome, message: str, offset: float | None = None) -> AlarmResult:
+    return AlarmResult(outcome, message, offset)
+
+
 class _Link:
     """Sequenced requests and final-response correlation over one connection."""
 
@@ -161,19 +165,19 @@ async def _converse(
 ) -> AlarmResult:
     hello = await link.request(build_client_hello(), CMD_CLIENT_HELLO, 1)
     if hello is None:
-        return AlarmResult(AlarmOutcome.NO_RESPONSE, "The strap did not answer the hello.")
+        return _fail(AlarmOutcome.NO_RESPONSE, "The strap did not answer the hello.")
     offset: float | None = None
     if check_clock:
         clock = await link.command(CMD_GET_CLOCK, b"\x01")
         strap_time = None if clock is None else strap_clock(clock)
         if strap_time is None:
-            return AlarmResult(
+            return _fail(
                 AlarmOutcome.CLOCK_UNREADABLE,
                 "Could not read the strap clock, so the alarm was not armed.",
             )
         offset = strap_time - time.time()
         if abs(offset) > MAX_CLOCK_SKEW_S:
-            return AlarmResult(
+            return _fail(
                 AlarmOutcome.CLOCK_SKEW,
                 f"The strap clock differs from this PC by {abs(offset):.0f} s "
                 f"(limit {MAX_CLOCK_SKEW_S} s); the alarm would fire at the wrong time. "
@@ -182,9 +186,7 @@ async def _converse(
             )
     reply = await link.command(command, body)
     if reply is None:
-        return AlarmResult(
-            AlarmOutcome.NO_RESPONSE, "The strap did not confirm the command.", offset
-        )
+        return _fail(AlarmOutcome.NO_RESPONSE, "The strap did not confirm the command.", offset)
     if reply.result != RESULT_SUCCESS:
         return AlarmResult(
             AlarmOutcome.REJECTED,
@@ -213,22 +215,18 @@ async def _session(
                             else (lambda _data: None),
                         )
             except DeviceNotFoundError:
-                return AlarmResult(AlarmOutcome.NOT_IN_RANGE, "The strap is not in range.")
+                return _fail(AlarmOutcome.NOT_IN_RANGE, "The strap is not in range.")
             except (ConnectionError, OSError, BleakError) as err:
                 log.warning("alarm session connect failed: %s", err)
-                return AlarmResult(
-                    AlarmOutcome.CONNECTION_FAILED, "Could not connect to the strap."
-                )
+                return _fail(AlarmOutcome.CONNECTION_FAILED, "Could not connect to the strap.")
             return await _converse(link, command, body, check_clock=check_clock)
     except ForbiddenCommandError as err:
-        return AlarmResult(AlarmOutcome.INVALID, str(err))
+        return _fail(AlarmOutcome.INVALID, str(err))
     except (ConnectionError, OSError, BleakError) as err:
         log.warning("alarm session lost the link: %s", err)
-        return AlarmResult(
-            AlarmOutcome.CONNECTION_FAILED, "The strap link was lost during the command."
-        )
+        return _fail(AlarmOutcome.CONNECTION_FAILED, "The strap link was lost during the command.")
     except TimeoutError:
-        return AlarmResult(AlarmOutcome.NO_RESPONSE, "The strap session timed out.")
+        return _fail(AlarmOutcome.NO_RESPONSE, "The strap session timed out.")
     finally:
         if transport.is_connected:
             try:
@@ -254,7 +252,7 @@ async def arm_alarm_async(
         body = alarm_body(wake_epoch, duration)
         build_command(CMD_SET_ALARM_TIME, 2, body)  # window check before any connection
     except ForbiddenCommandError as err:
-        return AlarmResult(AlarmOutcome.INVALID, str(err))
+        return _fail(AlarmOutcome.INVALID, str(err))
     return await _session(
         factory or _default_factory(address), CMD_SET_ALARM_TIME, body, check_clock=True
     )
@@ -287,12 +285,22 @@ test_buzz_async.__test__ = False  # type: ignore[attr-defined]  # not a pytest t
 
 def _locked(run: Callable[[], AlarmResult]) -> AlarmResult:
     try:
-        with collection_lock(preempt_live=False):
+        with collection_lock():
             return run()
     except BlockingIOError:
-        return AlarmResult(
-            AlarmOutcome.BUSY, "A sync, watch collection or live capture holds the strap."
-        )
+        return _fail(AlarmOutcome.BUSY, "A sync, watch collection or live capture holds the strap.")
+
+
+def arm_alarm(
+    address: str, wake_epoch: int, duration: int, *, factory: TransportFactory | None = None
+) -> AlarmResult:
+    return _locked(
+        lambda: asyncio.run(arm_alarm_async(address, wake_epoch, duration, factory=factory))
+    )
+
+
+def disable_alarm(address: str, *, factory: TransportFactory | None = None) -> AlarmResult:
+    return _locked(lambda: asyncio.run(disable_alarm_async(address, factory=factory)))
 
 
 def test_buzz(address: str, *, factory: TransportFactory | None = None) -> AlarmResult:
@@ -339,11 +347,9 @@ async def reconcile_async(
     if address is None:
         return Reconciled(
             plan.action,
-            AlarmResult(AlarmOutcome.NOT_IN_RANGE, "No strap is configured; run pulso setup."),
+            _fail(AlarmOutcome.NOT_IN_RANGE, "No strap is configured; run pulso setup."),
         )
-    guard: AbstractContextManager[None] = (
-        nullcontext() if locked else collection_lock(preempt_live=False)
-    )
+    guard: AbstractContextManager[None] = nullcontext() if locked else collection_lock()
     try:
         with guard:
             if plan.due is not None:
@@ -353,7 +359,7 @@ async def reconcile_async(
             else:
                 result = await disable_alarm_async(address, factory=factory)
     except BlockingIOError:
-        return Reconciled(plan.action, AlarmResult(AlarmOutcome.BUSY, "The strap is busy."))
+        return Reconciled(plan.action, _fail(AlarmOutcome.BUSY, "The strap is busy."))
     stamp = now()
     store.record_attempt(conn, plan.due, result.outcome.value, result.message, stamp)
     if result.ok:

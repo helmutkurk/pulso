@@ -1,41 +1,25 @@
-import { GapNote } from '../GapNote'
-import { useAsync } from '../../lib/useAsync'
-import { metric } from '../../lib/metrics'
-import type { DailyMetricId, DaySummary } from '../../api/types'
-import { api } from '../../api/client'
 import { useExplainer } from '../explainerContext'
 import type { HistoryMetric } from '../../api/types'
 import { formatDateLong } from '../../lib/format'
 import { comparisonOf, formatChange, formatValue, unitLabel, verdict, type Reference } from '../../lib/history'
 import styles from './history.module.css'
-import { EmptyNote } from '../states'
-import { Icon } from '../Icon'
 
 interface Props {
   metrics: HistoryMetric[]
   reference: Reference
   /** When given, metric names are buttons. */
   onSelect?: (id: HistoryMetric['id']) => void
-  /** Last day of the period: its stored causes explain the empty metrics. */
-  until: string
-}
-
-function EmptyReason({ day, m }: { day: DaySummary | null; m: HistoryMetric }) {
-  const id = m.id as DailyMetricId
-  if (day?.metrics[id]?.value === null) return <>: <GapNote m={metric(day, id)} /></>
-  return m.unavailable_reasons.length > 0 && `: ${m.unavailable_reasons.join(' ')}`
 }
 
 /** One row per metric with data; metrics without any value are listed by name underneath. */
-export function MetricTable({ metrics, reference, onSelect, until }: Props) {
+export function MetricTable({ metrics, reference, onSelect }: Props) {
   const { open } = useExplainer()
-  const [day] = useAsync((s) => api.day(until, s), [until])
   const rows = metrics.filter((m) => m.n > 0)
   const empty = metrics.filter((m) => m.n === 0)
   return (
     <>
       {rows.length === 0 ? (
-        <EmptyNote art="chart"><p>No metric has a value in this period.</p></EmptyNote>
+        <p className={styles.muted}>No metric has a value in this period.</p>
       ) : (
         <div className={styles.scroll}>
           <table className={styles.table}>
@@ -87,19 +71,9 @@ export function MetricTable({ metrics, reference, onSelect, until }: Props) {
         </div>
       )}
       {empty.length > 0 && (
-        <details className={styles.muted}>
-          <summary><Icon name="off" size={16} />No values in this period: {empty.length} {empty.length === 1 ? 'metric' : 'metrics'} (show why)</summary>
-          <ul>
-            {empty.map((m) => (
-              <li key={m.id}>
-                <strong>{m.name}</strong>
-                {m.excluded_days > 0
-                  ? `: ${m.excluded_days} short-wear or unfinished days excluded`
-                  : <EmptyReason day={day.status === 'ready' ? day.data : null} m={m} />}
-              </li>
-            ))}
-          </ul>
-        </details>
+        <p className={styles.muted}>
+          No values in this period: {empty.map((m) => (m.excluded_days > 0 ? `${m.name} (${m.excluded_days} short-wear or unfinished days excluded)` : `${m.name}${m.unavailable_reasons.length ? ` (${m.unavailable_reasons.join('; ')})` : ''}`)).join(', ')}.
+        </p>
       )}
     </>
   )

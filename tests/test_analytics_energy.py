@@ -16,7 +16,7 @@ def _session(hr: float = 150.0, minutes: int = 30) -> tuple[np.ndarray, np.ndarr
     return h, np.ones(h.size, dtype=bool)
 
 
-def test_resting_energy_expenditure() -> None:
+def test_resting_energy_expenditure() -> None:  # resting_energy_expenditure
     assert en.resting_energy_expenditure("male", 30, 80, 180).value == 1780
     assert en.resting_energy_expenditure("female", 30, 80, 180).value == 1614
     assert en.resting_energy_expenditure(None, 30, 80, 180).quality == "unsupported"
@@ -26,7 +26,7 @@ def test_resting_energy_expenditure() -> None:
     assert en.resting_energy_expenditure("female", 30, 31, 121).quality == "low"
 
 
-def test_exercise_energy_gross_male_female() -> None:
+def test_exercise_energy_gross_male_female() -> None:  # exercise_energy_gross
     hr, mask = _session()
     male = en.exercise_energy_gross(hr, mask, "male", 30, 80, 190)
     female = en.exercise_energy_gross(hr, mask, "female", 30, 80, 190)
@@ -57,7 +57,7 @@ def test_exercise_energy_gross_domain_and_gates() -> None:
     assert "passive_candidate_modality_unknown" in cand.reasons
 
 
-def test_exercise_energy_net() -> None:
+def test_exercise_energy_net() -> None:  # exercise_energy_net
     hr, mask = _session()
     gross = en.exercise_energy_gross(hr, mask, "male", 30, 80, 190)
     ree = en.resting_energy_expenditure("male", 30, 80, 180)
@@ -86,7 +86,7 @@ def test_exercise_energy_net_never_negative() -> None:
     assert en.exercise_energy_net(tiny, ree).value == 0.0
 
 
-def test_energy_accounted() -> None:
+def test_energy_accounted() -> None:  # energy_accounted
     from pulso.analytics._signal import MetricResult
 
     ree = en.resting_energy_expenditure("male", 30, 80, 180)

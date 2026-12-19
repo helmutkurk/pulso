@@ -18,8 +18,7 @@ with that.
 ## Strap safety
 
 - The only commands Pulso may write are those on the allow-list in `AGENTS.md`. Never add
-  firmware, reset, reboot, power, trim, clock-write, or configuration commands.
-  Haptics and alarms use only the owner-authorised commands and strict body checks listed there.
+  firmware, reset, reboot, power, trim, clock, configuration or haptic commands.
 - An acknowledgement is sent only after the chunk it confirms is durably committed.
 - Anything experimental runs with `--no-ack`.
 - Tests use synthetic frames and never touch Bluetooth hardware.
@@ -33,22 +32,3 @@ in screenshots, fixtures, logs and issue reports.
 
 Run `make test`. Add a test for changed behaviour. Every metric shown in the UI needs its method,
 citation, inputs, valid range, quality flag and limitation in `docs/science.md`.
-
-## Keep tests deterministic
-
-Use synthetic frames and temporary databases. Synchronize asynchronous tests with events or
-observable state, with a bounded timeout for failures. Do not use a fixed sleep to guess when
-an operation has finished. Keep real storage and codec behavior in integration tests.
-Share expensive read-only fixtures where possible. Give tests that write their own database copy.
-
-Profile the suite before changing fixtures:
-
-```bash
-uv run pytest -q --durations=15
-```
-
-Run browser tests and `make screenshots` on a desktop outside the agent sandbox.
-The screenshot script creates its own synthetic database. Never substitute a personal database.
-
-For a private database snapshot and a read-only browser check, follow
-[Verify live and alarm screens](docs/verification.md).

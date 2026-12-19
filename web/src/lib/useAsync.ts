@@ -8,8 +8,6 @@ export type AsyncState<T> =
 
 type Settled<T> = { key: string; state: Exclude<AsyncState<T>, { status: 'loading' }> }
 
-export const toError = (error: unknown): Error => (error instanceof Error ? error : new Error(String(error)))
-
 /**
  * Runs `load` whenever `deps` change (compared by value; keep them primitives) and exposes a retry.
  * While the stored result belongs to an older key the hook reports `loading`, so no effect-time reset is needed.
@@ -27,7 +25,7 @@ export function useAsync<T>(load: (signal: AbortSignal) => Promise<T>, deps: rea
         if (!ctrl.signal.aborted) setSettled({ key, state: { status: 'ready', data } })
       },
       (error: unknown) => {
-        if (!ctrl.signal.aborted) setSettled({ key, state: { status: 'error', error: toError(error) } })
+        if (!ctrl.signal.aborted) setSettled({ key, state: { status: 'error', error: error instanceof Error ? error : new Error(String(error)) } })
       },
     )
     return () => ctrl.abort()

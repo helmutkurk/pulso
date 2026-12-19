@@ -4,7 +4,6 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
 import { AppShell, type DayContext } from './AppShell'
 
-vi.mock('./LivePill', () => ({ LivePill: () => null }))
 vi.mock('./SyncStatus', () => ({ SyncStatus: () => null }))
 vi.mock('./ThemeToggle', () => ({ ThemeToggle: () => null }))
 vi.mock('./Shortcuts', () => ({ Shortcuts: () => null }))

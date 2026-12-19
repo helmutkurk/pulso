@@ -1,11 +1,8 @@
-import { GapNote } from './GapNote'
 import type { MetricValue } from '../api/types'
 import { reasonOf } from '../lib/metrics'
-import { referenceText } from '../lib/reference'
 import { QualityBadge } from './QualityBadge'
-import { ReferenceLine } from './ReferenceLine'
+import { ReferenceLine, referenceText } from './ReferenceLine'
 import { StatTile } from './StatTile'
-import { metricLook } from '../lib/domain'
 
 interface Props {
   label: string
@@ -18,10 +15,9 @@ interface Props {
 
 /** StatTile bound to a MetricValue: null stays an em dash, the reason and quality badge are shown. */
 export function MetricTile({ label, m, format = (v) => String(Math.round(v)), unit, context }: Props) {
-  const base = m.value === null ? <GapNote m={m} /> : context
+  const base = m.value === null ? reasonOf(m) : context
   return (
     <StatTile
-      {...metricLook(m.id)}
       label={label}
       value={m.value === null ? null : format(m.value)}
       unit={unit}

@@ -33,10 +33,7 @@ async def serve() -> None:
         [sys.executable, BUILDER, verified, "--verified", "--also-unverified", unverified],
         check=True,
     )
-    # The machine's saved strap, locks and live state must stay out of reach.
     os.environ.pop("PULSO_ADDRESS", None)
-    os.environ["XDG_CONFIG_HOME"] = str(TMP / "config")
-    os.environ["XDG_STATE_HOME"] = str(TMP / "state")
     servers = []
     for port, db, on in ((8791, verified, True), (8792, unverified, False), (8793, empty, False)):
         caps = pipeline.Capabilities(axes_verified=on, rr_order_verified=on)

@@ -3,20 +3,10 @@ import { useLocation } from 'react-router-dom'
 import { api } from '../api/client'
 import type { MetricGroup, MetricInfo } from '../api/types'
 import { Async } from '../components/Async'
-import { CitationText } from '../components/CitationText'
 import { QualityBadge } from '../components/QualityBadge'
 import { useAsync } from '../lib/useAsync'
 import grid from '../components/grid.module.css'
 import styles from './Science.module.css'
-import { Icon } from '../components/Icon'
-import { IconChip } from '../components/IconChip'
-import { metricLook } from '../lib/domain'
-
-function reveal(anchor: string) {
-  const section = document.getElementById(anchor)
-  if (section instanceof HTMLDetailsElement) section.open = true
-  section?.scrollIntoView?.({ block: 'start' })
-}
 
 const GROUP_LABEL: Record<MetricGroup, string> = {
   quality: 'Data quality', heart_rate: 'Heart rate', hrv: 'HRV', respiration: 'Respiration', sleep: 'Sleep',
@@ -25,13 +15,12 @@ const GROUP_LABEL: Record<MetricGroup, string> = {
 
 function Section({ m }: { m: MetricInfo }) {
   return (
-    <details id={m.science_anchor} className={styles.section}>
-      <summary className={styles.sectionHead}>
-        <IconChip {...metricLook(m.id)} size={16} />
+    <article id={m.science_anchor} className={styles.section}>
+      <header className={styles.sectionHead}>
         <h3>{m.name}</h3>
         {m.is_estimate && <QualityBadge kind="estimate" />}
         {m.is_pulso_convention && <span className={styles.convention}>Pulso convention</span>}
-      </summary>
+      </header>
       <dl className={styles.dl}>
         <dt>What it measures</dt>
         <dd>{m.name} ({m.unit || 'unitless'}), group: {GROUP_LABEL[m.group]}.</dd>
@@ -46,7 +35,7 @@ function Section({ m }: { m: MetricInfo }) {
           {m.citations.length === 0 ? 'None; Pulso’s own convention.' : (
             <ul>
               {m.citations.map((c) => (
-                <li key={c.key}><CitationText citation={c} /></li>
+                <li key={c.key}>{c.authors} ({c.year}). {c.title}.{c.doi && <> DOI: <code>{c.doi}</code></>}</li>
               ))}
             </ul>
           )}
@@ -60,7 +49,7 @@ function Section({ m }: { m: MetricInfo }) {
           </ul>
         </dd>
       </dl>
-    </details>
+    </article>
   )
 }
 
@@ -69,7 +58,7 @@ export function Science() {
   const { hash } = useLocation()
   const ready = state.status === 'ready'
   useEffect(() => {
-    if (ready && hash) reveal(hash.slice(1))
+    if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
   }, [ready, hash])
 
   const byGroup = useMemo(() => {
@@ -84,7 +73,7 @@ export function Science() {
       <Async state={state} retry={retry} skeletonHeight={400}>
         {(cat) => (
           <>
-            <p className={styles.disclaimer} role="note"><Icon name="shield" size={16} /> {cat.disclaimer} Method version {cat.method_version}. Open a metric to read its formula, sources and limits.</p>
+            <p className={styles.disclaimer} role="note">{cat.disclaimer} Method version {cat.method_version}.</p>
             <div className={styles.layout}>
               <nav className={styles.toc} aria-label="Metrics">
                 <label className={styles.select}>
@@ -92,7 +81,7 @@ export function Science() {
                   <select
                     value=""
                     onChange={(e) => {
-                      if (e.target.value) reveal(e.target.value)
+                      if (e.target.value) document.getElementById(e.target.value)?.scrollIntoView({ block: 'start' })
                     }}
                   >
                     <option value="">Jump to metric…</option>
@@ -104,10 +93,10 @@ export function Science() {
                 <div className={styles.tocList}>
                   {byGroup.map(([g, items]) => (
                     <div key={g}>
-                      <p className={styles.tocGroup}><Icon name={metricLook(items[0].id).icon} size={14} />{GROUP_LABEL[g]}</p>
+                      <p className={styles.tocGroup}>{GROUP_LABEL[g]}</p>
                       <ul>
                         {items.map((m) => (
-                          <li key={m.id}><a href={`#${m.science_anchor}`} onClick={() => reveal(m.science_anchor)}>{m.name}</a></li>
+                          <li key={m.id}><a href={`#${m.science_anchor}`}>{m.name}</a></li>
                         ))}
                       </ul>
                     </div>

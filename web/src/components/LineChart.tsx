@@ -4,13 +4,12 @@ import { formatClock, summarize } from '../lib/format'
 import { ChartFrame } from './ChartFrame'
 import { UPlotChart, type ChartColors, type ChartOptions } from './UPlotChart'
 import { axis, timeAxis, timeOptions } from './timeAxis'
-import type { SeriesColor } from './chartColors'
 import { useTimeZone } from '../lib/timezone'
 
 export interface LineSeries {
   label: string
   values: (number | null)[]
-  color: SeriesColor
+  color: keyof Pick<ChartColors, 'accent' | 'heart' | 'sleep' | 'hrv' | 'strain' | 'activity'>
 }
 
 interface Props {
@@ -37,8 +36,7 @@ export function LineChart({ t, series, unit, height = 220, title, keyStep = 300,
       padding: [8, 8, 0, 0],
       legend: { show: false },
       scales: { x: { time: true, ...(lo !== undefined && hi !== undefined ? { range: () => [lo, hi] as [number, number] } : {}) } },
-      // Labels show minutes, so a short window must not tick more often than that.
-      axes: [{ ...timeAxis(c, zone), ...(lo !== undefined && hi !== undefined && hi - lo <= 900 ? { incrs: hi - lo < 150 ? [10, 15, 30] : [60, 120, 300], space: 72 } : {}) }, axis(c, 48)],
+      axes: [timeAxis(c, zone), axis(c, 48)],
       series: [{}, ...series.map((s) => ({ label: s.label, stroke: c[s.color], width: 1.5, spanGaps: false, points: { show: false } }))],
     }),
     [series, zone, lo, hi],

@@ -37,7 +37,6 @@ import type {
   HistoryOverview,
   HistoryPatterns,
 } from './types'
-import type { LiveStatus } from './live'
 import { localDate } from '../lib/format'
 
 /** Fixtures are a dev-only convenience: production builds always call the real API. */
@@ -142,7 +141,6 @@ export const historyExportUrl = (format: 'csv' | 'json', q: HistoryQuery) =>
   `/api/history/export.${format}?${new URLSearchParams({ ...q })}`
 
 export const api = {
-  liveStatus: (signal?: AbortSignal) => request<LiveStatus>('/api/live/status', { signal }),
   alarms: (signal?: AbortSignal) => request<AlarmList>('/api/alarms', { signal }),
   createAlarm: (body: AlarmWrite) => request<AlarmList>('/api/alarms', { method: 'POST', body }),
   updateAlarm: (id: number, body: AlarmWrite) => request<AlarmList>(`/api/alarms/${id}`, { method: 'PUT', body }),

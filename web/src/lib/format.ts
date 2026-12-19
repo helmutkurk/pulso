@@ -117,16 +117,6 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / 1024 ** 3).toFixed(2)} GB`
 }
 
-/** Date and time of an instant in the browser's zone. */
-export function formatDateTime(ms: number): string {
-  return new Date(ms).toLocaleString('en-GB')
-}
-
-/** Unix seconds at 00:00 UTC of a YYYY-MM-DD date: the x value of a daily chart point. */
-export function dayStartTs(date: string): number {
-  return Date.parse(`${date}T00:00:00Z`) / 1000
-}
-
 /** Calendar date (YYYY-MM-DD) of an instant in `timeZone` (the browser's zone when omitted). */
 export function localDate(now: Date, timeZone?: string): string {
   return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(now)
@@ -151,8 +141,9 @@ export function formatWhen(ts: number, timeZone?: string): string {
   return `${day} ${formatClock(ts, timeZone)}`
 }
 
-export const ALL_WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
-export type Weekday = (typeof ALL_WEEKDAYS)[number]
+const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
+export type Weekday = (typeof WEEKDAYS)[number]
+export const ALL_WEEKDAYS: readonly Weekday[] = WEEKDAYS
 
 /** "Every day", "Weekdays", "Weekends" or the day names; a one-off alarm shows its date. */
 export function describeSchedule(days: readonly string[], onceDate: string | null): string {

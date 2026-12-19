@@ -1,4 +1,3 @@
-import { causeOf } from '../api/reasons'
 import type { DaySummary, DailyMetricId, MetricValue } from '../api/types'
 import { isUnverified, SLEEP_UNAVAILABLE, sleepBlocked } from './availability'
 
@@ -19,8 +18,9 @@ export function metric(day: DaySummary, id: DailyMetricId): MetricValue {
   return { ...m, quality: 'unsupported', reasons: [{ code: SLEEP_UNAVAILABLE, text: 'Depends on sleep detection, which is not available yet.' }] }
 }
 
+/** First reason text for a missing value, or undefined. */
 export function reasonOf(m: MetricValue): string | undefined {
-  return m.value === null ? causeOf(m)?.text : undefined
+  return m.value === null ? m.reasons[0]?.text : undefined
 }
 
 /** Plain sentence combining the day's headline numbers; factual, no advice. */

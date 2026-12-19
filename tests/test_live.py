@@ -154,7 +154,6 @@ class FakeTransport:
         self.callback: Callable[[bytes], None] | None = None
         self.on_disconnect: Callable[[], None] = lambda: None
         self.drop = disconnect
-        self.sampled = asyncio.Event()
 
     async def connect(self, on_disconnect: Callable[[], None]) -> None:
         self.is_connected = True
@@ -172,7 +171,6 @@ class FakeTransport:
         if parse_frame(data).inner[2:4] == b"\x03\x01":
             assert self.callback
             self.callback(measurement())
-            self.sampled.set()
             if self.drop:
                 self.on_disconnect()
 
@@ -195,7 +193,7 @@ def test_cancel_disables(store: sqlite3.Connection) -> None:
 
     async def run() -> None:
         task = asyncio.create_task(capture_live(lambda: fake, store, 1, 100))
-        await asyncio.wait_for(fake.sampled.wait(), 2)
+        await asyncio.sleep(0.01)
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await task

@@ -1,4 +1,3 @@
-import { GapNote } from './GapNote'
 import { useState, type FormEvent } from 'react'
 import { api, type SleepDiaryData } from '../api/client'
 import { diaryLocalParts, diaryTimestamp } from '../lib/sleepDiary'
@@ -8,7 +7,6 @@ import { Async } from './Async'
 import { Card } from './Card'
 import { QualityBadge } from './QualityBadge'
 import styles from './SleepDiary.module.css'
-import { Icon } from './Icon'
 
 export function SleepDiary({ date, onSaved }: { date: string; onSaved?: () => void }) {
   const [state, retry] = useAsync((signal) => api.sleepDiary(date, signal), [date])
@@ -37,7 +35,7 @@ export function DiaryEntries({ initial, onSaved }: { initial: SleepDiaryData; on
       setError(e instanceof Error ? e.message : 'Could not save sleep diary.')
     } finally { setPending(false) }
   }
-  return <Card title="Bed / rise" icon="bed" domain="sleep" eyebrow={`${data.date} wake date · ${data.timezone}`}>
+  return <Card title="Bed / rise" eyebrow={`${data.date} wake date · ${data.timezone}`}>
     <QualityBadge kind="estimate" label="Self-reported" title="Times entered by you; sleep remains a wrist-signal estimate." />
     <p>Bed means lights out, when you started trying to sleep. Rise means when you got out of bed. Leave an unknown time blank; clear both to remove the entry.</p>
     <form onSubmit={save} className={styles.form} aria-label="Sleep diary">
@@ -56,8 +54,8 @@ export function DiaryEntries({ initial, onSaved }: { initial: SleepDiaryData; on
     <p>Time in bed: {data.time_in_bed_min === null ? 'Unavailable — enter both times.' : formatDuration(data.time_in_bed_min)}</p>
     {[data.sleep_onset_latency, data.sleep_efficiency].map((m) => <div key={m.id}>
       <p>{m.id === 'sleep_onset_latency' ? 'Onset latency' : 'Sleep efficiency'}: {m.value === null ? 'Unavailable' : `${m.value.toFixed(1)} ${m.unit}`} <QualityBadge quality={m.quality} evidence={m.evidence} /></p>
-      {m.value === null ? <p><GapNote m={m} /></p> : m.reasons.map((r) => <p key={r.code}>{r.text}</p>)}
+      {m.reasons.map((r) => <p key={r.code}>{r.text}</p>)}
     </div>)}
-    <details><summary><Icon name="book" size={16} />Method and limits</summary><p>Latency = detected onset minus lights out; efficiency = main-night estimated sleep minutes / elapsed minutes in bed × 100. Carney et al. (2012), DOI: 10.5665/sleep.1642. Time in bed is self-report, up to 20 hours. Sleep estimates require adequate observations and may confuse quiet wake with sleep. Bed and trying-to-sleep times may differ; enter trying-to-sleep time here. Not a diagnosis.</p></details>
+    <details><summary>Method and limits</summary><p>Latency = detected onset minus lights out; efficiency = main-night estimated sleep minutes / elapsed minutes in bed × 100. Carney et al. (2012), DOI: 10.5665/sleep.1642. Time in bed is self-report, up to 20 hours. Sleep estimates require adequate observations and may confuse quiet wake with sleep. Bed and trying-to-sleep times may differ; enter trying-to-sleep time here. Not a diagnosis.</p></details>
   </Card>
 }

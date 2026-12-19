@@ -105,11 +105,7 @@ class _Selector:
 
 
 async def _session(
-    transport: Transport,
-    recorder: LiveRecorder,
-    deadline: float,
-    diagnostics: _Diagnostics,
-    on_sample: Callable[[HeartRateMeasurement], None] | None,
+    transport: Transport, recorder: LiveRecorder, deadline: float, diagnostics: _Diagnostics
 ) -> None:
     loop = asyncio.get_running_loop()
     queue: asyncio.Queue[_Sample | None] = asyncio.Queue(maxsize=1024)
@@ -184,12 +180,6 @@ async def _session(
             recorded += 1
             parse = _parse_realtime_raw if item.realtime else parse_heart_rate
             recorder.record(item.raw, item.utc, item.mono, recorded, parse)
-            if on_sample is not None:
-                try:
-                    measurement = parse(item.raw)
-                except ValueError:
-                    continue  # already stored and flagged as malformed by the recorder
-                on_sample(measurement)
     finally:
         active = False
         try:
@@ -217,7 +207,6 @@ async def capture_live(
     device_id: int,
     duration: float,
     verbose: bool = False,
-    on_sample: Callable[[HeartRateMeasurement], None] | None = None,
 ) -> int:
     """Bounded reconnects and best-effort disable, including cancellation/SIGTERM.
 
@@ -234,8 +223,7 @@ async def capture_live(
             if loop.time() >= deadline:
                 break
             try:
-                recorder = LiveRecorder(conn, device_id)
-                await _session(factory(), recorder, deadline, diagnostics, on_sample)
+                await _session(factory(), LiveRecorder(conn, device_id), deadline, diagnostics)
                 break
             except (ConnectionError, TimeoutError, OSError, BleakError) as err:
                 log.warning("Live session ended: %s; reconnect %d/3", err, attempt + 1)

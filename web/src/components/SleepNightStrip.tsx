@@ -12,7 +12,7 @@ export function SleepNightStrip({ date }: { date: string }) {
   const [state, retry] = useAsync((s) => api.trend('total_sleep_time', 30, s, date), [date])
   const { open } = useExplainer()
   return (
-    <Card title="Last 14 nights" icon="history" domain="sleep" eyebrow="Main-night time asleep" actions={<button type="button" className={styles.why} onClick={() => open('total_sleep_time')}>Why these values</button>}>
+    <Card title="Last 14 nights" eyebrow="Main-night time asleep" actions={<button type="button" className={styles.why} onClick={() => open('total_sleep_time')}>Why these values</button>}>
       <Async state={state} retry={retry} skeletonHeight={160}>
         {(trend) => {
           const points = trend.points.slice(-14)

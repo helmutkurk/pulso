@@ -3,14 +3,9 @@ import { Link } from 'react-router-dom'
 import { api, nowSeconds } from '../api/client'
 import { deriveSync, type SyncKind } from '../lib/sync'
 import styles from './SyncStatus.module.css'
-import { Icon, type IconName } from './Icon'
-
-const ICON: Record<SyncKind, IconName> = {
-  synced: 'ok', syncing: 'sync', stale: 'clock', not_found: 'off', never: 'dashed', error: 'alert',
-}
 
 /** Pure presentation of the sync chip; the live region announces transitions only. */
-export function SyncChip({ kind, text }: { kind: SyncKind; text: string }) {
+export function SyncChip({ kind, text, compact }: { kind: SyncKind; text: string; compact?: boolean }) {
   const [announce, setAnnounce] = useState('')
   const last = useRef<SyncKind | null>(null)
   useEffect(() => {
@@ -18,8 +13,8 @@ export function SyncChip({ kind, text }: { kind: SyncKind; text: string }) {
     last.current = kind
   }, [kind, text])
   return (
-    <Link to="/data" className={styles.chip} data-kind={kind}>
-      <span className={styles.mark}><Icon name={ICON[kind]} size={16} /></span>
+    <Link to="/data" className={styles.chip} data-kind={kind} data-compact={compact ? '' : undefined}>
+      <span className={styles.dot} aria-hidden="true" />
       <span className={styles.text}>{text}</span>
       <span className="sr-only" aria-live="polite">{announce}</span>
     </Link>
@@ -27,7 +22,7 @@ export function SyncChip({ kind, text }: { kind: SyncKind; text: string }) {
 }
 
 /** Polls /api/sync/status: every 1 s while running, otherwise every 30 s. */
-export function SyncStatus() {
+export function SyncStatus({ compact }: { compact?: boolean }) {
   const [view, setView] = useState<{ kind: SyncKind; text: string } | null>(null)
   useEffect(() => {
     let timer: number | undefined
@@ -58,5 +53,5 @@ export function SyncStatus() {
       window.clearTimeout(timer)
     }
   }, [])
-  return <SyncChip kind={view?.kind ?? 'never'} text={view?.text ?? 'Checking sync…'} />
+  return <SyncChip kind={view?.kind ?? 'never'} text={view?.text ?? 'Checking sync…'} compact={compact} />
 }

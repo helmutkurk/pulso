@@ -11,15 +11,23 @@ import pytest
 
 from pulso import pipeline
 from pulso.store import connect
+from tests import synth_db
 from tests.synth_db import add_seconds, at, set_profile
 
 NOW = at("2024-03-07", "12:00")
 VERIFIED = pipeline.Capabilities(axes_verified=True, rr_order_verified=True)
 
 
+@pytest.fixture(scope="module")
+def two_days(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    path = tmp_path_factory.mktemp("db") / "two.db"
+    synth_db.build(path)
+    return path
+
+
 @pytest.fixture
-def db(synthetic_history: Path, tmp_path: Path) -> Iterator[Path]:
-    copy = Path(shutil.copy(synthetic_history, tmp_path / "copy.db"))
+def db(two_days: Path, tmp_path: Path) -> Iterator[Path]:
+    copy = Path(shutil.copy(two_days, tmp_path / "copy.db"))
     yield copy
     for leftover in tmp_path.glob("copy.db*"):  # ~80 MB per copy; /tmp is often a tmpfs
         leftover.unlink()

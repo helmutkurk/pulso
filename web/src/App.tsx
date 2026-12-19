@@ -6,7 +6,6 @@ import { DataSync } from './screens/DataSync'
 import { Heart } from './screens/Heart'
 import { History } from './screens/History'
 import { Journal } from './screens/Journal'
-import { Live } from './screens/Live'
 import { Reports } from './screens/Reports'
 import { Recovery } from './screens/Recovery'
 import { Science } from './screens/Science'
@@ -20,7 +19,6 @@ export default function App() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<Today />} />
-        <Route path="live" element={<Live />} />
         <Route path="sleep" element={<Sleep />} />
         <Route path="heart" element={<Heart />} />
         <Route path="recovery" element={<Recovery />} />
@@ -32,7 +30,7 @@ export default function App() {
         <Route path="reports" element={<Reports />} />
         <Route path="science" element={<Science />} />
         <Route path="data" element={<DataSync />} />
-        <Route path="*" element={<EmptyState title="Page not found" art="search">There is nothing at this address.</EmptyState>} />
+        <Route path="*" element={<EmptyState title="Page not found">There is nothing at this address.</EmptyState>} />
       </Route>
     </Routes>
   )

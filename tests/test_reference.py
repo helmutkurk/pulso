@@ -11,6 +11,7 @@ from pulso.analytics.activity_type import CLASSES, FEATURE_ORDER, model_from_dic
 from pulso.analytics.catalog import CATALOGUE, POPULATION_NORMS
 from pulso.analytics.reference import reference_for, weekly_mvpa_equivalent
 from pulso.store import connect
+from tests import synth_db
 from tests.test_api import SCHEMAS, check, make_client
 
 DAY = "2024-03-05"
@@ -61,8 +62,9 @@ def test_weekly_mvpa_counts_vigorous_twice_and_needs_seven_days() -> None:
     assert "twice" in entry["caveat"]
 
 
-def test_day_summary_and_trend_carry_references(history_db: Path) -> None:
-    path = history_db
+def test_day_summary_and_trend_carry_references(tmp_path: Path) -> None:
+    path = tmp_path / "ref.db"
+    synth_db.build(path)
     conn = connect(path)
     pipeline.recompute(conn)
     conn.close()
@@ -140,10 +142,11 @@ def _raw(model: activity_type.ActivityModel) -> dict[str, object]:
 
 
 def test_automatic_session_gets_a_suggestion_and_user_sport_never_does(
-    history_db: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(activity_type, "load_model", _model)
-    path = history_db
+    path = tmp_path / "suggest.db"
+    synth_db.build(path)
     conn = connect(path)
     pipeline.recompute(conn)
     conn.close()

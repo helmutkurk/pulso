@@ -35,7 +35,7 @@ def _rr_covering(seconds: float, vals: list[float]) -> list[float]:
     return out
 
 
-def test_rr_artifact_mask_constant_with_one_outlier() -> None:
+def test_rr_artifact_mask_constant_with_one_outlier() -> None:  # rr_artifact_mask
     rr = [1000.0] * 302
     rr[150] = 1600.0
     series = series_from_rr(rr)
@@ -198,7 +198,7 @@ def test_spectral_gate_nonstationary_and_gaps() -> None:
     assert not win.passed
 
 
-def test_dfa_alpha1_analytic_and_failures() -> None:
+def test_dfa_alpha1_analytic_and_failures() -> None:  # dfa_alpha1
     n = 240
     x = 1000.0 + 0.01 * (np.arange(1, n + 1) - 119.5)
     res = hrv.dfa_alpha1(x)
@@ -223,7 +223,7 @@ def test_unsorted_and_underage_rejected() -> None:
     assert hrv.rr_artifact_mask(series, 80).age_extrapolated
 
 
-def test_dfa_alpha1_windows_advance_5s() -> None:
+def test_dfa_alpha1_windows_advance_5s() -> None:  # dfa_alpha1
     rr = 500.0 + 10.0 * np.sin(np.arange(300))  # 150 s, >=200 intervals per 120 s
     series = series_from_rr(rr)
     out = hrv.dfa_alpha1_windows(series, hrv.rr_artifact_mask(series, AGE))
