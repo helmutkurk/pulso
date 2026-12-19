@@ -367,3 +367,30 @@ def test_api_busy_and_no_strap(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         fcntl.flock(held, fcntl.LOCK_EX)
         response = busy.post("/api/alarms/test")
     assert response.status_code == 409 and response.json()["error"]["code"] == "collection_busy"
+
+
+@pytest.mark.parametrize("route", ["test", "sync"])
+def test_api_alarm_does_not_preempt_live_capture(tmp_path: Path, route: str) -> None:
+    from pulso.operations import live_stream_lock, live_yield_path
+
+    strap = FakeAlarmStrap()
+    client = TestClient(
+        create_app(
+            tmp_path / "api.db",
+            address=ADDRESS,
+            alarm_factory=lambda _address: factory(strap),
+        ),
+        base_url="http://127.0.0.1",
+    )
+    if route == "sync":
+        conn = connect(tmp_path / "api.db")
+        alarms.add(
+            conn, "07:30", days=("mon", "tue", "wed", "thu", "fri", "sat", "sun"), now=time.time()
+        )
+        conn.close()
+    with live_stream_lock():
+        response = client.post(f"/api/alarms/{route}")
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "collection_busy"
+    assert not live_yield_path().exists()
+    assert strap.writes == []

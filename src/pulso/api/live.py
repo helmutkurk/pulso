@@ -4,10 +4,12 @@ import asyncio
 import json
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
+from dataclasses import asdict
 from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
+from pydantic import TypeAdapter
 
 from pulso.api.errors import ApiProblem
 from pulso.live_state import SCHEMA, LiveSnapshot
@@ -23,6 +25,7 @@ _OFF_MESSAGE = (
 _VOLATILE = ("next_sync_ms", "sync", "hr_bpm", "hr_ms", "rr_ms", "message")
 
 router = APIRouter()
+_SNAPSHOT = TypeAdapter(LiveSnapshot)
 
 
 def status() -> dict[str, Any]:
@@ -30,8 +33,18 @@ def status() -> dict[str, Any]:
     empty = {"schema": SCHEMA, "updated_ms": 0, **vars(LiveSnapshot())}
     try:
         data = json.loads(live_path().read_text())
-        if data["schema"] != SCHEMA:
+        if (
+            data["schema"] != SCHEMA
+            or type(data["updated_ms"]) is not int
+            or not 0 <= data["updated_ms"] < 2**63
+        ):
             raise ValueError("unknown live state schema")
+        snapshot = _SNAPSHOT.validate_python(data)
+        if snapshot.phase not in {"away", "visible", "connecting", "syncing", "live", "error"}:
+            raise ValueError("unknown live phase")
+        if snapshot.sync is not None and set(snapshot.sync) != {"chunks", "backlog_pages"}:
+            raise ValueError("incomplete sync progress")
+        data = {"schema": SCHEMA, "updated_ms": data["updated_ms"], **asdict(snapshot)}
         age = time.time() - data["updated_ms"] / 1000
     except (OSError, ValueError, KeyError, TypeError):
         data, age = empty, float("inf")
@@ -60,7 +73,7 @@ def live_status() -> dict[str, Any]:
 
 @router.get("/api/live/stream")
 async def live_stream(request: Request) -> StreamingResponse:
-    if request.headers.get("sec-fetch-site") == "cross-site":
+    if request.headers.get("sec-fetch-site") not in (None, "same-origin", "none"):
         # Another web page must not be able to keep the strap streaming.
         raise ApiProblem(400, "bad_request", "Pulso only answers its own local pages.")
 

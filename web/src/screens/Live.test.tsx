@@ -27,3 +27,10 @@ it('shows a fresh heart rate and drops it once the stream is lost', () => {
   expect(screen.queryByText('940')).not.toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent('Retrying')
 })
+
+
+it('does not turn a short RR snapshot into unsupported HRV', () => {
+  render(view({ status: liveStatus({ hr_bpm: 60, hr_ms: 9000, rr_ms: Array.from({ length: 20 }, (_, i) => i % 2 ? 1050 : 950) }) }))
+  expect(screen.getByText(/Unavailable from this short live snapshot/)).toBeInTheDocument()
+  expect(screen.queryByText('100')).not.toBeInTheDocument()
+})

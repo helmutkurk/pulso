@@ -303,3 +303,45 @@ def test_stream_first_event_renews_the_heartbeat() -> None:
     assert event.startswith("data: ") and event.endswith("\n\n")
     assert json.loads(event[6:])["hr_bpm"] == 60
     assert fresh(live_wanted_path(), 90)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"sync": {}},
+        {"sync": {"chunks": 1}},
+        {"rr_ms": None},
+        {"rr_ms": ["bad"]},
+        {"sync": {"chunks": None}},
+        {"phase": "unknown"},
+        {"updated_ms": float("nan")},
+        {"updated_ms": True},
+        {"updated_ms": 10**500},
+        {"hr_bpm": {}},
+        {"updated_ms": float("inf")},
+    ],
+)
+def test_malformed_snapshot_is_unavailable(bad: dict[str, object]) -> None:
+    publish(**bad)
+    assert live.status()["phase"] == "watcher_off"
+    assert live.status()["rr_ms"] == []
+
+
+def test_foreign_same_site_stream_cannot_request_live(tmp_path: Path) -> None:
+    client = TestClient(create_app(tmp_path / "api.db"), base_url="http://127.0.0.1")
+    response = client.get(
+        "/api/live/stream",
+        headers={
+            "origin": "http://127.0.0.1:9999",
+            "sec-fetch-site": "same-site",
+        },
+    )
+    assert response.status_code == 400
+    assert not live_wanted_path().exists()
+
+
+def test_same_site_embed_cannot_request_live(tmp_path: Path) -> None:
+    client = TestClient(create_app(tmp_path / "api.db"), base_url="http://127.0.0.1")
+    response = client.get("/api/live/stream", headers={"sec-fetch-site": "same-site"})
+    assert response.status_code == 400
+    assert not live_wanted_path().exists()

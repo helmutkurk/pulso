@@ -164,7 +164,10 @@ def create_app(
             )
         except ValueError:
             foreign = True
-        if host not in LOCAL_HOSTS or (foreign and request.method not in ("GET", "HEAD")):
+        if host not in LOCAL_HOSTS or (
+            foreign
+            and (request.method not in ("GET", "HEAD") or request.url.path == "/api/live/stream")
+        ):
             return _problem(400, "bad_request", "Pulso only answers its own local pages.")
         return await call_next(request)
 

@@ -4,10 +4,9 @@ import { Card } from '../components/Card'
 import { useExplainer } from '../components/explainerContext'
 import grid from '../components/grid.module.css'
 import { LineChart, type LineSeries } from '../components/LineChart'
-import { QualityBadge } from '../components/QualityBadge'
 import { StatTile } from '../components/StatTile'
 import { formatWhen } from '../lib/format'
-import { HISTORY_S, HR_FRESH_MS, MIN_RMSSD_PAIRS, phaseLabel, rollingRmssd, sinceLabel, type HrPoint } from '../lib/live'
+import { HISTORY_S, HR_FRESH_MS, phaseLabel, sinceLabel, type HrPoint } from '../lib/live'
 import { useTimeZone } from '../lib/timezone'
 import { useLiveStream, type LiveStream } from '../lib/useLiveStream'
 import styles from './Live.module.css'
@@ -56,7 +55,7 @@ export function LiveView({ stream }: { stream: LiveStream }) {
             {bpm !== null ? `Updated ${Math.round(age! / 1000)} s ago` : waitingText(link, status)}
           </p>
         </Card>
-        <RmssdCard rr={rr} />
+        <RmssdCard />
         <HrChart points={points} />
         <Card title="Recent R-R intervals" icon="pulse" domain="hrv" span={4}>
           {rr.length > 0 ? (
@@ -114,24 +113,15 @@ function HrChart({ points }: { points: HrPoint[] }) {
   )
 }
 
-function RmssdCard({ rr }: { rr: number[] }) {
+function RmssdCard() {
   const explain = useExplainer()
-  const { value, pairs } = rollingRmssd(rr)
   return (
-    <Card title="Rolling RMSSD" icon="hrv" domain="hrv" span={2} actions={<QualityBadge kind="estimate" />}>
-      <p className={styles.hr}>
-        <span className={styles.bpm}>{value === null ? '—' : Math.round(value)}</span>
-        {value !== null && <span className={styles.unit}>ms</span>}
-      </p>
+    <Card title="Live HRV" icon="hrv" domain="hrv" span={2}>
+      <p className={styles.hr}><span className={styles.bpm}>—</span></p>
       <p className={styles.note}>
-        {value === null
-          ? `Needs ${MIN_RMSSD_PAIRS} usable successive pairs; ${pairs} available.`
-          : `From ${pairs} successive pairs.`}
-      </p>
-      <p className={styles.note}>
-        Root mean square of successive differences between the latest R-R intervals (300–2000 ms, differing by less than
-        200 ms). A very short window from an optical sensor, not ECG: it swings with breathing and movement and is not
-        comparable with your nightly RMSSD.
+        Unavailable from this short live snapshot. The documented HRV method needs a five-minute
+        window with verified beat continuity and enough usable intervals; the latest 20 intervals cannot establish it.
+        See Heart for stored HRV and its quality flags.
       </p>
       <button type="button" className={styles.why} onClick={() => explain.open('rmssd')}><Icon name="book" size={16} />Method and citations</button>
     </Card>

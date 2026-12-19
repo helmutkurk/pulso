@@ -41,22 +41,3 @@ export function appendHr(points: HrPoint[], status: LiveStatus): HrPoint[] {
   const gap: HrPoint[] = last && t - last.t > GAP_S ? [{ t: last.t + 1, bpm: null }] : []
   return [...points, ...gap, { t, bpm: status.hr_bpm }].filter((p) => p.t >= t - HISTORY_S)
 }
-
-export const MIN_RMSSD_PAIRS = 10
-
-/**
- * RMSSD of the latest live intervals with the pair rules of the catalogued `rmssd` method:
- * successive 300-2000 ms intervals differing by less than 200 ms, at least 10 pairs.
- */
-export function rollingRmssd(rr: number[]): { value: number | null; pairs: number } {
-  const valid = (x: number) => x >= 300 && x <= 2000
-  let sum = 0
-  let pairs = 0
-  for (let i = 1; i < rr.length; i++) {
-    const d = rr[i] - rr[i - 1]
-    if (!valid(rr[i]) || !valid(rr[i - 1]) || Math.abs(d) >= 200) continue
-    sum += d * d
-    pairs += 1
-  }
-  return { value: pairs >= MIN_RMSSD_PAIRS ? Math.sqrt(sum / pairs) : null, pairs }
-}

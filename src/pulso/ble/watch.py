@@ -35,6 +35,7 @@ from pulso.operations import (
     live_wanted_path,
     live_yield_path,
     load_settings,
+    watcher_lock,
 )
 from pulso.pipeline import recompute
 from pulso.protocol.heart_rate import HeartRateMeasurement
@@ -416,6 +417,7 @@ class Watcher:
         finally:
             conn.close()
         if sampled:  # not reached when the watcher itself is being stopped
+            self._publish_resting("visible" if self.present else "away", self._resting_message())
             await asyncio.to_thread(_recompute, self.path)
         return stopped
 
@@ -468,15 +470,16 @@ class Watcher:
 
 
 async def watch(path: Path) -> None:
-    loop = asyncio.get_running_loop()
-    task = asyncio.current_task()
-    assert task is not None
-    loop.add_signal_handler(signal.SIGTERM, task.cancel)
-    watcher = Watcher(path)
-    try:
-        await watcher.run()
-    except asyncio.CancelledError:
-        watcher.live.remove()  # a stopped watcher must read as off, not as its last state
-        raise
-    finally:
-        loop.remove_signal_handler(signal.SIGTERM)
+    with watcher_lock():
+        loop = asyncio.get_running_loop()
+        task = asyncio.current_task()
+        assert task is not None
+        loop.add_signal_handler(signal.SIGTERM, task.cancel)
+        watcher = Watcher(path)
+        try:
+            await watcher.run()
+        finally:
+            try:
+                watcher.live.remove()  # only the owning watcher may remove its state
+            finally:
+                loop.remove_signal_handler(signal.SIGTERM)

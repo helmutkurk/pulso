@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { liveStatus } from '../test-live'
-import { appendHr, rollingRmssd } from './live'
+import { appendHr } from './live'
 import { useLiveStream } from './useLiveStream'
 
 class FakeEventSource {
@@ -70,11 +70,4 @@ it('keeps five minutes of heart rate and marks gaps', () => {
   expect(points).toEqual([{ t: 1000, bpm: 60 }, { t: 1001, bpm: null }, { t: 1060, bpm: 70 }])
   points = appendHr(points, liveStatus({ hr_bpm: 80, hr_ms: 1_360_000 }))
   expect(points.map((p) => p.bpm)).toEqual([70, null, 80])
-})
-
-it('computes RMSSD only from ten usable successive pairs', () => {
-  const alternating = Array.from({ length: 11 }, (_, i) => (i % 2 ? 1050 : 950))
-  expect(rollingRmssd(alternating)).toEqual({ value: 100, pairs: 10 })
-  expect(rollingRmssd(alternating.slice(1))).toEqual({ value: null, pairs: 9 })
-  expect(rollingRmssd([...alternating, 1600]).pairs).toBe(10)
 })

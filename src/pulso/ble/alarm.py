@@ -287,7 +287,7 @@ test_buzz_async.__test__ = False  # type: ignore[attr-defined]  # not a pytest t
 
 def _locked(run: Callable[[], AlarmResult]) -> AlarmResult:
     try:
-        with collection_lock():
+        with collection_lock(preempt_live=False):
             return run()
     except BlockingIOError:
         return AlarmResult(
@@ -341,7 +341,9 @@ async def reconcile_async(
             plan.action,
             AlarmResult(AlarmOutcome.NOT_IN_RANGE, "No strap is configured; run pulso setup."),
         )
-    guard: AbstractContextManager[None] = nullcontext() if locked else collection_lock()
+    guard: AbstractContextManager[None] = (
+        nullcontext() if locked else collection_lock(preempt_live=False)
+    )
     try:
         with guard:
             if plan.due is not None:

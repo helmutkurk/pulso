@@ -419,8 +419,12 @@ def _cmd_watch(args: argparse.Namespace) -> int:
     from pulso.ble.watch import watch
 
     logging.basicConfig(level=logging.INFO)
-    with contextlib.suppress(KeyboardInterrupt, asyncio.CancelledError):
-        asyncio.run(watch(db_path(args.db)))
+    try:
+        with contextlib.suppress(KeyboardInterrupt, asyncio.CancelledError):
+            asyncio.run(watch(db_path(args.db)))
+    except BlockingIOError:
+        print("pulso watch: another watcher is already running", file=sys.stderr)
+        return 1
     return 0
 
 

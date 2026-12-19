@@ -110,11 +110,22 @@ def _streaming() -> bool:
 
 
 @contextmanager
-def collection_lock() -> Iterator[None]:
+def watcher_lock() -> Iterator[None]:
+    """Only one watcher may publish or remove the shared live state."""
+    with _flock("watch.lock") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            yield
+        finally:
+            fcntl.flock(stream, fcntl.LOCK_UN)
+
+
+@contextmanager
+def collection_lock(*, preempt_live: bool = True) -> Iterator[None]:
     """One flock shared by CLI, API, watcher and live capture.
 
     Busy raises BlockingIOError at once, except when the holder is the watcher's on-demand
-    live stream: that one is asked to stop and waited for.
+    live stream: that one is asked to stop and waited for unless ``preempt_live`` is false.
     """
     deadline = time.monotonic() + _PREEMPT_WAIT_S
     with _flock("collection.lock") as stream:
@@ -125,7 +136,7 @@ def collection_lock() -> Iterator[None]:
                 fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 break
             except BlockingIOError:
-                if not streaming or time.monotonic() >= deadline:
+                if not preempt_live or not streaming or time.monotonic() >= deadline:
                     raise
                 touch(live_yield_path())
                 time.sleep(0.5)

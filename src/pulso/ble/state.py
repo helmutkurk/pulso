@@ -39,19 +39,26 @@ class LivePublisher:
 
     def sample(self, measurement: HeartRateMeasurement) -> None:
         state = self.state
+        observed_ms = time.time_ns() // 1_000_000
+        if (
+            state.hr_ms is not None
+            and not 0 <= observed_ms - state.hr_ms <= SAMPLE_MAX_AGE_S * 1000
+        ):
+            state.rr_ms = []
         worn = measurement.contact is not False
         state.phase = "live"
         state.message = None if worn else "The strap reports no skin contact."
         state.hr_bpm = measurement.hr or None if worn else None
-        state.hr_ms = time.time_ns() // 1_000_000
-        state.rr_ms = [*state.rr_ms, *measurement.rr_ms][-RR_KEPT:] if worn else []
+        state.hr_ms = observed_ms
+        usable_rr = worn and bool(measurement.rr_ms) and 0 not in measurement.rr_ms
+        state.rr_ms = [*state.rr_ms, *measurement.rr_ms][-RR_KEPT:] if usable_rr else []
         self.publish()
 
     def expire_sample(self) -> None:
-        """Never keep showing a heart rate that stopped arriving."""
+        """Never keep showing measurements that stopped arriving."""
         state = self.state
         limit_ms = time.time() * 1000 - SAMPLE_MAX_AGE_S * 1000
-        if state.hr_bpm is not None and (state.hr_ms or 0) < limit_ms:
+        if (state.hr_bpm is not None or state.rr_ms) and (state.hr_ms or 0) < limit_ms:
             state.hr_bpm, state.rr_ms = None, []
             self.publish()
 
