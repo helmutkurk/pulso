@@ -22,7 +22,7 @@ export interface DayContext {
 function Wordmark() {
   return (
     <span className={styles.wordmark}>
-      <img src="/favicon.svg" width={32} height={32} alt="" className={styles.logo} />
+      <span aria-hidden="true" className={styles.logo} />
       <span>pulso</span>
     </span>
   )
@@ -146,7 +146,7 @@ export function AppShell() {
         <div className={styles.column}>
           <header className={styles.topbar}>
             <div className={styles.heading}>
-              <img src="/favicon.svg" width={32} height={32} alt="Pulso" className={styles.brandMobile} />
+              <span role="img" aria-label="Pulso" className={styles.brandMobile} />
               <IconChip icon={current.icon} domain={current.domain} size={22} />
               <h1 className={styles.title}>{current.title}</h1>
             </div>

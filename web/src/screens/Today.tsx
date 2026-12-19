@@ -169,7 +169,7 @@ function Vitals({ day, trends }: { day: DaySummary; trends: Trends }) {
     <>
       {VITALS.map((v) => {
         const m = metric(day, v.id)
-        const points = trends[v.id]?.points.slice(-7) ?? []
+        const points = trends[v.id]?.points.slice(-14) ?? []
         const isDuration = v.id === 'total_sleep_time'
         const value = m.value === null ? null : isDuration ? formatDuration(m.value) : formatNumber(m.value, v.digits)
         const delta = m.deviation?.delta ?? null
@@ -202,7 +202,7 @@ function Vitals({ day, trends }: { day: DaySummary; trends: Trends }) {
             evidence={m.evidence}
             coveragePct={m.coverage_pct}
             spark={
-              points.filter((p) => p.value !== null).length > 1 ? (
+              points.filter((p) => p.value !== null).length >= 3 ? (
                 <Sparkline
                   values={points.map((p) => p.value)}
                   baselineLow={points.map((p) => p.baseline_low)}

@@ -10,7 +10,7 @@ export function GapNote({ m }: { m: MetricValue }) {
   const { why, next } = gapOf(m)
   return (
     <span className={styles.insufficient}>
-      <span className={styles.why}>{why}</span>
+      <span className={styles.why}>{why}</span>{' '}
       <span className={styles.why}>Next: {next}</span>
     </span>
   )

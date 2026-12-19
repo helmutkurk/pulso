@@ -4,7 +4,11 @@
   position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: var(--space-5);
   padding: var(--space-5) var(--space-4);
 }
-.logo { border-radius: var(--radius-md); flex: none; }
+.logo, .brandMobile {
+  width: 32px; height: 32px; flex: none; background: var(--accent);
+  mask: url('../../../packaging/pulso.svg') center / contain no-repeat;
+}
+.logo { display: block; }
 .heading { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .brandMobile { display: none; border-radius: var(--radius-sm); }
 .wordmark { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-xl); font-weight: var(--weight-bold); letter-spacing: -0.01em; padding-left: var(--space-2); }

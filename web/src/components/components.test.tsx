@@ -66,7 +66,7 @@ describe('MetricCard', () => {
   it('shows an em dash and the reason for a null value, with a delta marker otherwise', () => {
     wrap(<MetricCard label="HRV (RMSSD)" metricId="rmssd" value={null} quality="insufficient" metric={{ ...(fixture.metrics.rmssd as MetricValue), value: null, reasons: [{ code: 'no_eligible_sleep_episode', text: 'Needs 4 h of sleep; found 1 h.' }] }} />)
     expect(screen.getByText('—')).toBeInTheDocument()
-    expect(screen.getByText('Needs 4 h of sleep; found 1 h.')).toBeInTheDocument()
+    expect(screen.getByText('Needs 4 h of sleep; found 1 h.').parentElement).toHaveTextContent('Needs 4 h of sleep; found 1 h. Next: Wear the strap tonight with the PC nearby, then sync.')
     expect(screen.getByText('Next: Wear the strap tonight with the PC nearby, then sync.')).toBeInTheDocument()
     expect(screen.getByText('Calibrating')).toBeInTheDocument()
   })

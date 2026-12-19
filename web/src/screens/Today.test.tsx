@@ -137,3 +137,32 @@ describe('Overview', () => {
     expect(container.textContent).toMatchInlineSnapshot(`"No data for this dayNo heart-rate history was found for 2024-01-29. Sync your strap or import a local export.Open Data & Sync"`)
   })
 })
+
+
+describe('Overview vital trends', () => {
+  it.each([{ values: [] }, { values: [50] }, { values: [50, null, 52] }])('hides a trend with fewer than three values: $values', async ({ values }) => {
+    vi.mocked(api.trend).mockResolvedValue(trend(values))
+    show(dayWith(HEADLINE))
+    await screen.findByRole('article', { name: 'Resting HR' })
+    expect(screen.queryByTestId('sparkline')).not.toBeInTheDocument()
+  })
+
+  it('shows a trend once three usable values exist', async () => {
+    vi.mocked(api.trend).mockResolvedValue(trend([50, 51, 52]))
+    show(dayWith(HEADLINE))
+    const sparks = await screen.findAllByTestId('sparkline')
+    expect(sparks).toHaveLength(4)
+    expect(sparks[0].querySelector('polyline')?.getAttribute('points')?.split(' ')).toHaveLength(3)
+  })
+
+  it('shows the last fourteen days and preserves missing days', async () => {
+    vi.mocked(api.trend).mockResolvedValue(trend([10, ...Array<number>(12).fill(50), null, 52]))
+    show(dayWith(HEADLINE))
+    const sparks = await screen.findAllByTestId('sparkline')
+    expect(sparks).toHaveLength(4)
+    const segments = sparks[0].querySelectorAll('polyline')
+    expect(segments).toHaveLength(2)
+    expect(segments[0].getAttribute('points')?.split(' ')).toHaveLength(12)
+    expect(segments[1].getAttribute('points')?.split(' ')).toHaveLength(1)
+  })
+})

@@ -71,7 +71,7 @@ function InputCard({ input, trend, day }: { input: Input; trend: Trend; day?: Da
       coveragePct={trend.points.find((p) => p.date === latest_date)?.coverage_pct}
       spark={
         <>
-          {values.length > 1 && (
+          {values.length >= 3 && (
             <Sparkline
               values={trend.points.map((p) => p.value)}
               baselineLow={trend.points.map((p) => p.baseline_low)}

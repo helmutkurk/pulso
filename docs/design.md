@@ -17,8 +17,9 @@ Pulso is not affiliated with WHOOP and shares no assets, names or colour identit
 ## 2. Identity
 
 - Name treatment: lowercase **pulso** in the sans stack, weight 680, tracking −0.01em, beside the mark
-  of `packaging/pulso.svg` (yellow pulse spreading from a point on a dark tile). The same file is the
-  favicon (`web/public/favicon.svg`), the sidebar logo (32 px) and, below 768 px, the logo in the top bar.
+  of `packaging/pulso.svg` (a pulse trace on a transparent background). The header uses this asset
+  as a mask in the active theme’s accent colour, at 32 px in the sidebar and the mobile top bar.
+  The favicon (`web/public/favicon.svg`) carries the same artwork with light/dark teal colours.
 - Visual character: warm and calm. Ink-blue dark surfaces, soft card shadows, rounded cards, a domain
   colour per subject and large tabular numerals. On Omarchy the accent and the corner rounding follow the
   desktop (a desktop with rounding 0 gives square cards).
