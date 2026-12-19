@@ -11,7 +11,7 @@ web app (`127.0.0.1`). It has no cloud, no account, no telemetry. It is not affi
 - `src/pulso/store/` — SQLite schema, migrations, repositories, importers.
 - `src/pulso/analytics/` — metric algorithms (pure functions over numpy arrays), one module per domain.
 - `src/pulso/api/` — FastAPI app serving JSON and the built web app.
-- `src/pulso/cli.py` — `pulso sync | import-noop | serve | recompute`.
+- `src/pulso/cli.py` — `pulso sync | import-noop | serve | recompute | alarm ...`.
 - `web/` — React + TypeScript + Vite + uPlot single-page app.
 - `docs/protocol.md` — clean-room protocol facts (the ONLY protocol source implementers may read).
 - `docs/science.md` — metric catalogue: formulas, citations, inputs, limits (the ONLY algorithm source).
@@ -29,8 +29,10 @@ NOT compatible with that. Therefore:
 ## Strap safety contract (hard)
 - Allowed writes to the strap: CLIENT_HELLO (145), TOGGLE_REALTIME_HR (3), SEND_R10_R11_REALTIME (63),
   GET_DATA_RANGE (34), SEND_HISTORICAL_DATA (22), HISTORICAL_DATA_RESULT ack (23), GET_BATTERY_LEVEL,
-  GET_CLOCK, REPORT_VERSION_INFO. Anything else is forbidden: firmware/DFU, factory reset, reboot,
-  power cycle, ship mode, force trim, clock writes, config writes, haptics.
+  GET_CLOCK, REPORT_VERSION_INFO, and (owner-authorised 2026-12-19) RUN_HAPTIC_PATTERN_MAVERICK (19),
+  SET_ALARM_TIME (66) and DISABLE_ALARM (69), each with a strict body check. Anything else is forbidden:
+  firmware/DFU, factory reset, reboot, power cycle, ship mode, force trim, clock writes, name/config
+  writes.
 - An ack (23) is sent ONLY after the chunk it confirms is committed durably (SQLite WAL,
   synchronous=FULL). A `--no-ack` mode must exist and is the default for anything experimental.
 - Hardware tests are never run by agents; tests use synthetic frames built by our own encoder.

@@ -134,3 +134,22 @@ export function summarize(values: (number | null)[]): { min: number; max: number
   if (v.length === 0) return null
   return { min: Math.min(...v), max: Math.max(...v), mean: v.reduce((a, b) => a + b, 0) / v.length, n: v.length }
 }
+
+/** "Tue 06:45" in the given zone. */
+export function formatWhen(ts: number, timeZone?: string): string {
+  const day = new Date(ts * 1000).toLocaleDateString('en-GB', { weekday: 'short', timeZone })
+  return `${day} ${formatClock(ts, timeZone)}`
+}
+
+const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
+export type Weekday = (typeof WEEKDAYS)[number]
+export const ALL_WEEKDAYS: readonly Weekday[] = WEEKDAYS
+
+/** "Every day", "Weekdays", "Weekends" or the day names; a one-off alarm shows its date. */
+export function describeSchedule(days: readonly string[], onceDate: string | null): string {
+  if (onceDate) return `Once on ${onceDate}`
+  if (days.length === 7) return 'Every day'
+  if (days.length === 5 && !days.includes('sat') && !days.includes('sun')) return 'Weekdays'
+  if (days.length === 2 && days.includes('sat') && days.includes('sun')) return 'Weekends'
+  return days.map((d) => d[0].toUpperCase() + d.slice(1)).join(' ')
+}

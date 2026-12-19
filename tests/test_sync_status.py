@@ -73,6 +73,8 @@ def test_coverage_cache_follows_inserts_ignored_duplicates_and_backfill(tmp_path
     conn.execute("DROP TRIGGER hr_coverage_insert")
     conn.execute("DROP TABLE hr_coverage_daily")
     conn.execute("DROP INDEX idx_raw_frames_recv")
+    conn.execute("DROP TABLE alarms")  # created by the later migration 13
+    conn.execute("DROP TABLE alarm_strap")
     conn.execute("PRAGMA user_version = 11")
     conn.close()
     conn = connect(path)

@@ -19,6 +19,7 @@ synthetic data. Run `make screenshots` outside the agent sandbox after building 
 ## Features
 
 - History offload from the strap, with a strict command allow-list and a `--no-ack` mode.
+- Strap alarms: the strap vibrates at a set time, with a test buzz (see "Strap alarms").
 - Import of an existing NOOP sync database.
 - Screens for today, sleep, heart, HRV and recovery, activity and load, trends, data quality.
 - Every metric comes with its method, citation, quality flag and limitation.
@@ -158,9 +159,10 @@ uv run pulso import-noop /path/to/whoop.db
 
 - Allowed writes to the strap: client hello, realtime heart-rate and sensor stream toggles (used
   to switch them off), data range, historical data request, historical data acknowledgement,
-  battery level, clock read and version info.
+  battery level, clock read and version info, plus (owner-authorised 2026-12-19) a haptic pattern,
+  setting one alarm time and disabling alarms.
 - Never: firmware or DFU, factory reset, reboot, power cycle, ship mode, force trim, clock or
-  configuration writes, haptics.
+  name/configuration writes.
 - Every write passes one guard that refuses anything else. Automated tests never touch hardware.
 
 ## Not a medical device
@@ -202,6 +204,35 @@ Local stores use private database/sidecar permissions. Newly created data direct
 private; existing custom parent directories are not chmodded. Choose a private override
 path: a shared writable parent still permits other users to replace files. Import uploads
 are limited to 64 MiB including multipart overhead.
+
+## Strap alarms
+
+Pulso can make the strap vibrate at a time you set. The strap holds one alarm time and cannot be read
+back on the verified firmware (WHOOP 5.0, 50.44.1.0), so Pulso keeps the schedule in its own database
+and writes only the next alarm to the strap, in a short session, when the strap is in range.
+`pulso watch` and every `pulso sync` re-arm the next due alarm when the armed one has passed or changed.
+
+- The strap vibrates at the time even if this PC is off, once the alarm has been armed while the strap
+  was in range. A repeating alarm is armed again for its next occurrence only when the strap is next seen
+  by this PC. Keep a backup alarm for anything critical.
+- Arming reads the strap clock first and refuses if it differs from the PC by more than 120 s. Pulso
+  never sets the strap clock.
+- Status is shown honestly: armed on strap at a time, or pending because the strap was not in range, or
+  failed with the reason.
+- Alarms never overlap a sync, the watcher's collection or a live capture: they share the collection lock.
+
+```bash
+pulso alarm add 06:45 --days mon,tue,wed,thu,fri --label Work --duration 30
+pulso alarm add 05:30 --once 2027-01-02
+pulso alarm list            # status per alarm; add --json for machine output
+pulso alarm disable 1       # or enable / remove
+pulso alarm sync            # arm the next due alarm now; exit 1 if the strap refused
+pulso alarm test            # one short vibration; exit 1 if it failed
+```
+
+`add`, `remove`, `enable` and `disable` store the change and then try to arm; `--no-arm` only stores it.
+Times are 24-hour, in the profile time zone. Vibration is 5–60 s. The web app has an Alarms screen with
+the same actions and a "Next alarm" line on the Overview.
 
 ## Daily use
 

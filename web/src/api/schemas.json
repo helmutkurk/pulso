@@ -217,6 +217,242 @@
   ],
   "description": ""
  },
+ "AlarmWrite": {
+  "type": "object",
+  "properties": {
+   "time": {
+    "type": "string",
+    "description": "HH:MM, 24 hours, local to the profile time zone."
+   },
+   "days": {
+    "type": "array",
+    "items": {
+     "type": "string",
+     "enum": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+     ]
+    },
+    "description": "Weekdays of a repeating alarm; empty for a one-off alarm."
+   },
+   "once_date": {
+    "type": "string",
+    "nullable": true,
+    "description": "YYYY-MM-DD of a one-off alarm; null when repeating."
+   },
+   "label": {
+    "type": "string",
+    "description": "At most 60 printable characters, may be empty."
+   },
+   "duration_s": {
+    "type": "integer",
+    "minimum": 5,
+    "maximum": 60,
+    "description": "Vibration length in seconds."
+   },
+   "enabled": {
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "time",
+   "days",
+   "once_date",
+   "label",
+   "duration_s",
+   "enabled"
+  ],
+  "description": "Exactly one of days (non-empty) or once_date is set."
+ },
+ "AlarmItem": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "integer"
+   },
+   "label": {
+    "type": "string"
+   },
+   "time": {
+    "type": "string"
+   },
+   "days": {
+    "type": "array",
+    "items": {
+     "type": "string",
+     "enum": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+     ]
+    }
+   },
+   "once_date": {
+    "type": "string",
+    "nullable": true
+   },
+   "enabled": {
+    "type": "boolean"
+   },
+   "duration_s": {
+    "type": "integer",
+    "minimum": 5,
+    "maximum": 60
+   },
+   "next_at": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Next occurrence (unix seconds); null when disabled or past."
+   },
+   "status": {
+    "type": "string",
+    "enum": [
+     "armed",
+     "pending",
+     "failed",
+     "waiting",
+     "disabled",
+     "expired"
+    ],
+    "description": "armed: the strap holds it. pending: not armed yet (strap not in range). failed: the strap or clock refused it. waiting: a later alarm or more than 7 days ahead."
+   },
+   "status_reason": {
+    "type": "string",
+    "nullable": true
+   },
+   "armed_for": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Occurrence (unix seconds) the strap was armed for."
+   }
+  },
+  "required": [
+   "id",
+   "label",
+   "time",
+   "days",
+   "once_date",
+   "enabled",
+   "duration_s",
+   "next_at",
+   "status",
+   "status_reason",
+   "armed_for"
+  ],
+  "description": ""
+ },
+ "AlarmNext": {
+  "type": "object",
+  "properties": {
+   "alarm_id": {
+    "type": "integer"
+   },
+   "at": {
+    "type": "integer"
+   },
+   "label": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "alarm_id",
+   "at",
+   "label"
+  ],
+  "description": ""
+ },
+ "AlarmArmed": {
+  "type": "object",
+  "properties": {
+   "alarm_id": {
+    "type": "integer",
+    "nullable": true
+   },
+   "at": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "alarm_id",
+   "at"
+  ],
+  "description": ""
+ },
+ "AlarmList": {
+  "type": "object",
+  "properties": {
+   "timezone": {
+    "type": "string"
+   },
+   "alarms": {
+    "type": "array",
+    "items": {
+     "$ref": "AlarmItem"
+    }
+   },
+   "next": {
+    "$ref": "AlarmNext",
+    "nullable": true
+   },
+   "armed": {
+    "$ref": "AlarmArmed",
+    "nullable": true,
+    "description": "Pulso's own record of what it armed; the strap cannot be read back."
+   },
+   "note": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "timezone",
+   "alarms",
+   "next",
+   "armed",
+   "note"
+  ],
+  "description": ""
+ },
+ "AlarmAction": {
+  "type": "object",
+  "properties": {
+   "ok": {
+    "type": "boolean"
+   },
+   "outcome": {
+    "type": "string",
+    "enum": [
+     "ok",
+     "unchanged",
+     "not_in_range",
+     "connection_failed",
+     "clock_skew",
+     "clock_unreadable",
+     "no_response",
+     "rejected",
+     "invalid"
+    ],
+    "description": "unchanged: the strap already held the right alarm; nothing was written."
+   },
+   "message": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "ok",
+   "outcome",
+   "message"
+  ],
+  "description": ""
+ },
  "HabitCreate": {
   "type": "object",
   "properties": {

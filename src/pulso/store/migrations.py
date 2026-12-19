@@ -251,6 +251,36 @@ MIGRATIONS: tuple[str, ...] = (
     END;
     CREATE INDEX idx_raw_frames_recv ON raw_frames(device_id, recv_ms);
     """,
+    # 13: strap alarms. The strap holds one alarm time and cannot be read back, so Pulso keeps
+    # the schedule (alarms) and its own record of what it armed (alarm_strap, single row).
+    """
+    CREATE TABLE alarms (
+        id INTEGER PRIMARY KEY,
+        label TEXT NOT NULL DEFAULT '',
+        time TEXT NOT NULL,
+        days INTEGER NOT NULL DEFAULT 0,
+        once_date TEXT,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        duration_s INTEGER NOT NULL DEFAULT 30,
+        last_armed_epoch INTEGER,
+        last_result TEXT,
+        created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+        CHECK ((days = 0) = (once_date IS NOT NULL))
+    );
+    CREATE TABLE alarm_strap (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        armed_alarm_id INTEGER,
+        armed_epoch INTEGER,
+        armed_duration_s INTEGER,
+        armed_at INTEGER,
+        attempt_epoch INTEGER,
+        attempt_duration_s INTEGER,
+        attempt_at INTEGER,
+        attempt_result TEXT,
+        attempt_detail TEXT
+    );
+    INSERT INTO alarm_strap (id) VALUES (1);
+    """,
 )
 
 SCHEMA_VERSION = len(MIGRATIONS)

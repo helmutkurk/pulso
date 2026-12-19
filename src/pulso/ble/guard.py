@@ -5,6 +5,7 @@ AGENTS.md allowlist. An ACK (command 23) additionally needs a one-shot authorisa
 for its exact token, granted only after the chunk it confirms was committed.
 """
 
+import time
 from collections.abc import Awaitable, Callable
 
 from pulso.protocol import ForbiddenCommandError, FrameError, build_command, parse_frame
@@ -13,13 +14,15 @@ from pulso.protocol.commands import (
     CMD_HISTORICAL_DATA_RESULT,
     END_DATA_LEN,
     PACKET_COMMAND,
+    body_length,
     build_history_ack,
 )
 from pulso.protocol.frame import REQUEST_HEADER
 
 WriteFn = Callable[[bytes], Awaitable[None]]
 
-_CANDIDATE_BODIES = (b"\x00", b"\x01")
+# An alarm frame is built moments before it is written; tolerate that delay, no more.
+_ALARM_GRACE_S = 30
 
 
 def check_outgoing(frame: bytes, no_ack: bool, authorized_tokens: set[bytes]) -> int:
@@ -43,12 +46,12 @@ def check_outgoing(frame: bytes, no_ack: bool, authorized_tokens: set[bytes]) ->
         if token not in authorized_tokens:
             raise ForbiddenCommandError("ACK token was not authorised by a durable commit")
         return command
-    for body in _CANDIDATE_BODIES:
-        try:
-            if frame == build_command(command, sequence, body):
-                return command
-        except ForbiddenCommandError:
-            continue
+    body = bytes(inner[3 : 3 + body_length(command)])
+    try:
+        if frame == build_command(command, sequence, body, now=time.time() - _ALARM_GRACE_S):
+            return command
+    except ForbiddenCommandError:
+        pass
     raise ForbiddenCommandError(f"invalid body for command {command}")
 
 

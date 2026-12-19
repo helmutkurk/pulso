@@ -1132,6 +1132,8 @@ HISTORY_HEAD: dict[str, Schema] = {
     "stale_days": F(COUNT, "Stored days that predate a metric; 'pulso recompute' fills them."),
 }
 
+ALARM_DAY = enum("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
 SCHEMAS: dict[str, Schema] = {
     "CycleUpdate": obj({"cycle_day": _s("integer", minimum=1, maximum=366)}),
     "CycleSensor": obj({"value": null(NUM), "quality": ref("Quality"), "reason": STR}),
@@ -1178,6 +1180,68 @@ SCHEMAS: dict[str, Schema] = {
             "why": STR,
             "limitation": STR,
             "items": arr(ref("JournalHabit")),
+        }
+    ),
+    "AlarmWrite": obj(
+        {
+            "time": F(STR, "HH:MM, 24 hours, local to the profile time zone."),
+            "days": F(arr(ALARM_DAY), "Weekdays of a repeating alarm; empty for a one-off alarm."),
+            "once_date": F(null(STR), "YYYY-MM-DD of a one-off alarm; null when repeating."),
+            "label": F(STR, "At most 60 printable characters, may be empty."),
+            "duration_s": F(_s("integer", minimum=5, maximum=60), "Vibration length in seconds."),
+            "enabled": BOOL,
+        },
+        "Exactly one of days (non-empty) or once_date is set.",
+    ),
+    "AlarmItem": obj(
+        {
+            "id": INT,
+            "label": STR,
+            "time": STR,
+            "days": arr(ALARM_DAY),
+            "once_date": null(STR),
+            "enabled": BOOL,
+            "duration_s": _s("integer", minimum=5, maximum=60),
+            "next_at": F(null(INT), "Next occurrence (unix seconds); null when disabled or past."),
+            "status": F(
+                enum("armed", "pending", "failed", "waiting", "disabled", "expired"),
+                "armed: the strap holds it. pending: not armed yet (strap not in range). "
+                "failed: the strap or clock refused it. waiting: a later alarm or more than "
+                "7 days ahead.",
+            ),
+            "status_reason": null(STR),
+            "armed_for": F(null(INT), "Occurrence (unix seconds) the strap was armed for."),
+        }
+    ),
+    "AlarmNext": obj({"alarm_id": INT, "at": INT, "label": STR}),
+    "AlarmArmed": obj({"alarm_id": null(INT), "at": INT}),
+    "AlarmList": obj(
+        {
+            "timezone": STR,
+            "alarms": arr(ref("AlarmItem")),
+            "next": null(ref("AlarmNext")),
+            "armed": F(null(ref("AlarmArmed")), "Pulso's own record of what it armed; the strap cannot be read back."),
+            "note": STR,
+        }
+    ),
+    "AlarmAction": obj(
+        {
+            "ok": BOOL,
+            "outcome": F(
+                enum(
+                    "ok",
+                    "unchanged",
+                    "not_in_range",
+                    "connection_failed",
+                    "clock_skew",
+                    "clock_unreadable",
+                    "no_response",
+                    "rejected",
+                    "invalid",
+                ),
+                "unchanged: the strap already held the right alarm; nothing was written.",
+            ),
+            "message": STR,
         }
     ),
     "HabitCreate": obj({"name": STR}),
@@ -4856,6 +4920,45 @@ def fixtures() -> list[FixtureSpec]:
             ("habit_answer_request", "HabitAnswer", {"answer": True}),
         ]
     )
+    from pulso.store import alarms as alarm_store
+    from pulso.store import connect
+
+    alarm_conn = connect(":memory:")
+    alarm_conn.execute("UPDATE profile SET timezone=? WHERE id=1", (TZ_NAME,))
+    alarm_now = NOW_LOCAL.timestamp()
+    alarm_store.add(
+        alarm_conn, "06:45", days=("mon", "tue", "wed", "thu", "fri"), label="Work", now=alarm_now
+    )
+    alarm_store.add(alarm_conn, "09:30", days=("sat", "sun"), duration_s=20, now=alarm_now)
+    alarm_store.add(
+        alarm_conn, "05:30", once_date="2024-02-02", label="Flight", enabled=False, now=alarm_now
+    )
+    first = alarm_store.next_due(alarm_conn, alarm_now)
+    assert first is not None
+    alarm_store.record_armed(alarm_conn, first, alarm_now)
+    out.extend(
+        [
+            ("alarms", "AlarmList", alarm_store.view(alarm_conn, alarm_now)),
+            (
+                "alarm_write_request",
+                "AlarmWrite",
+                {
+                    "time": "06:45",
+                    "days": ["mon", "tue", "wed", "thu", "fri"],
+                    "once_date": None,
+                    "label": "Work",
+                    "duration_s": 30,
+                    "enabled": True,
+                },
+            ),
+            (
+                "alarm_action",
+                "AlarmAction",
+                {"ok": True, "outcome": "ok", "message": "Confirmed by the strap."},
+            ),
+        ]
+    )
+    alarm_conn.close()
     from pulso.api.cycle import view as cycle_view
     from pulso.api.queries import Context
     from pulso.pipeline import Capabilities
@@ -4877,6 +4980,12 @@ def fixtures() -> list[FixtureSpec]:
 
 
 ENDPOINT_PATHS = [
+    "GET /api/alarms",
+    "POST /api/alarms",
+    "PUT /api/alarms/{id}",
+    "DELETE /api/alarms/{id}",
+    "POST /api/alarms/test",
+    "POST /api/alarms/sync",
     "GET /api/cycle/{date}",
     "PUT /api/cycle/{date}",
     "DELETE /api/cycle/{date}",

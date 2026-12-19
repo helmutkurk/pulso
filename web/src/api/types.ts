@@ -56,6 +56,65 @@ export interface Journal {
   items: JournalHabit[];
 }
 
+/** Exactly one of days (non-empty) or once_date is set. */
+export interface AlarmWrite {
+  /** HH:MM, 24 hours, local to the profile time zone. */
+  time: string;
+  /** Weekdays of a repeating alarm; empty for a one-off alarm. */
+  days: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+  /** YYYY-MM-DD of a one-off alarm; null when repeating. */
+  once_date: string | null;
+  /** At most 60 printable characters, may be empty. */
+  label: string;
+  /** Vibration length in seconds. */
+  duration_s: number;
+  enabled: boolean;
+}
+
+export interface AlarmItem {
+  id: number;
+  label: string;
+  time: string;
+  days: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+  once_date: string | null;
+  enabled: boolean;
+  duration_s: number;
+  /** Next occurrence (unix seconds); null when disabled or past. */
+  next_at: number | null;
+  /** armed: the strap holds it. pending: not armed yet (strap not in range). failed: the strap or clock refused it. waiting: a later alarm or more than 7 days ahead. */
+  status: "armed" | "pending" | "failed" | "waiting" | "disabled" | "expired";
+  status_reason: string | null;
+  /** Occurrence (unix seconds) the strap was armed for. */
+  armed_for: number | null;
+}
+
+export interface AlarmNext {
+  alarm_id: number;
+  at: number;
+  label: string;
+}
+
+export interface AlarmArmed {
+  alarm_id: number | null;
+  at: number;
+}
+
+export interface AlarmList {
+  timezone: string;
+  alarms: AlarmItem[];
+  next: AlarmNext | null;
+  /** Pulso's own record of what it armed; the strap cannot be read back. */
+  armed: AlarmArmed | null;
+  note: string;
+}
+
+export interface AlarmAction {
+  ok: boolean;
+  /** unchanged: the strap already held the right alarm; nothing was written. */
+  outcome: "ok" | "unchanged" | "not_in_range" | "connection_failed" | "clock_skew" | "clock_unreadable" | "no_response" | "rejected" | "invalid";
+  message: string;
+}
+
 export interface HabitCreate {
   name: string;
 }

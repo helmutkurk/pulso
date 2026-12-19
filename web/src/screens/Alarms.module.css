@@ -1,0 +1,30 @@
+.muted { color: var(--text-muted); font-size: var(--text-sm); }
+.list { display: grid; gap: var(--space-3); margin-block: var(--space-3); }
+.alarm { border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3); display: grid; gap: var(--space-2); min-width: 0; }
+.alarm[data-enabled='false'] .time, .alarm[data-enabled='false'] .chips { opacity: 0.6; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); }
+.time { font-size: var(--text-xl); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.chip { padding: 2px var(--space-2); border-radius: var(--radius-pill); border: 1px solid var(--border); font-size: var(--text-sm); color: var(--text-faint); }
+.chip[data-on='true'] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.label { overflow-wrap: anywhere; }
+.status { font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
+.status[data-status='armed'] { color: var(--status-ok); }
+.status[data-status='pending'], .status[data-status='waiting'] { color: var(--status-warn); }
+.status[data-status='failed'] { color: var(--status-error); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.toggle { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); cursor: pointer; }
+.toggle input { width: 22px; height: 22px; accent-color: var(--accent); }
+.button, .primary, .chipButton, .input { min-height: var(--target-min); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font: inherit; }
+.button, .primary, .chipButton { cursor: pointer; }
+.primary { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); font-weight: var(--weight-medium); }
+.button[aria-pressed='true'], .chipButton[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.chipButton { border-radius: var(--radius-pill); min-width: 3.25rem; }
+.button:disabled, .primary:disabled, .input:disabled { opacity: 0.6; cursor: default; }
+.button:focus-visible, .primary:focus-visible, .chipButton:focus-visible, .input:focus-visible, .toggle input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.form { display: grid; gap: var(--space-4); max-width: 32rem; }
+.field { display: grid; gap: var(--space-1); }
+.input { width: 100%; max-width: 100%; }
+.fieldset { margin: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); min-width: 0; display: grid; gap: var(--space-3); }
+.fieldset legend { padding-inline: var(--space-2); }
+@media (max-width: 767px) { .time { font-size: var(--text-lg); } }

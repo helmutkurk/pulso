@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
+import { Alarms } from './screens/Alarms'
 import { Activity } from './screens/Activity'
 import { DataSync } from './screens/DataSync'
 import { Heart } from './screens/Heart'
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="trends" element={<Trends />} />
         <Route path="history" element={<History />} />
         <Route path="journal" element={<Journal />} />
+        <Route path="alarms" element={<Alarms />} />
         <Route path="reports" element={<Reports />} />
         <Route path="science" element={<Science />} />
         <Route path="data" element={<DataSync />} />

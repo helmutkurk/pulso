@@ -345,10 +345,13 @@ command. Unknown commands are rejected before any BLE write, regardless of name.
 | 3 / 03 | TOGGLE_REALTIME_HR | `00` off, `01` on | R, NF/NY; I, NC. Delivery must be observed separately. |
 | 7 / 07 | REPORT_VERSION_INFO | `00` legacy form | R, NF/NB. 5.0 can return a short stub or unsupported; not required for sync. |
 | 11 / 0B | GET_CLOCK, legacy/deprecated | `00` legacy form | R, LF reports replies; NB reports silence on other firmware. |
+| 19 / 13 | RUN_HAPTIC_PATTERN_MAVERICK | 12 bytes: `01`, pattern `2F 98 00 00 00 00 00 00`, `00 00`, loops−1 (u8, 0–7) | V, 2026-12-19; owner-authorised. See "Alarms and haptics". |
 | 22 / 16 | SEND_HISTORICAL_DATA | `00` | R, NF/NY/NB; starts asynchronous history. |
 | 23 / 17 | HISTORICAL_DATA_RESULT | `01` followed by the exact eight END-token bytes | R, NF/NY/NT; conditional permission only after durable commit. |
 | 26 / 1A | GET_BATTERY_LEVEL | `00` legacy form | R, NF/NT; body differs by generation. |
 | 34 / 22 | GET_DATA_RANGE | `00` compatible request; no semantic fields in NT's current contract | R/I, NT, NC, NF |
+| 66 / 42 | SET_ALARM_TIME | revision 4, 20 bytes, below | V, 2026-12-19; owner-authorised. Epoch within [now, now+7 days]. |
+| 69 / 45 | DISABLE_ALARM | `02 FF` (all alarms) only | V, 2026-12-19; owner-authorised. |
 | 63 / 3F | SEND_R10_R11_REALTIME | `00` off, `01` on | R, NB/NY on older flows; NC reports UNSUPPORTED on 5.0 50.42.1.0. |
 | 145 / 91 | CLIENT_HELLO / GET_HELLO | `01` revision used by fixed opener | R, N5/NF. Revision 3 exists but is unnecessary for Pulso. |
 | 147 / 93 | GET_CLOCK, modern 5.0 | `01` revision | I, NC/NT/LJ; resolves AGENTS.md's allowed GET_CLOCK operation for modern firmware. Not a clock write. |
@@ -366,9 +369,9 @@ tests, not request recipes. **P** policy; **I, NC, NJ, OK** names.
 
 | Numbers | Known operation/category; all forbidden |
 |---|---|
-| 10, 146 | Clock writes, legacy and modern |
+| 10, 146 | Clock writes, legacy and modern. 146 with an 8-byte body returned FAILURE on the maintainer's strap, so no clock write is implemented |
 | 15 | Forget bonds |
-| 19, 66, 68, 69, 73, 79, 122 | Maverick haptics, alarm writes/execution, legacy haptics, stop-haptics |
+| 68, 73, 79, 122 | Alarm execution, legacy haptics, stop-haptics (19, 66 and 69 are allowed since 2026-12-19; see the alarm section) |
 | 20 | Abort historical transfer; not included in this project's allowed writes |
 | 25, 33 | Force trim; set read pointer |
 | 29, 32 | Reboot; power cycle |
@@ -417,6 +420,35 @@ misread the u32 suffix. **I, NT; R for identity sensitivity, NB; P**.
 The modern clock's fraction represents hundredth-second quantization expressed
 in 32768 ticks/s. This scale must not be assigned to every unidentified subsecond
 field. Clock errors are retained; Pulso never repairs the strap clock. **I, NT; P**.
+
+## Alarms and haptics
+
+Evidence tag **V**: verified on the maintainer's strap (WHOOP 5.0, firmware 50.44.1.0), 2026-12-19, with the
+owner's authorisation to write alarms and haptics. Nothing else about other firmware is claimed. Frames are
+the usual type-35 commands (`[35][seq][cmd][body]`, built by `build_frame`); responses arrive as type 36 on
+`fd4b0003` with the layout of "Command layout and sequence correlation" (`[origin_seq][result][body]`;
+result 1 SUCCESS, 0 FAILURE, 2 PENDING, 3 UNSUPPORTED).
+
+| Command | Request body | Observed behaviour |
+|---|---|---|
+| RUN_HAPTIC_PATTERN_MAVERICK, 19 | 12 bytes: `01`, `2F 98 00 00 00 00 00 00`, `00 00`, loops−1 (u8, 0–7) | PENDING then SUCCESS; events 60 (HAPTICS_FIRED) and 100 (HAPTICS_TERMINATED) on `fd4b0004`. One buzz with loops−1 = 0. |
+| SET_ALARM_TIME, 66, revision 4 | 20 bytes: `04`, alarmId u8 (Pulso uses 1), epoch seconds u32 LE (UTC), subseconds u16 LE (0), haptic pattern `2F 98 00 00 00 00 00 00`, loopControl u16 LE `00 00`, overallLoop `07`, durationSeconds u8 (verified with 30 = `1E`) | SUCCESS; the alarm fired at the set time and vibrated for about 30 s. |
+| DISABLE_ALARM, 69 | `02 FF` (all alarms) | SUCCESS. |
+| GET_ALARM_TIME, 67 | `02 01` | FAILURE on this firmware: the armed alarm cannot be read back. Not in the allowlist. |
+| GET_CLOCK, 147 | `01` | Body `[origin_seq][1][rev][unix u32 LE][frac u16, 1/32768 s]`; the strap clock matched the PC within 0.1 s. |
+| SET_CLOCK, 146 | 8-byte body | FAILURE. Not implemented and not allowed. |
+
+Pulso's rules on top of these facts (**P**):
+
+- Only alarm slot 1 is relied upon. The strap holds one alarm time, so Pulso stores alarms itself and
+  writes the next due one; the strap is only the executor and Pulso records what it armed.
+- Before arming, read the clock (147). If |strap − PC| > 120 s, refuse with a clear message: the alarm would
+  fire at the wrong time. Pulso never repairs the clock.
+- Body validators: haptic loops−1 0–7; alarm duration 5–60 s and epoch within [now, now + 7 days]; disable
+  only `02 FF`. Any other byte fails closed before a write.
+- A session is hello, clock read, one command, disconnect, under the shared collection lock. It never
+  sends command 23, never requests history and never changes the realtime streams.
+- SUCCESS for command 66 means the strap accepted the alarm; firing at the set time was verified once.
 
 ## Historical offload
 

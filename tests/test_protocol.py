@@ -1,5 +1,6 @@
 import itertools
 import math
+import time
 
 import pytest
 
@@ -19,6 +20,7 @@ from pulso.protocol import (
     is_special_token,
     parse_frame,
 )
+from pulso.protocol.commands import alarm_body, haptic_body
 from pulso.protocol.records import (
     CommandResponse,
     ConsoleLog,
@@ -284,9 +286,65 @@ def test_type_54_is_opaque() -> None:
 
 
 def test_all_allowed_commands_build() -> None:
-    bodies = {3: [b"\x00", b"\x01"], 63: [b"\x00", b"\x01"], 145: [b"\x01"], 147: [b"\x01"]}
+    bodies = {
+        3: [b"\x00", b"\x01"],
+        63: [b"\x00", b"\x01"],
+        145: [b"\x01"],
+        147: [b"\x01"],
+        19: [haptic_body(1)],
+        66: [alarm_body(int(time.time()) + 600, 30)],
+        69: [b"\x02\xff"],
+    }
     for cmd in ALLOWED_COMMANDS - {23}:
         for body in bodies.get(cmd, [b"\x00"]):
             frame = parse_frame(build_command(cmd, 200, body))
             assert frame.inner[:3] == bytes([35, 200, cmd])
-    assert len(list(itertools.chain.from_iterable(bodies.values()))) == 6
+    assert len(list(itertools.chain.from_iterable(bodies.values()))) == 9
+
+
+def test_haptic_body_matches_verified_layout() -> None:
+    assert haptic_body(1).hex() == "012f980000000000000000" + "00"
+    assert haptic_body(8)[-1] == 7
+    for loops in (0, 9, -1):
+        with pytest.raises(ForbiddenCommandError):
+            haptic_body(loops)
+    with pytest.raises(ForbiddenCommandError):
+        build_command(19, 1, haptic_body(1)[:-1] + b"\x08")
+    with pytest.raises(ForbiddenCommandError):
+        build_command(19, 1, b"\x00" + haptic_body(1)[1:])
+
+
+def test_alarm_body_layout_and_limits() -> None:
+    now = 1_800_000_000
+    body = alarm_body(now + 60, 30)
+    assert len(body) == 20
+    assert body[:2] == b"\x04\x01"
+    assert int.from_bytes(body[2:6], "little") == now + 60
+    assert body[6:8] == b"\x00\x00"
+    assert body[8:16].hex() == "2f98000000000000"
+    assert body[16:] == b"\x00\x00\x07\x1e"
+    assert build_command(66, 5, body, now=now)
+    for epoch in (now - 1, now + 7 * 86400 + 1):
+        with pytest.raises(ForbiddenCommandError):
+            build_command(66, 5, alarm_body(epoch, 30), now=now)
+    for duration in (4, 61):
+        with pytest.raises(ForbiddenCommandError):
+            alarm_body(now + 60, duration)
+    with pytest.raises(ForbiddenCommandError):
+        build_command(66, 5, body[:-1], now=now)
+    with pytest.raises(ForbiddenCommandError):
+        build_command(66, 5, b"\x03" + body[1:], now=now)
+    with pytest.raises(ForbiddenCommandError):
+        build_command(66, 5, body[:18] + b"\x06" + body[19:], now=now)
+
+
+def test_disable_alarm_only_all_slots() -> None:
+    assert build_command(69, 3, b"\x02\xff")
+    for body in (b"\x02\x01", b"\x02", b"\xff", b"\x00"):
+        with pytest.raises(ForbiddenCommandError):
+            build_command(69, 3, body)
+
+
+def test_other_write_commands_stay_forbidden() -> None:
+    for cmd in (10, 14, 15, 67, 68, 73, 77, 146, 142):
+        assert cmd not in ALLOWED_COMMANDS

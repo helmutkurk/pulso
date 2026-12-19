@@ -33,12 +33,15 @@ type Json = Record<string, unknown>
 
 export function fixtureResponse(method: string, path: string, query: URLSearchParams): unknown {
   if (method === 'POST' && path === '/api/sync') return get('sync_status_running')
+  if (method === 'POST' && path.startsWith('/api/alarms/')) return get('alarm_action')
+  if ((method === 'POST' || method === 'PUT') && path.startsWith('/api/alarms')) return get('alarms')
   if (method === 'PUT' && path === '/api/profile') return get('profile')
   if (method === 'POST' && path === '/api/import') return get('import_result')
   if (method === 'DELETE') return null
   if (method !== 'GET') throw new FixtureError(405, 'bad_request', 'Unsupported fixture method')
 
   if (/^\/api\/days\/\d{4}-\d{2}-\d{2}\/sleep-plan$/.test(path)) return get('sleep_plan_2024-01-29')
+  if (path === '/api/alarms') return get('alarms')
   if (path === '/api/health') return get('health')
   if (path === '/api/profile') return get('profile')
   if (/^\/api\/devices\/device-\d+\/timeline$/.test(path)) return get('device_timeline')

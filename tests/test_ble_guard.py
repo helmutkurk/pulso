@@ -1,12 +1,13 @@
 """The single write gate refuses everything outside the allowlist."""
 
 import asyncio
+import time
 
 import pytest
 
 from pulso.ble import CommandGuard, check_outgoing
 from pulso.protocol import ForbiddenCommandError, build_client_hello, build_command, build_frame
-from pulso.protocol.commands import build_history_ack
+from pulso.protocol.commands import alarm_body, build_history_ack, haptic_body
 
 TOKEN = bytes.fromhex("3412000002000000")
 
@@ -69,3 +70,16 @@ def test_no_ack_mode_refuses_every_ack() -> None:
         guard.authorize_ack(TOKEN)
     with pytest.raises(ForbiddenCommandError):
         check_outgoing(build_history_ack(9, TOKEN), True, {TOKEN})
+
+
+def test_alarm_and_haptic_frames_pass_and_tampering_is_refused() -> None:
+    assert check_outgoing(build_command(19, 4, haptic_body(1)), False, set()) == 19
+    assert check_outgoing(build_command(69, 4, b"\x02\xff"), False, set()) == 69
+    body = alarm_body(int(time.time()) + 600, 30)
+    assert check_outgoing(build_command(66, 4, body), False, set()) == 66
+    with pytest.raises(ForbiddenCommandError):
+        check_outgoing(forged(66, body[:2] + bytes(4) + body[6:], 4), False, set())
+    with pytest.raises(ForbiddenCommandError):
+        check_outgoing(forged(69, b"\x02\x01", 4), False, set())
+    with pytest.raises(ForbiddenCommandError):
+        check_outgoing(forged(67, b"\x02\x01", 4), False, set())

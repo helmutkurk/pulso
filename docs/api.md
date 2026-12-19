@@ -64,6 +64,26 @@ Mann–Whitney p (normal approximation) and Cliff's delta. Quality is low at bes
 `why` and `limitation` explain the method and confounding; see science §16.
 No causal or significance claims. Deleting all data also clears habits and entries.
 
+## Strap alarms
+
+The strap holds one alarm time and cannot be read back on the verified firmware, so Pulso keeps the
+schedule and a record of what it armed (see docs/protocol.md "Alarms and haptics").
+
+- `GET /api/alarms` returns `AlarmList`: every alarm with a per-alarm `status`, the `next` upcoming
+  occurrence, `armed` (Pulso's own record, not a strap read-back) and the standing `note`.
+- `POST /api/alarms` (201) and `PUT /api/alarms/{id}` accept `AlarmWrite` and return the updated
+  `AlarmList`. They only store; they never contact the strap. Exactly one of non-empty `days` or
+  `once_date` must be set; a one-off time in the past, a time not `HH:MM`, a duration outside 5–60 s,
+  or an unknown field: 422 `validation_error`. Unknown id: 404.
+- `DELETE /api/alarms/{id}` (204); unknown id: 404.
+- `POST /api/alarms/sync` makes the strap hold the next due alarm (`AlarmAction`): arm, or disable when no
+  enabled alarm is left. `outcome` `unchanged` means nothing needed writing. Failures that are about the
+  strap (not in range, clock skew, refusal) return 200 with `ok: false` and a message; the per-alarm
+  status reflects them.
+- `POST /api/alarms/test` vibrates the strap once (`AlarmAction`).
+- Both strap endpoints take the shared collection lock: 409 `collection_busy` while a sync, watch
+  collection or live capture runs; 409 `no_strap` when no strap address is known.
+
 ## 1. Conventions
 
 - **Time.** Instants are integers: unix seconds, UTC (`*_ts`, `t`, `*_at`). Intervals are half-open
@@ -383,6 +403,68 @@ properties are allowed. TypeScript equivalents are in `web/src/api/types.ts`.
 | `why` | `string` | no |  |
 | `limitation` | `string` | no |  |
 | `items` | [`JournalHabit`](#journalhabit)[] | no |  |
+
+#### AlarmWrite
+
+Exactly one of days (non-empty) or once_date is set.
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `time` | `string` | no | HH:MM, 24 hours, local to the profile time zone. |
+| `days` | `"mon"` \| `"tue"` \| `"wed"` \| `"thu"` \| `"fri"` \| `"sat"` \| `"sun"`[] | no | Weekdays of a repeating alarm; empty for a one-off alarm. |
+| `once_date` | `string` | yes | YYYY-MM-DD of a one-off alarm; null when repeating. |
+| `label` | `string` | no | At most 60 printable characters, may be empty. |
+| `duration_s` | `integer` | no | Vibration length in seconds. |
+| `enabled` | `boolean` | no |  |
+
+#### AlarmItem
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `id` | `integer` | no |  |
+| `label` | `string` | no |  |
+| `time` | `string` | no |  |
+| `days` | `"mon"` \| `"tue"` \| `"wed"` \| `"thu"` \| `"fri"` \| `"sat"` \| `"sun"`[] | no |  |
+| `once_date` | `string` | yes |  |
+| `enabled` | `boolean` | no |  |
+| `duration_s` | `integer` | no |  |
+| `next_at` | `integer` | yes | Next occurrence (unix seconds); null when disabled or past. |
+| `status` | `"armed"` \| `"pending"` \| `"failed"` \| `"waiting"` \| `"disabled"` \| `"expired"` | no | armed: the strap holds it. pending: not armed yet (strap not in range). failed: the strap or clock refused it. waiting: a later alarm or more than 7 days ahead. |
+| `status_reason` | `string` | yes |  |
+| `armed_for` | `integer` | yes | Occurrence (unix seconds) the strap was armed for. |
+
+#### AlarmNext
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `alarm_id` | `integer` | no |  |
+| `at` | `integer` | no |  |
+| `label` | `string` | no |  |
+
+#### AlarmArmed
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `alarm_id` | `integer` | yes |  |
+| `at` | `integer` | no |  |
+
+#### AlarmList
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `timezone` | `string` | no |  |
+| `alarms` | [`AlarmItem`](#alarmitem)[] | no |  |
+| `next` | [`AlarmNext`](#alarmnext) | yes |  |
+| `armed` | [`AlarmArmed`](#alarmarmed) | yes | Pulso's own record of what it armed; the strap cannot be read back. |
+| `note` | `string` | no |  |
+
+#### AlarmAction
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `ok` | `boolean` | no |  |
+| `outcome` | `"ok"` \| `"unchanged"` \| `"not_in_range"` \| `"connection_failed"` \| `"clock_skew"` \| `"clock_unreadable"` \| `"no_response"` \| `"rejected"` \| `"invalid"` | no | unchanged: the strap already held the right alarm; nothing was written. |
+| `message` | `string` | no |  |
 
 #### HabitCreate
 

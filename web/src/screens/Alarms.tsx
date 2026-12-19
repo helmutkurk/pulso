@@ -1,0 +1,178 @@
+import { useId, useState, type FormEvent } from 'react'
+import { api } from '../api/client'
+import type { AlarmItem, AlarmList, AlarmWrite } from '../api/types'
+import { Async } from '../components/Async'
+import { Card } from '../components/Card'
+import grid from '../components/grid.module.css'
+import { ALL_WEEKDAYS, describeSchedule, formatWhen, type Weekday } from '../lib/format'
+import { useTimeZone } from '../lib/timezone'
+import { useAsync } from '../lib/useAsync'
+import styles from './Alarms.module.css'
+
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
+const DAY_LABEL: Record<Weekday, string> = {
+  mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun',
+}
+
+export function Alarms() {
+  const [state, retry] = useAsync((signal) => api.alarms(signal), [])
+  return <Async state={state} retry={retry} skeletonHeight={300}>{(data) => <AlarmsView initial={data} />}</Async>
+}
+
+const toWrite = (a: AlarmItem): AlarmWrite => ({
+  time: a.time, days: a.days, once_date: a.once_date, label: a.label, duration_s: a.duration_s, enabled: a.enabled,
+})
+
+function statusText(a: AlarmItem, zone?: string): string {
+  switch (a.status) {
+    case 'armed': return `Armed on strap for ${a.armed_for === null ? a.time : formatWhen(a.armed_for, zone)}`
+    case 'pending': return `Pending: ${a.status_reason ?? 'not armed yet'}`
+    case 'failed': return `Failed: ${a.status_reason ?? 'the strap did not accept it'}`
+    case 'waiting': return `Waiting: ${a.status_reason ?? 'armed later'}`
+    case 'expired': return 'Expired: the one-off time has passed'
+    case 'disabled': return 'Off'
+  }
+}
+
+export function AlarmsView({ initial }: { initial: AlarmList }) {
+  const zone = useTimeZone()
+  const [data, setData] = useState(initial)
+  const [busy, setBusy] = useState('')
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [time, setTime] = useState('07:00')
+  const [once, setOnce] = useState(false)
+  const [days, setDays] = useState<Weekday[]>([...ALL_WEEKDAYS])
+  const [date, setDate] = useState('')
+  const [label, setLabel] = useState('')
+  const duration = 30
+  const ids = { time: useId(), label: useId(), duration: useId(), date: useId() }
+
+  /** Store a change, then ask the strap to hold the next alarm. A strap that is away is not an error. */
+  async function change(run: () => Promise<unknown>, done: string): Promise<boolean> {
+    setBusy('Saving…')
+    setError('')
+    setMessage('')
+    try {
+      await run()
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Could not save. Please try again.')
+      setBusy('')
+      return false
+    }
+    setBusy('Arming on the strap…')
+    try {
+      const action = await api.syncAlarms()
+      setMessage(action.outcome === 'ok' ? `${done} Armed on the strap.`
+        : action.outcome === 'unchanged' ? `${done} The strap already holds the next alarm.`
+        : `${done} Not armed yet: ${action.message}`)
+    } catch (e: unknown) {
+      setMessage(`${done} Not armed yet: ${e instanceof Error ? e.message : 'the strap could not be reached.'}`)
+    }
+    try {
+      setData(await api.alarms())
+    } catch {
+      setError('Saved, but the list could not be refreshed.')
+    }
+    setBusy('')
+    return true
+  }
+
+  function toggleDay(day: Weekday) {
+    setDays((current) => ALL_WEEKDAYS.filter((d) => d === day ? !current.includes(d) : current.includes(d)))
+  }
+
+  async function add(event: FormEvent) {
+    event.preventDefault()
+    if (!TIME_PATTERN.test(time)) return setError('Enter the time as HH:MM, 24 hours.')
+    if (once ? !date : days.length === 0) return setError(once ? 'Choose the date.' : 'Choose at least one weekday.')
+    const body: AlarmWrite = { time, days: once ? [] : days, once_date: once ? date : null, label: label.trim(), duration_s: duration, enabled: true }
+    if (await change(() => api.createAlarm(body), 'Alarm added.')) setLabel('')
+  }
+
+  async function test() {
+    setBusy('Vibrating…')
+    setError('')
+    setMessage('')
+    try {
+      const action = await api.testAlarm()
+      if (action.ok) setMessage('The strap vibrated once.')
+      else setError(action.message)
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Could not reach the strap.')
+    }
+    setBusy('')
+  }
+
+  const working = busy !== ''
+  return <div className={grid.stack}>
+    <Card title="Strap alarms" eyebrow={data.timezone}>
+      <p>{data.note}</p>
+      <p className={styles.muted}>Pulso keeps this list and writes only the next alarm to the strap, when the strap is in range.</p>
+      {data.alarms.length === 0 && <p>No alarms yet. Add one below.</p>}
+      <ul className={styles.list} aria-label="Alarms">
+        {data.alarms.map((a) => <li key={a.id} className={styles.alarm} data-enabled={a.enabled}>
+          <div className={styles.head}>
+            <span className={styles.time}>{a.time}</span>
+            <span className={styles.chips} aria-label={`Repeats: ${describeSchedule(a.days, a.once_date)}`}>
+              {a.once_date ? <span className={styles.chip}>Once {a.once_date}</span>
+                : ALL_WEEKDAYS.map((d) => <span key={d} className={styles.chip} data-on={a.days.includes(d)}>{DAY_LABEL[d]}</span>)}
+            </span>
+          </div>
+          {a.label && <p className={styles.label}>{a.label}</p>}
+          <p className={styles.status} data-status={a.status}>{statusText(a, zone)} · {a.duration_s} s vibration</p>
+          <div className={styles.controls}>
+            <label className={styles.toggle}>
+              <input type="checkbox" role="switch" checked={a.enabled} disabled={working}
+                aria-label={`Alarm ${a.time}${a.label ? ` ${a.label}` : ''} enabled`}
+                onChange={() => void change(() => api.updateAlarm(a.id, { ...toWrite(a), enabled: !a.enabled }), a.enabled ? 'Alarm turned off.' : 'Alarm turned on.')} />
+              <span>{a.enabled ? 'On' : 'Off'}</span>
+            </label>
+            <button type="button" className={styles.button} disabled={working}
+              aria-label={`Delete alarm ${a.time}${a.label ? ` ${a.label}` : ''}`}
+              onClick={() => void change(() => api.deleteAlarm(a.id), 'Alarm deleted.')}>Delete</button>
+          </div>
+        </li>)}
+      </ul>
+      <p role="status">{busy || message}</p>
+      {error && <p role="alert">{error}</p>}
+    </Card>
+    <Card title="Add an alarm">
+      <form className={styles.form} onSubmit={(e) => void add(e)} aria-label="Add alarm">
+        <div className={styles.field}>
+          <label htmlFor={ids.time}>Time (24 h)</label>
+          <input id={ids.time} className={styles.input} inputMode="numeric" autoComplete="off" placeholder="HH:MM" maxLength={5}
+            pattern="([01][0-9]|2[0-3]):[0-5][0-9]" required value={time} disabled={working} onChange={(e) => setTime(e.target.value)} />
+        </div>
+        <fieldset className={styles.fieldset} disabled={working}>
+          <legend>Schedule</legend>
+          <div className={styles.controls}>
+            <button type="button" className={styles.button} aria-pressed={!once} onClick={() => setOnce(false)}>Repeat weekly</button>
+            <button type="button" className={styles.button} aria-pressed={once} onClick={() => setOnce(true)}>One-off date</button>
+          </div>
+          {once
+            ? <div className={styles.field}>
+                <label htmlFor={ids.date}>Date</label>
+                <input id={ids.date} className={styles.input} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+              </div>
+            : <div className={styles.controls} role="group" aria-label="Weekdays">
+                {ALL_WEEKDAYS.map((d) => <button key={d} type="button" className={styles.chipButton} aria-pressed={days.includes(d)}
+                  onClick={() => toggleDay(d)}>{DAY_LABEL[d]}</button>)}
+              </div>}
+        </fieldset>
+        <div className={styles.field}>
+          <label htmlFor={ids.label}>Label (optional)</label>
+          <input id={ids.label} className={styles.input} maxLength={60} value={label} disabled={working} onChange={(e) => setLabel(e.target.value)} />
+        </div>
+        <div className={styles.field}>
+          <p id={ids.duration} className={styles.status}>Vibration: 30 s (the only length this strap firmware accepts)</p>
+        </div>
+        <div className={styles.controls}>
+          <button type="submit" className={styles.primary} disabled={working}>Add alarm</button>
+          <button type="button" className={styles.button} disabled={working} onClick={() => void test()}>Test vibration</button>
+        </div>
+      </form>
+      <p className={styles.muted}>Test vibration buzzes the strap once; it needs the strap in range and no sync running.</p>
+    </Card>
+  </div>
+}

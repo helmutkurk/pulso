@@ -1,5 +1,8 @@
 import { plainReasons } from './reasons'
 import type {
+  AlarmAction,
+  AlarmList,
+  AlarmWrite,
   Journal,
   MetricValue,
   CycleLog,
@@ -138,6 +141,12 @@ export const historyExportUrl = (format: 'csv' | 'json', q: HistoryQuery) =>
   `/api/history/export.${format}?${new URLSearchParams({ ...q })}`
 
 export const api = {
+  alarms: (signal?: AbortSignal) => request<AlarmList>('/api/alarms', { signal }),
+  createAlarm: (body: AlarmWrite) => request<AlarmList>('/api/alarms', { method: 'POST', body }),
+  updateAlarm: (id: number, body: AlarmWrite) => request<AlarmList>(`/api/alarms/${id}`, { method: 'PUT', body }),
+  deleteAlarm: (id: number) => request<void>(`/api/alarms/${id}`, { method: 'DELETE' }),
+  syncAlarms: () => request<AlarmAction>('/api/alarms/sync', { method: 'POST' }),
+  testAlarm: () => request<AlarmAction>('/api/alarms/test', { method: 'POST' }),
   cycle: (date: string, signal?: AbortSignal) => request<CycleLog>(`/api/cycle/${date}`, { signal }),
   saveCycle: (date: string, cycle_day: number) => request<CycleLog>(`/api/cycle/${date}`, { method: 'PUT', body: { cycle_day } }),
   deleteCycle: (date: string) => request<void>(`/api/cycle/${date}`, { method: 'DELETE' }),

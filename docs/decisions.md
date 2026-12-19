@@ -382,3 +382,22 @@ scan of the last 30 days still costs about 0.5 s for 2.5 M rows, so a maintained
 Trade-off: migration 12 scans `hr_1hz` once (about 20 s on 63 M rows; instant on real data); each new HR
 second adds one upsert. `delete_data` clears the table. Reverse by dropping the trigger and table and restoring
 the grouped query.
+
+## 2026-12-19 — Strap alarms and haptic test (owner-authorised writes)
+
+Decision: the owner authorised writing alarms and haptics to the strap on 2026-12-19. The allowlist gains exactly
+three commands: RUN_HAPTIC_PATTERN_MAVERICK (19, loops 0–7 in the body), SET_ALARM_TIME (66, revision 4, 20-byte
+body, duration 5–60 s, epoch within [now, now + 7 days]) and DISABLE_ALARM (69, body `02 FF` only). Their layouts
+were verified on the maintainer's strap (WHOOP 5.0, firmware 50.44.1.0) the same day; see docs/protocol.md.
+Reason: a wake-up vibration that works with the PC off is a daily-use feature the owner asked for.
+Design: the strap holds one alarm and GET_ALARM_TIME returns FAILURE on this firmware, so Pulso keeps the
+schedule (`alarms`) and its own record of what it armed (`alarm_strap`) and treats the strap as executor. The
+next due alarm is re-armed from `pulso watch` and `pulso sync` whenever the armed one is past or changed, at
+most once per change (a failed attempt for the same target waits 10 minutes). Arming first reads GET_CLOCK and
+refuses when the strap differs from the PC by more than 120 s. Sessions take the shared collection lock and
+never acknowledge history.
+Still unsupported: clock setting (146) and name writes; their 5.0 body formats returned FAILURE on the
+maintainer's strap, so no write is attempted. Alternative rejected: a PC-side timer that buzzes the strap at
+alarm time (needs the PC on and the strap connected).
+Reverse: remove commands 19, 66 and 69 from `ALLOWED_COMMANDS` and `_check_body` in
+`src/pulso/protocol/commands.py`; the guard then refuses every alarm write and the alarm tables stay unused.

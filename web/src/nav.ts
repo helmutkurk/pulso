@@ -18,6 +18,7 @@ export const NAV: NavItem[] = [
   { path: '/trends', title: 'Trends', short: 'Trends', icon: 'trends', dated: false },
   { path: '/history', title: 'History', short: 'History', icon: 'history', dated: false },
   { path: '/journal', title: 'Journal', short: 'Journal', icon: 'report', dated: true },
+  { path: '/alarms', title: 'Alarms', short: 'Alarms', icon: 'alarm', dated: false },
   { path: '/reports', title: 'Reports', short: 'Reports', icon: 'report', dated: false },
   { path: '/science', title: 'Science', short: 'Science', icon: 'science', dated: false },
   { path: '/data', title: 'Data & Sync', short: 'Data', icon: 'sync', dated: false },

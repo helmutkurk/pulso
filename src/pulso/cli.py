@@ -7,6 +7,7 @@ import re
 import sqlite3
 import sys
 from collections.abc import Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -171,6 +172,7 @@ def _sync_locked(args: argparse.Namespace) -> int:
         print("pulso sync: --idle and --max must be finite and positive", file=sys.stderr)
         return 2
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    _arm_alarms_before_sync(args)
     conn = connect(args.db)
     try:
         device_id = get_or_create_device(conn, _device_label(args.address))
@@ -447,6 +449,132 @@ def _cmd_sync(args: argparse.Namespace) -> int:
         return 1
 
 
+def _arm_alarms_before_sync(args: argparse.Namespace) -> None:
+    """Re-arm the next alarm while the collection lock is held; never blocks the sync."""
+    import time
+
+    from pulso.ble.alarm import reconcile
+    from pulso.store import alarms
+
+    conn = connect(args.db)
+    try:
+        if alarms.plan(conn, time.time()).action in ("none", "wait"):
+            return
+        done = reconcile(conn, args.address, locked=True)
+        if done.result is not None:
+            print(f"alarm: {done.action}: {done.result.outcome.value}: {done.result.message}")
+    except (OSError, RuntimeError, sqlite3.Error) as err:
+        print(f"pulso alarm: {err}", file=sys.stderr)
+    finally:
+        conn.close()
+
+
+def _alarm_rows(view: dict[str, Any]) -> list[str]:
+    lines = []
+    for item in view["alarms"]:
+        when = item["once_date"] or ",".join(item["days"])
+        status = item["status"]
+        if status == "armed":
+            armed = datetime.fromtimestamp(item["armed_for"]).astimezone()
+            status = f"armed on strap at {armed:%a %H:%M}"
+        elif item["status_reason"]:
+            status = f"{status}: {item['status_reason']}"
+        label = f"  {item['label']}" if item["label"] else ""
+        lines.append(
+            f"{item['id']}\t{item['time']}\t{when}\t{item['duration_s']}s{label}\t{status}"
+        )
+    return lines
+
+
+def _cmd_alarm(args: argparse.Namespace) -> int:
+    import time
+
+    from pulso.ble.alarm import reconcile, strap_address, test_buzz
+    from pulso.store import alarms
+
+    now = time.time()
+    conn = connect(args.db)
+    try:
+        address = strap_address(conn, args.address)
+        message: str | None = None
+        code = 0
+        try:
+            if args.alarm_command == "add":
+                days = tuple(d for d in (args.days or "").split(",") if d)
+                if not days and args.once is None:
+                    days = alarms.DAY_NAMES
+                added = alarms.add(
+                    conn,
+                    args.time,
+                    days=days,
+                    once_date=args.once,
+                    label=args.label,
+                    duration_s=args.duration,
+                    now=now,
+                )
+                message = f"added alarm {added.id}"
+            elif args.alarm_command == "remove":
+                if not alarms.remove(conn, args.id):
+                    raise alarms.AlarmError(f"No alarm {args.id}.")
+                message = f"removed alarm {args.id}"
+            elif args.alarm_command in ("enable", "disable"):
+                if not alarms.set_enabled(conn, args.id, args.alarm_command == "enable", now):
+                    raise alarms.AlarmError(f"No alarm {args.id}.")
+                message = f"alarm {args.id} {args.alarm_command}d"
+            elif args.alarm_command == "test":
+                if address is None:
+                    raise alarms.AlarmError("No strap is configured; run pulso setup.")
+                result = test_buzz(address)
+                print(
+                    json.dumps(
+                        {
+                            "ok": result.ok,
+                            "outcome": result.outcome.value,
+                            "message": result.message,
+                        }
+                    )
+                    if args.json
+                    else f"test vibration: {result.outcome.value}: {result.message}"
+                )
+                return 0 if result.ok else 1
+        except alarms.AlarmError as err:
+            print(f"pulso alarm: {err}", file=sys.stderr)
+            return 1
+        arming = None
+        if args.alarm_command == "sync" or (
+            args.alarm_command in ("add", "remove", "enable", "disable") and not args.no_arm
+        ):
+            try:
+                arming = reconcile(conn, address, force=True)
+            except (OSError, RuntimeError, sqlite3.Error) as err:
+                print(f"pulso alarm: {err}", file=sys.stderr)
+                return 1
+            if args.alarm_command == "sync" and arming.result is not None:
+                code = 0 if arming.result.ok else 1
+        view = alarms.view(conn, time.time())
+    finally:
+        conn.close()
+    if args.json:
+        payload: dict[str, Any] = {**view}
+        if arming is not None and arming.result is not None:
+            payload["arming"] = {
+                "action": arming.action,
+                "outcome": arming.result.outcome.value,
+                "message": arming.result.message,
+            }
+        print(json.dumps(payload))
+        return code
+    if message:
+        print(message)
+    if arming is not None and arming.result is not None:
+        print(f"arming ({arming.action}): {arming.result.outcome.value}: {arming.result.message}")
+    elif arming is not None and args.alarm_command == "sync":
+        print("strap already holds the next alarm; nothing written")
+    rows = _alarm_rows(view)
+    print("\n".join(rows) if rows else "no alarms")
+    return code
+
+
 def _cmd_live_locked(args: argparse.Namespace) -> int:
     from pulso.operations import collection_lock, load_settings
 
@@ -536,6 +664,33 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("serve", help="serve the API and web app on 127.0.0.1")
     p.add_argument("--port", type=int, default=8765)
     p.set_defaults(func=_cmd_serve)
+
+    p = sub.add_parser("alarm", help="strap alarms: the strap vibrates at the set time")
+    p.set_defaults(func=_cmd_alarm)
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--address", help="strap Bluetooth address (default: local config)")
+    common.add_argument("--json", action="store_true", help="print JSON")
+    changing = argparse.ArgumentParser(add_help=False)
+    changing.add_argument(
+        "--no-arm", action="store_true", help="store the change without contacting the strap"
+    )
+    alarm = p.add_subparsers(dest="alarm_command", required=True)
+    alarm.add_parser("list", parents=[common], help="list alarms and what is armed on the strap")
+    q = alarm.add_parser("add", parents=[common, changing], help="add an alarm (default: daily)")
+    q.add_argument("time", help="HH:MM, 24 hours, local time")
+    q.add_argument("--days", help="comma-separated weekdays: mon,tue,wed,thu,fri,sat,sun")
+    q.add_argument("--once", metavar="YYYY-MM-DD", help="one-off alarm on this date")
+    q.add_argument("--label", default="")
+    q.add_argument("--duration", type=int, default=30, help="vibration seconds, 5-60")
+    for name, text in (
+        ("remove", "delete an alarm"),
+        ("enable", "enable an alarm"),
+        ("disable", "disable an alarm"),
+    ):
+        q = alarm.add_parser(name, parents=[common, changing], help=text)
+        q.add_argument("id", type=int)
+    alarm.add_parser("test", parents=[common], help="vibrate the strap once")
+    alarm.add_parser("sync", parents=[common], help="arm the next due alarm on the strap now")
 
     p = sub.add_parser("recompute", help="recompute daily metrics")
     p.add_argument("--all", action="store_true", help="recompute every day with data")

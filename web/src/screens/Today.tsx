@@ -13,6 +13,7 @@ import { Ring } from '../components/Ring'
 import { Sparkline } from '../components/Sparkline'
 import { StatTile } from '../components/StatTile'
 import { StressStrip } from '../components/StressStrip'
+import { NextAlarm } from '../components/NextAlarm'
 import { SyncStatus } from '../components/SyncStatus'
 import { useExplainer } from '../components/explainerContext'
 import { EmptyState } from '../components/states'
@@ -295,6 +296,7 @@ function DataQuality({ day }: { day: DaySummary }) {
         <QualityBadge quality={day.quality} coveragePct={hr.value} title="Overall data quality of this day" />
       </div>
       <SyncStatus />
+      <NextAlarm />
     </Card>
   )
 }

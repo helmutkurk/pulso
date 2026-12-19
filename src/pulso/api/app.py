@@ -19,9 +19,20 @@ from starlette.exceptions import HTTPException
 
 from pulso import __version__, pipeline
 from pulso.analytics.catalog import CATALOGUE, DISCLAIMER, METHOD_VERSION
-from pulso.api import cycle, diagnostics, history, journal, queries, sessions, sleep_diary, theme
+from pulso.api import (
+    alarms,
+    cycle,
+    diagnostics,
+    history,
+    journal,
+    queries,
+    sessions,
+    sleep_diary,
+    theme,
+)
 from pulso.api import jobs as writers
 from pulso.api.errors import ApiProblem
+from pulso.ble.alarm import TransportFactory, strap_address
 from pulso.store import SCHEMA_VERSION, activity_labels, connect, db_path
 
 log = logging.getLogger(__name__)
@@ -78,6 +89,16 @@ class HabitAnswer(BaseModel):
     answer: StrictBool | None
 
 
+class AlarmWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    time: str
+    days: list[str]
+    once_date: str | None
+    label: str
+    duration_s: StrictInt
+    enabled: StrictBool
+
+
 class SyncRequest(BaseModel):
     ack: StrictBool
 
@@ -110,6 +131,7 @@ def create_app(
     capabilities: pipeline.Capabilities | None = None,
     engine_factory: writers.EngineFactory = writers.ble_engine,
     address: str | None = None,
+    alarm_factory: Callable[[str], TransportFactory] | None = None,
 ) -> FastAPI:
     """Build the server for one database. ``address`` overrides the last synced strap."""
     path = db_path(db)
@@ -446,6 +468,52 @@ def create_app(
     @app.put("/api/journal/{day}/habits/{habit}")
     def answer_habit(day: str, habit: int, body: HabitAnswer, ctx: Ctx) -> Json:
         return journal.save(ctx, journal.entry_date(ctx, day), habit, body.answer)
+
+    def strap_factory(conn: sqlite3.Connection) -> tuple[str | None, TransportFactory | None]:
+        """The configured address override and, in tests, a fake transport factory."""
+        override = address or os.environ.get("PULSO_ADDRESS")
+        target = strap_address(conn, override)
+        if alarm_factory is None or target is None:
+            return override, None
+        return override, alarm_factory(target)
+
+    @app.get("/api/alarms")
+    def get_alarms(conn: Db) -> Json:
+        return alarms.view(conn)
+
+    @app.post("/api/alarms/test")
+    def test_alarm(conn: Db) -> Json:
+        override, factory = strap_factory(conn)
+        return alarms.test(conn, override, factory)
+
+    @app.post("/api/alarms/sync")
+    def sync_alarms(conn: Db) -> Json:
+        override, factory = strap_factory(conn)
+        return alarms.sync(conn, override, factory)
+
+    @app.post("/api/alarms", status_code=201)
+    def create_alarm(body: AlarmWrite, conn: Db) -> Json:
+        return alarms.create(
+            conn, body.time, body.days, body.once_date, body.label, body.duration_s, body.enabled
+        )
+
+    @app.put("/api/alarms/{alarm_id}")
+    def put_alarm(alarm_id: int, body: AlarmWrite, conn: Db) -> Json:
+        return alarms.replace(
+            conn,
+            alarm_id,
+            body.time,
+            body.days,
+            body.once_date,
+            body.label,
+            body.duration_s,
+            body.enabled,
+        )
+
+    @app.delete("/api/alarms/{alarm_id}", status_code=204)
+    def delete_alarm(alarm_id: int, conn: Db) -> Response:
+        alarms.delete(conn, alarm_id)
+        return Response(status_code=204)
 
     @app.get("/api/quality")
     def quality(ctx: Ctx, start: From = None, to: str | None = None) -> Json:

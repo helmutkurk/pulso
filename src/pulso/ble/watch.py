@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import sqlite3
 import sys
 import time
 from dataclasses import dataclass
@@ -11,6 +12,7 @@ from bleak import BleakScanner
 from bleak.assigned_numbers import AdvertisementDataType
 from bleak.exc import BleakError
 
+from pulso.ble.alarm import reconcile_async
 from pulso.operations import check_notifications, load_settings
 from pulso.store import connect
 
@@ -68,6 +70,19 @@ async def visible(address: str) -> bool:
     return await BleakScanner.find_device_by_address(address, timeout=8) is not None
 
 
+async def _arm_alarms(path: Path, address: str) -> None:
+    """Hold the next due alarm on the strap while it is in range; a failure never stops watch."""
+    conn = connect(path)
+    try:
+        done = await reconcile_async(conn, address)
+        if done.result is not None:
+            log.info("alarm %s: %s", done.action, done.result.outcome.value)
+    except (BleakError, OSError, RuntimeError, sqlite3.Error) as err:
+        log.warning("alarm re-arm unavailable: %s", err)
+    finally:
+        conn.close()
+
+
 async def watch(path: Path) -> None:
     proximity = Proximity()
     while True:
@@ -86,6 +101,8 @@ async def watch(path: Path) -> None:
             conn.close()
         try:
             present = await visible(settings.address)
+            if present:
+                await _arm_alarms(path, settings.address)
             if proximity.due(present, last, time.time()):
                 process = await asyncio.create_subprocess_exec(
                     sys.executable,
