@@ -9,6 +9,12 @@ import { useTimeZone } from '../lib/timezone'
 import { useAsync } from '../lib/useAsync'
 import styles from './Alarms.module.css'
 
+const REPEAT_PRESETS: { label: string; days: readonly Weekday[] }[] = [
+  { label: 'Every day', days: ALL_WEEKDAYS },
+  { label: 'Weekdays', days: ALL_WEEKDAYS.slice(0, 5) },
+  { label: 'Weekends', days: ALL_WEEKDAYS.slice(5) },
+]
+
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
 const DAY_LABEL: Record<Weekday, string> = {
   mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun',
@@ -155,10 +161,17 @@ export function AlarmsView({ initial }: { initial: AlarmList }) {
                 <label htmlFor={ids.date}>Date</label>
                 <input id={ids.date} className={styles.input} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
               </div>
-            : <div className={styles.controls} role="group" aria-label="Weekdays">
+            : <>
+              <div className={styles.controls} role="group" aria-label="Repeat presets">
+                {REPEAT_PRESETS.map((p) => <button key={p.label} type="button" className={styles.chipButton}
+                  aria-pressed={p.days.length === days.length && p.days.every((d) => days.includes(d))}
+                  onClick={() => setDays([...p.days])}>{p.label}</button>)}
+              </div>
+              <div className={styles.controls} role="group" aria-label="Weekdays">
                 {ALL_WEEKDAYS.map((d) => <button key={d} type="button" className={styles.chipButton} aria-pressed={days.includes(d)}
                   onClick={() => toggleDay(d)}>{DAY_LABEL[d]}</button>)}
-              </div>}
+              </div>
+            </>}
         </fieldset>
         <div className={styles.field}>
           <label htmlFor={ids.label}>Label (optional)</label>
