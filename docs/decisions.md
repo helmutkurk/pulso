@@ -414,3 +414,13 @@ backoff, so presence stays current; the backoff still gates syncs and resets aft
 missed in two scans. A killed sync is recorded as `interrupted`. Alternative rejected: the API
 connecting to the strap itself (two Bluetooth owners, and nothing for the desktop bar when the web
 app is closed). Reverse by removing `_stream` in `src/pulso/ble/watch.py`.
+
+## 2026-12-19 — Neutral live-state contract
+
+Keep the live JSON schema version and snapshot defaults in `pulso.live_state`, shared by the
+watcher publisher and HTTP reader. The reader needs the data contract, not the BLE publisher
+implementation. The watcher remains the sole writer of `live.json`; reader demand stays in
+`live-wanted`. No serialization, staleness, heartbeat or collection behavior changes. Alternative:
+put the contract in `operations.py`, which would couple a data-only interface to filesystem,
+collection-lock and desktop setup implementation. Reverse: move the unchanged definitions back
+to `ble/state.py` and update the reader import.

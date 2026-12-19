@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 
 from pulso.api.errors import ApiProblem
-from pulso.ble.state import SCHEMA, LiveSnapshot
+from pulso.live_state import SCHEMA, LiveSnapshot
 from pulso.operations import live_path, live_wanted_path, touch
 
 STALE_AFTER_S = 120

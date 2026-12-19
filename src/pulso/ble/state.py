@@ -3,34 +3,17 @@
 import asyncio
 import logging
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict
 
+from pulso.live_state import SCHEMA, LiveSnapshot
 from pulso.operations import atomic_json, live_path
 from pulso.protocol.heart_rate import HeartRateMeasurement
 
 log = logging.getLogger(__name__)
 
-SCHEMA = 1
 KEEP_ALIVE_S = 5
 SAMPLE_MAX_AGE_S = 5
 RR_KEPT = 20
-
-
-@dataclass
-class LiveSnapshot:
-    phase: str = "away"
-    device_name: str = "Strap"
-    battery_pct: int | None = None
-    battery_ms: int | None = None
-    last_sync_ms: int | None = None
-    last_sync_outcome: str | None = None
-    next_sync_ms: int | None = None
-    failures: int = 0
-    sync: dict[str, int] | None = None
-    hr_bpm: int | None = None
-    hr_ms: int | None = None
-    rr_ms: list[int] = field(default_factory=list)
-    message: str | None = None
 
 
 class LivePublisher:
