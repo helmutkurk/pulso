@@ -8,6 +8,9 @@ import { QualityBadge } from '../components/QualityBadge'
 import { useAsync } from '../lib/useAsync'
 import grid from '../components/grid.module.css'
 import styles from './Science.module.css'
+import { Icon } from '../components/Icon'
+import { IconChip } from '../components/IconChip'
+import { metricLook } from '../lib/domain'
 
 function reveal(anchor: string) {
   const section = document.getElementById(anchor)
@@ -24,6 +27,7 @@ function Section({ m }: { m: MetricInfo }) {
   return (
     <details id={m.science_anchor} className={styles.section}>
       <summary className={styles.sectionHead}>
+        <IconChip {...metricLook(m.id)} size={16} />
         <h3>{m.name}</h3>
         {m.is_estimate && <QualityBadge kind="estimate" />}
         {m.is_pulso_convention && <span className={styles.convention}>Pulso convention</span>}
@@ -80,7 +84,7 @@ export function Science() {
       <Async state={state} retry={retry} skeletonHeight={400}>
         {(cat) => (
           <>
-            <p className={styles.disclaimer} role="note">{cat.disclaimer} Method version {cat.method_version}. Open a metric to read its formula, sources and limits.</p>
+            <p className={styles.disclaimer} role="note"><Icon name="shield" size={16} /> {cat.disclaimer} Method version {cat.method_version}. Open a metric to read its formula, sources and limits.</p>
             <div className={styles.layout}>
               <nav className={styles.toc} aria-label="Metrics">
                 <label className={styles.select}>
@@ -100,7 +104,7 @@ export function Science() {
                 <div className={styles.tocList}>
                   {byGroup.map(([g, items]) => (
                     <div key={g}>
-                      <p className={styles.tocGroup}>{GROUP_LABEL[g]}</p>
+                      <p className={styles.tocGroup}><Icon name={metricLook(items[0].id).icon} size={14} />{GROUP_LABEL[g]}</p>
                       <ul>
                         {items.map((m) => (
                           <li key={m.id}><a href={`#${m.science_anchor}`} onClick={() => reveal(m.science_anchor)}>{m.name}</a></li>

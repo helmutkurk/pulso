@@ -100,7 +100,7 @@ export function HabitsInputs({ days, day }: { days: TrendDays; day?: DaySummary 
     [days],
   )
   return (
-    <Card title="Habits inputs" eyebrow={`Last ${days} days`} span={4}>
+    <Card title="Habits inputs" icon="list" eyebrow={`Last ${days} days`} span={4}>
       <p className={styles.intro}>
         Four things your habits can move, each on its own. Pulso does not combine them into an age or a health score:
         it has no validated method for that. The selection is a Pulso convention.

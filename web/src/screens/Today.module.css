@@ -2,7 +2,7 @@
 .hero { gap: var(--space-5); padding: var(--space-5) var(--space-6); }
 .dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-5); }
 .dial { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; min-width: 0; }
-.dialName { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-lg); font-weight: var(--weight-medium); }
+.dialName { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); font-weight: var(--weight-medium); }
 .band { font-weight: var(--weight-medium); color: var(--text); }
 .band[data-band='low'], .band[data-band='mid'], .band[data-band='high'] { color: var(--band-fg); }
 .delta, .reason { font-size: var(--text-sm); color: var(--text-muted); max-width: 34ch; }
@@ -11,20 +11,20 @@
 .why:hover { color: var(--accent); }
 .summary { display: flex; flex-direction: column; gap: var(--space-2); border-top: 1px solid var(--border); padding-top: var(--space-4); }
 .big { font-size: var(--text-xl); font-weight: var(--weight-bold); }
-.more { margin-top: auto; color: var(--accent); min-height: 24px; }
+.more { display: inline-flex; align-items: center; gap: var(--space-1); align-self: flex-start; margin-top: auto; color: var(--accent); min-height: 24px; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); }
-.facts dt { color: var(--text-muted); }
+.facts dt { display: flex; align-items: center; gap: var(--space-2); color: var(--text-muted); }
 .facts dd { margin: 0; }
-.eyebrow { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--tracking-caps); }
+.eyebrow { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--tracking-caps); }
 .sentence { font-size: var(--text-lg); line-height: var(--lh-snug); max-width: 52ch; }
 .sub { font-size: var(--text-sm); color: var(--text-muted); max-width: 60ch; }
 .insights { display: flex; flex-direction: column; gap: var(--space-3); }
 .insight { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border); }
 .insight:last-child { border-bottom: 0; padding-bottom: 0; }
 .insight p { grid-column: 1; }
-.chip { grid-column: 1 / -1; justify-self: start; font-size: var(--text-xs); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-muted); text-transform: capitalize; }
+.chip { display: inline-flex; align-items: center; gap: var(--space-1); grid-column: 1 / -1; justify-self: start; font-size: var(--text-xs); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-muted); text-transform: capitalize; }
 .link { grid-column: 2; grid-row: 2; align-self: start; background: none; border: 0; color: var(--accent); text-decoration: underline; padding: 0; min-height: 24px; }
-.primary { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--space-5); background: var(--accent); color: var(--text-on-accent); border-radius: var(--radius-sm); text-decoration: none; font-weight: var(--weight-medium); }
+.primary { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-5); background: var(--accent); color: var(--text-on-accent); border-radius: var(--radius-sm); text-decoration: none; font-weight: var(--weight-medium); }
 @media (max-width: 767px) {
   .hero { padding: var(--space-4); gap: var(--space-4); }
   .dials { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-3); }
@@ -36,7 +36,7 @@
   .vitals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 }
 
-.compactDial { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); text-align: center; }
+.compactDial { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; padding: var(--space-4); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); background: var(--domain-soft); text-align: center; }
 .compactDial p { margin: 4px 0; }
 .compactDial .link { align-self: center; min-height: var(--target-min); }
 

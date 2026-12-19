@@ -13,6 +13,8 @@ import { Segmented } from './Segmented'
 import { TrendChart } from './TrendChart'
 import type { SeriesColor } from './chartColors'
 import { useExplainer } from './explainerContext'
+import { metricLook } from '../lib/domain'
+import { EmptyNote } from './states'
 
 interface Props {
   to?: string
@@ -43,6 +45,7 @@ export function TrendCard({ to, metricId, title, digits = 0, color, days, span =
   return (
     <Card
       title={title}
+      {...metricLook(metricId)}
       span={span}
       actions={
         <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
@@ -57,9 +60,9 @@ export function TrendCard({ to, metricId, title, digits = 0, color, days, span =
         {(trend) => {
           if (trend.points.every((p) => p.value === null)) {
             return (
-              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
+              <EmptyNote art="chart"><p>
                 No values in the last {range} days. <DayGap date={trend.points[trend.points.length - 1].date} id={metricId as DailyMetricId} />
-              </p>
+              </p></EmptyNote>
             )
           }
           const d = formatDelta(trend.summary.delta, digits, trend.unit)

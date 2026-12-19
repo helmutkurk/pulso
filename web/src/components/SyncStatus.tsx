@@ -3,6 +3,11 @@ import { Link } from 'react-router-dom'
 import { api, nowSeconds } from '../api/client'
 import { deriveSync, type SyncKind } from '../lib/sync'
 import styles from './SyncStatus.module.css'
+import { Icon, type IconName } from './Icon'
+
+const ICON: Record<SyncKind, IconName> = {
+  synced: 'ok', syncing: 'sync', stale: 'clock', not_found: 'off', never: 'dashed', error: 'alert',
+}
 
 /** Pure presentation of the sync chip; the live region announces transitions only. */
 export function SyncChip({ kind, text }: { kind: SyncKind; text: string }) {
@@ -14,7 +19,7 @@ export function SyncChip({ kind, text }: { kind: SyncKind; text: string }) {
   }, [kind, text])
   return (
     <Link to="/data" className={styles.chip} data-kind={kind}>
-      <span className={styles.dot} aria-hidden="true" />
+      <span className={styles.mark}><Icon name={ICON[kind]} size={16} /></span>
       <span className={styles.text}>{text}</span>
       <span className="sr-only" aria-live="polite">{announce}</span>
     </Link>

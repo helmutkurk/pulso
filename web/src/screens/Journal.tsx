@@ -11,6 +11,8 @@ import { QualityBadge } from '../components/QualityBadge'
 import grid from '../components/grid.module.css'
 import { useAsync } from '../lib/useAsync'
 import styles from './Journal.module.css'
+import { EmptyNote } from '../components/states'
+import { Icon } from '../components/Icon'
 
 export function Journal() {
   const { date } = useOutletContext<DayContext>()
@@ -47,10 +49,10 @@ export function JournalEntries({ initial }: { initial: JournalData }) {
   }
 
   return <div className={grid.stack}>
-    <Card title="Daily habits" eyebrow={`${data.date} · ${data.timezone}`}>
+    <Card title="Daily habits" icon="journal" domain="recovery" eyebrow={`${data.date} · ${data.timezone}`}>
       <p className={styles.muted}>One tap per habit. No answer means unknown, never No. Entries stay on this computer.</p>
       <QualityBadge kind="estimate" label="Self-reported" title="Answers are entered by you; the strap cannot verify them." />
-      {data.items.length === 0 && <p>Add your first habit, then answer Yes or No for this date. Sensor data is not required.</p>}
+      {data.items.length === 0 && <EmptyNote art="journal"><p>Add your first habit, then answer Yes or No for this date. Sensor data is not required.</p></EmptyNote>}
       <div className={styles.list}>
         {data.items.map((habit) => <fieldset key={habit.id} className={styles.habit} disabled={pending}>
           <legend>{habit.name}</legend>
@@ -74,14 +76,14 @@ export function JournalEntries({ initial }: { initial: JournalData }) {
       <p role="status">{pending ? 'Saving…' : message}</p>
       {error && <p role="alert">{error}</p>}
     </Card>
-    <Card title="Next-day associations" eyebrow="Pulso convention">
+    <Card title="Next-day associations" icon="compare" domain="hrv" eyebrow="Pulso convention">
       <p>Association, not cause. Compare next-day Recovery after Yes and No.</p>
       <p className={styles.muted}>Entry dates {data.from} to {data.to}. Recovery is estimated readiness, in points from 0 to 100.</p>
-      <details className={styles.why}><summary>Why this comparison?</summary>
+      <details className={styles.why}><summary><Icon name="why" size={16} />Why this comparison?</summary>
         <p>{data.why}</p><p>{data.limitation}</p>
         <p>Mann &amp; Whitney (1947), DOI: 10.1214/aoms/1177730491. The 90-day window and eight outcomes per group are Pulso conventions.</p>
       </details>
-      {data.items.length === 0 && <p>No habits yet. Comparisons appear here after you log answers and next-day Recovery becomes available.</p>}
+      {data.items.length === 0 && <EmptyNote art="chart"><p>No habits yet. Comparisons appear here after you log answers and next-day Recovery becomes available.</p></EmptyNote>}
       <div className={styles.list}>
         {data.items.map(({ id, name: habitName, association: a }) => <article key={id} className={styles.result}>
           <h4>{habitName}</h4>
@@ -90,7 +92,7 @@ export function JournalEntries({ initial }: { initial: JournalData }) {
           {a.difference === null ? <p>Unavailable — {a.reason}</p> : <>
             <p className={styles.value}>{a.difference > 0 ? '+' : ''}{a.difference.toFixed(1)} points <span className={styles.muted}>after Yes vs No</span></p>
             <p>Mean after Yes: {a.mean_yes?.toFixed(1)} · after No: {a.mean_no?.toFixed(1)}</p>
-            <details className={styles.why}><summary>Why these values?</summary>
+            <details className={styles.why}><summary><Icon name="why" size={16} />Why these values?</summary>
               <p>{a.reason}</p><p>{data.why}</p>
               <p>Cliff’s delta: {a.cliffs_delta?.toFixed(3)}. Two-sided Mann–Whitney p: {a.p_value?.toPrecision(3)} (exploratory, unadjusted).</p>
               <p>{data.limitation}</p>

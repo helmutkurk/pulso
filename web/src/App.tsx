@@ -32,7 +32,7 @@ export default function App() {
         <Route path="reports" element={<Reports />} />
         <Route path="science" element={<Science />} />
         <Route path="data" element={<DataSync />} />
-        <Route path="*" element={<EmptyState title="Page not found">There is nothing at this address.</EmptyState>} />
+        <Route path="*" element={<EmptyState title="Page not found" art="search">There is nothing at this address.</EmptyState>} />
       </Route>
     </Routes>
   )

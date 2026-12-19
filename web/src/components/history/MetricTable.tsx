@@ -8,6 +8,8 @@ import type { HistoryMetric } from '../../api/types'
 import { formatDateLong } from '../../lib/format'
 import { comparisonOf, formatChange, formatValue, unitLabel, verdict, type Reference } from '../../lib/history'
 import styles from './history.module.css'
+import { EmptyNote } from '../states'
+import { Icon } from '../Icon'
 
 interface Props {
   metrics: HistoryMetric[]
@@ -33,7 +35,7 @@ export function MetricTable({ metrics, reference, onSelect, until }: Props) {
   return (
     <>
       {rows.length === 0 ? (
-        <p className={styles.muted}>No metric has a value in this period.</p>
+        <EmptyNote art="chart"><p>No metric has a value in this period.</p></EmptyNote>
       ) : (
         <div className={styles.scroll}>
           <table className={styles.table}>
@@ -86,7 +88,7 @@ export function MetricTable({ metrics, reference, onSelect, until }: Props) {
       )}
       {empty.length > 0 && (
         <details className={styles.muted}>
-          <summary>No values in this period: {empty.length} {empty.length === 1 ? 'metric' : 'metrics'} (show why)</summary>
+          <summary><Icon name="off" size={16} />No values in this period: {empty.length} {empty.length === 1 ? 'metric' : 'metrics'} (show why)</summary>
           <ul>
             {empty.map((m) => (
               <li key={m.id}>

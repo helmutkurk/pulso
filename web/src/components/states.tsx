@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { ApiRequestError } from '../api/client'
 import { Icon } from './Icon'
+import { Illustration, type ArtName } from './Illustration'
+import type { Domain } from '../lib/domain'
 import styles from './states.module.css'
 
 export function Skeleton({ height = 120 }: { height?: number }) {
@@ -11,15 +13,17 @@ interface EmptyProps {
   title?: string
   children?: ReactNode
   action?: ReactNode
+  art?: ArtName
+  domain?: Domain
 }
 
 /** No data at all: centred, one sentence, one action. */
-export function EmptyState({ title = 'No data yet', children, action }: EmptyProps) {
+export function EmptyState({ title = 'No data yet', children, action, art = 'strap', domain = 'neutral' }: EmptyProps) {
   return (
-    <div className={styles.empty} role="status">
-      <Icon name="pulse" size={40} className={styles.emptyIcon} />
+    <div className={styles.empty} role="status" data-domain={domain}>
+      <Illustration art={art} width={150} />
       <h2 className={styles.emptyTitle}>{title}</h2>
-      <p className={styles.muted}>{children ?? 'Sync your strap or import a local export to see your metrics here.'}</p>
+      <p className={styles.muted}>{children ?? 'Sync your strap or import a local export, and your numbers will show up here.'}</p>
       {action}
     </div>
   )
@@ -29,14 +33,26 @@ export function ErrorState({ error, onRetry }: { error: Error; onRetry?: () => v
   const network = error instanceof ApiRequestError && error.code === 'network'
   return (
     <div className={styles.error} role="alert">
+      <Illustration art="offline" width={72} />
       <p>
         <strong>{network ? 'Server not reachable.' : 'Something went wrong.'}</strong> {error.message}
       </p>
       {onRetry && (
         <button type="button" className={styles.button} onClick={onRetry}>
+          <Icon name="sync" size={16} />
           Retry
         </button>
       )}
+    </div>
+  )
+}
+
+/** A card with nothing to show yet: small drawing beside the plain reason. */
+export function EmptyNote({ art, children }: { art: ArtName; children: ReactNode }) {
+  return (
+    <div className={styles.emptyNote}>
+      <Illustration art={art} width={88} />
+      <div>{children}</div>
     </div>
   )
 }

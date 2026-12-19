@@ -106,7 +106,7 @@ export function Trends() {
           />
         ))}
       </div>
-      <Card title="Circadian rhythm" span={4}>
+      <Card title="Circadian rhythm" icon="repeat" domain="sleep" span={4}>
         <Async state={dayState} retry={retryDay} skeletonHeight={100}>
           {(day) => (
             <div className={grid.tiles}>

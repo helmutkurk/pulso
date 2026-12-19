@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { formatDelta } from '../lib/format'
 import type { Evidence, MetricId, MetricValue, Quality } from '../api/types'
 import { Icon } from './Icon'
+import { IconChip } from './IconChip'
+import { metricLook } from '../lib/domain'
 import { QualityBadge } from './QualityBadge'
 import { ReferenceLine } from './ReferenceLine'
 import { GapNote } from './GapNote'
@@ -31,11 +33,15 @@ export function MetricCard({
   quality, evidence, coveragePct, spark,
 }: Props) {
   const { open } = useExplainer()
+  const look = metricLook(metricId)
   const delta = deltaValue === undefined ? null : formatDelta(deltaValue, deltaDigits, deltaUnit)
   return (
-    <article className={styles.card} aria-label={label}>
+    <article className={styles.card} aria-label={label} data-domain={look.domain}>
       <header className={styles.top}>
-        <h3 className={styles.label}>{label}</h3>
+        <h3 className={styles.label}>
+          <IconChip icon={look.icon} domain={look.domain} size={16} />
+          {label}
+        </h3>
         <button type="button" className={styles.why} onClick={() => open(metricId, metric ?? null)} aria-label={`Why this number: ${label}`}>
           <Icon name="why" size={18} />
         </button>

@@ -12,6 +12,7 @@ import { SyncStatus } from './SyncStatus'
 import { ThemeToggle } from './ThemeToggle'
 import { Skeleton } from './states'
 import styles from './AppShell.module.css'
+import { IconChip } from './IconChip'
 
 export interface DayContext {
   date: string
@@ -21,10 +22,7 @@ export interface DayContext {
 function Wordmark() {
   return (
     <span className={styles.wordmark}>
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" />
-        <polyline points="5,16 9,16 11,12 14,19 16,16 19,16" />
-      </svg>
+      <img src="/favicon.svg" width={32} height={32} alt="" className={styles.logo} />
       <span>pulso</span>
     </span>
   )
@@ -126,26 +124,32 @@ export function AppShell() {
       <a href="#main" className="skip-link">Skip to content</a>
       <div className={styles.shell}>
         <aside className={styles.sidebar}>
-          <Wordmark />
-          <nav aria-label="Primary" className={styles.nav}>
-            {NAV_GROUPS.map((g) => (
-              <div key={g} role="group" aria-label={g} className={styles.group}>
-                <p className={styles.groupName} aria-hidden="true">{g}</p>
-                {NAV.filter((n) => n.group === g).map((n) => (
-                  <NavLink key={n.path} to={linkTo(n)} end={n.path === '/'} className={styles.link} title={n.title}>
-                    <Icon name={n.icon} />
-                    <span className={styles.linkText}>{n.title}</span>
-                  </NavLink>
-                ))}
-              </div>
-            ))}
-          </nav>
-          <div className={styles.sync}><SyncStatus /></div>
+          <div className={styles.sidebarInner}>
+            <Wordmark />
+            <nav aria-label="Primary" className={styles.nav}>
+              {NAV_GROUPS.map((g) => (
+                <div key={g} role="group" aria-label={g} className={styles.group}>
+                  <p className={styles.groupName} aria-hidden="true">{g}</p>
+                  {NAV.filter((n) => n.group === g).map((n) => (
+                    <NavLink key={n.path} to={linkTo(n)} end={n.path === '/'} className={styles.link} title={n.title} data-domain={n.domain}>
+                      <Icon name={n.icon} />
+                      <span className={styles.linkText}>{n.title}</span>
+                    </NavLink>
+                  ))}
+                </div>
+              ))}
+            </nav>
+            <div className={styles.sync}><SyncStatus /></div>
+          </div>
         </aside>
 
         <div className={styles.column}>
           <header className={styles.topbar}>
-            <h1 className={styles.title}>{current.title}</h1>
+            <div className={styles.heading}>
+              <img src="/favicon.svg" width={32} height={32} alt="Pulso" className={styles.brandMobile} />
+              <IconChip icon={current.icon} domain={current.domain} size={22} />
+              <h1 className={styles.title}>{current.title}</h1>
+            </div>
             <div className={styles.tools}>
               <LivePill />
               {current.dated && date && (
@@ -158,7 +162,7 @@ export function AppShell() {
                     <Icon name="next" size={18} />
                   </button>
                   {!isToday && today && (
-                    <button type="button" className={styles.todayBtn} onClick={() => go(today)}>Today</button>
+                    <button type="button" className={styles.todayBtn} onClick={() => go(today)}><Icon name="calendarCheck" size={16} />Today</button>
                   )}
                 </div>
               )}
@@ -191,7 +195,7 @@ export function AppShell() {
         {moreOpen && (
           <nav id={moreId} className={styles.sheet} aria-label="More pages">
             {more.map((n) => (
-              <NavLink key={n.path} to={linkTo(n)} className={styles.sheetLink} onClick={() => setMoreOpen(false)}>
+              <NavLink key={n.path} to={linkTo(n)} className={styles.sheetLink} data-domain={n.domain} onClick={() => setMoreOpen(false)}>
                 <Icon name={n.icon} />
                 {n.title}
               </NavLink>

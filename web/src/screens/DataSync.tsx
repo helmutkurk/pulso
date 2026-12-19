@@ -339,14 +339,14 @@ export function DataSync() {
   return (
     <div className={grid.stack}>
       <div className={grid.grid}>
-        <Card title="Strap" span={2}>
+        <Card title="Strap" icon="watch" span={2}>
           <Async state={devices} retry={retryDevices} skeletonHeight={140}>
             {(d) => (d.devices.length === 0 ? <EmptyState title="No strap yet">Run a sync to register your strap.</EmptyState> : <DeviceCard device={d.devices[0]} />)}
           </Async>
         </Card>
-        <Card title="Sync" span={2}><SyncCard /></Card>
+        <Card title="Sync" icon="sync" span={2}><SyncCard /></Card>
       </div>
-      <Card title="Device events and diagnostics" span={4}>
+      <Card title="Device events and diagnostics" icon="list" span={4}>
         <Async state={devices} retry={retryDevices} skeletonHeight={80}>{(d) => <>
           {d.devices.map((device) => <section key={device.id}><h3>{device.name}</h3>
             <DeviceTimeline device={device.id} />
@@ -357,7 +357,7 @@ export function DataSync() {
           </section>)}
         </>}</Async>
       </Card>
-      <Card title="Coverage (last 90 days)" span={4}>
+      <Card title="Coverage (last 90 days)" icon="calendarCheck" span={4}>
         <Async state={quality} retry={retryQuality} skeletonHeight={140}>
           {(q) => (
             <>
@@ -372,12 +372,12 @@ export function DataSync() {
         </Async>
       </Card>
       <div className={grid.grid}>
-        <Card title="Import" span={2}><ImportCard onImported={reload} /></Card>
-        <Card title="Data location" span={2}>
+        <Card title="Import" icon="upload" span={2}><ImportCard onImported={reload} /></Card>
+        <Card title="Data location" icon="disk" span={2}>
           <Async state={data} retry={retryData} skeletonHeight={140}>{(info) => <DataCard info={info} onDeleted={reload} />}</Async>
         </Card>
       </div>
-      <Card title="Profile and settings" span={4}>
+      <Card title="Profile and settings" icon="profile" span={4}>
         <Async state={profile} retry={retryProfile} skeletonHeight={240}>{(p) => <ProfileForm profile={p} />}</Async>
       </Card>
     </div>

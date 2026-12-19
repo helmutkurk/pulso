@@ -16,6 +16,7 @@ import { metric, reasonOf } from '../lib/metrics'
 import { useAsync } from '../lib/useAsync'
 import grid from '../components/grid.module.css'
 import styles from './Recovery.module.css'
+import { Icon } from '../components/Icon'
 
 // science.md §9.2: these weights are Pulso design choices, not a validated model.
 const CONTRIBUTORS = [
@@ -78,7 +79,7 @@ function EstimateHero({ day }: { day: DaySummary }) {
   const details = m.details
   const sleep = metric(day, 'sleep_performance_estimate')
   return (
-    <Card title="Recovery (est.)" span={4}>
+    <Card title="Recovery (est.)" icon="sparkles" domain="recovery" span={4}>
       <div className={styles.hero}>
         <Ring value={m.value} display={d.display ?? undefined} max={100} band={d.band} caption={d.bandLabel ?? undefined} emptyCaption={d.state === 'calibrating' ? 'Calibrating' : 'Not available'} label={d.label} />
         <div className={styles.heroText}>
@@ -103,8 +104,8 @@ function Hero({ day }: { day: DaySummary }) {
   const band = bandFor(m.value)
   return (
     <div className={grid.grid} style={{ alignItems: 'start' }}>
-      <Card title="Personal readiness" span={2}>
-        <details><summary>Personal readiness estimate · Pulso convention</summary>
+      <Card title="Personal readiness" icon="smile" domain="recovery" span={2}>
+        <details><summary><Icon name="list" size={16} />Personal readiness estimate · Pulso convention</summary>
         <div className={styles.hero}>
           <Ring value={m.value} display={m.value === null ? undefined : m.value.toFixed(1)} max={100} band={band} caption={BAND_LABEL[band]} emptyCaption="Not available" label={m.value === null ? 'Personal readiness not available' : `Personal readiness ${formatNumber(m.value, 1)} of 100, ${BAND_LABEL[band]}`} />
           <div className={styles.heroText}>
@@ -117,7 +118,7 @@ function Hero({ day }: { day: DaySummary }) {
         </div>
       </details>
       </Card>
-      <Card title="Contributors · Pulso convention" span={2}>
+      <Card title="Contributors · Pulso convention" icon="scale" domain="recovery" span={2}>
         <Contributors day={day} />
       </Card>
     </div>
@@ -128,7 +129,7 @@ function Context({ day }: { day: DaySummary }) {
   const ids: DailyMetricId[] = ['respiratory_rate_sleep', 'spo2_sleep', 'skin_temperature_index', 'skin_temperature_deviation']
   const labels = ['Respiratory rate estimate', 'Blood oxygen (SpO₂)', 'Skin temperature', 'Skin temperature deviation']
   return (
-    <Card title="Nightly context · not included in the score">
+    <Card title="Nightly context · not included in the score" icon="sleep" domain="sleep">
       <p className={styles.muted}>Respiratory rate, blood oxygen and skin temperature follow methods compared with WHOOP's values on one external owner; quality stays low. Skin temperature is a wrist reading, not core temperature. None is a diagnosis.</p>
       <div className={styles.context}>
         {ids.map((id, i) => {

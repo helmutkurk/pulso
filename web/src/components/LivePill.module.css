@@ -5,10 +5,9 @@
 }
 .pill:hover { border-color: var(--accent); }
 .detail { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); color: var(--text-muted); font-size: var(--text-xs); }
-.dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--band-none); }
-.pill[data-phase='live'] .dot { background: var(--status-ok); }
-.pill[data-phase='syncing'] .dot, .pill[data-phase='connecting'] .dot { background: var(--accent); }
-.pill[data-phase='visible'] .dot { background: var(--status-warn); }
-.pill[data-phase='error'] .dot { background: var(--status-error); border-radius: 2px; }
-.pill[data-phase='away'] .dot, .pill[data-phase='watcher_off'] .dot { background: none; border: 2px solid var(--band-none); }
+.mark { display: inline-flex; flex: none; color: var(--text-faint); }
+.pill[data-phase='live'] .mark { color: var(--status-ok); }
+.pill[data-phase='syncing'] .mark, .pill[data-phase='connecting'] .mark { color: var(--accent); }
+.pill[data-phase='visible'] .mark { color: var(--status-warn); }
+.pill[data-phase='error'] .mark { color: var(--status-error); }
 @media (max-width: 767px) { .pill { min-height: var(--target-min); } }

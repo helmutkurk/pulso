@@ -24,6 +24,7 @@ import { useTimeZone } from '../lib/timezone'
 import { useAsync } from '../lib/useAsync'
 import grid from '../components/grid.module.css'
 import styles from './Sleep.module.css'
+import { Icon } from '../components/Icon'
 
 const TRACES = [
   { metric: 'resting_hr_sleep', key: 'hr_bpm', title: 'Overnight heart rate', label: 'HR', unit: 'bpm', color: 'heart' },
@@ -39,6 +40,8 @@ function Night({ night, hypno, day }: { night: SleepNight; hypno: Hypno; day?: D
   const { onset_ts, final_awakening_ts } = night.window!
   return (
     <Card
+      icon="sleep"
+      domain="sleep"
       eyebrow={hypno.staged ? stageLabel : 'Night'}
       title={`Asleep ${formatClock(onset_ts, zone)} to ${formatClock(final_awakening_ts, zone)}`}
       span={4}
@@ -63,7 +66,7 @@ function Night({ night, hypno, day }: { night: SleepNight; hypno: Hypno; day?: D
           {night.stage_summary.minutes.rem === 0 && ' No REM was found, which is unusual for a full night: treat these stages with caution.'}
         </p>
       )}
-      <details className={styles.method}><summary>Overnight signals</summary>
+      <details className={styles.method}><summary><Icon name="chart" size={16} />Overnight signals</summary>
       {TRACES.map((t) => {
         const values = night.overnight[t.key]
         if (!values.some((v) => v !== null)) return null
@@ -83,7 +86,7 @@ function Night({ night, hypno, day }: { night: SleepNight; hypno: Hypno; day?: D
         </p>
       )}
       <details className={styles.method}>
-        <summary>Method limits ({night.limitations.length})</summary>
+        <summary><Icon name="list" size={16} />Method limits ({night.limitations.length})</summary>
         <ul className={styles.limits} aria-label="Limitations">
           {night.limitations.map((l) => (
             <li key={l}>{l}</li>
@@ -103,7 +106,7 @@ function SleepPlanCard({ date }: { date: string }) {
     }).format(new Date(ts * 1000))
     const wake = plan.habitual_wake_min === null ? 'Unavailable' :
       `${String(Math.floor(plan.habitual_wake_min / 60)).padStart(2, '0')}:${String(Math.floor(plan.habitual_wake_min % 60)).padStart(2, '0')}`
-    return <Card title="Sleep plan" eyebrow={`Plan after ${plan.date}`} span={4}
+    return <Card title="Sleep plan" icon="target" domain="sleep" eyebrow={`Plan after ${plan.date}`} span={4}
       actions={<QualityBadge quality={plan.quality} evidence={plan.evidence} title={plan.reason} />}>
       <p>{plan.bedtime_ts === null ? 'Bedtime suggestion unavailable' : `Suggested bedtime: ${stamp(plan.bedtime_ts)}`}</p>
       {plan.wake_ts !== null && <p>For wake-up: {stamp(plan.wake_ts)} ({plan.timezone})</p>}
@@ -114,7 +117,7 @@ function SleepPlanCard({ date }: { date: string }) {
         <div><dt>Typical onset latency</dt><dd>{plan.latency_min === null ? 'Unavailable' : formatDuration(plan.latency_min)} · {plan.latency_nights} nights</dd></div>
         <div><dt>Consistency (context)</dt><dd>{plan.consistency === null ? 'Unavailable' : `${plan.consistency.toFixed(1)} points`}</dd></div>
       </dl>
-      <details className={styles.method}><summary>Why this suggestion</summary>
+      <details className={styles.method}><summary><Icon name="why" size={16} />Why this suggestion</summary>
         <p>{plan.reason}</p>
         <p className={styles.note}>Last 14 dates ending {plan.date}, in {plan.timezone}. Habitual wake minus adjusted sleep target and median measured onset latency. Requires five completed wakes and five measured latencies with a bedtime reference. Missing inputs are never assumed zero. All inputs inherit the plan’s quality badge.</p>
         <p className={styles.note}>Quiet wake, irregular schedules, travel and missing bedtimes limit this estimate. Time awake after sleep onset is not added. Historical dates show historical plans.</p>
@@ -141,7 +144,7 @@ function StagesUnavailable({ limitations }: { limitations: string[] }) {
       {cause && <p className={styles.note}>Next: {stageStep(cause)}</p>}
       {rest.length > 0 && (
         <details className={styles.note}>
-          <summary>Limits of the stage estimate ({rest.length})</summary>
+          <summary><Icon name="list" size={16} />Limits of the stage estimate ({rest.length})</summary>
           <ul>{rest.map((l) => <li key={l}>{l}</li>)}</ul>
         </details>
       )}
@@ -168,7 +171,7 @@ export function Sleep() {
           const validation = readValidation(night)
           if (!hypno) {
             return (
-              <EmptyState title="No sleep to show for this night">
+              <EmptyState title="No sleep to show for this night" art="night" domain="sleep">
                 <span className={styles.emptyReason}>
                   {loadedDay && loadedDay.metrics.total_sleep_time.value === null ? (
                     <GapNote m={metric(loadedDay, 'total_sleep_time')} />
@@ -185,18 +188,18 @@ export function Sleep() {
             <>
               <Night night={night} hypno={hypno} day={loadedDay} />
               {!hypno.staged && (
-                <Card title="Sleep stages are not available" span={4} actions={<QualityBadge quality="unsupported" />} >
+                <Card title="Sleep stages are not available" icon="off" domain="sleep" span={4} actions={<QualityBadge quality="unsupported" />} >
                   <StagesUnavailable limitations={night.limitations} />
                 </Card>
               )}
-              {validation && <details className={styles.method}><summary>Stage model validation</summary><ValidationPanel validation={validation} /></details>}
+              {validation && <details className={styles.method}><summary><Icon name="shield" size={16} />Stage model validation</summary><ValidationPanel validation={validation} /></details>}
             </>
           )
         }}
       </Async>
-      <details className={styles.method}><summary>Sleep plan</summary><SleepPlanCard key={`${date}-${revision}`} date={date} /></details>
-      <details className={styles.method}><summary>Recent nights</summary><SleepNightStrip date={date} /></details>
-      <details className={styles.method}><summary>Sleep diary</summary>
+      <details className={styles.method}><summary><Icon name="target" size={16} />Sleep plan</summary><SleepPlanCard key={`${date}-${revision}`} date={date} /></details>
+      <details className={styles.method}><summary><Icon name="history" size={16} />Recent nights</summary><SleepNightStrip date={date} /></details>
+      <details className={styles.method}><summary><Icon name="journal" size={16} />Sleep diary</summary>
         <SleepDiary key={date} date={date} onSaved={() => setRevision((n) => n + 1)} />
       </details>
       <StoredResearch fields={["aux_temp_raw", "aux_temp_c", "skin_temp_raw", "skin_temp_c", "status_words", "state_byte", "band_state", "band_annotation", "limitation"]} />

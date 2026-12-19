@@ -6,6 +6,7 @@ import { Async } from './Async'
 import { Card } from './Card'
 import { QualityBadge } from './QualityBadge'
 import styles from './CycleLog.module.css'
+import { Icon } from './Icon'
 
 export function CycleLog({ date }: { date: string }) {
   const [state, retry] = useAsync((signal) => api.cycle(date, signal), [date])
@@ -18,7 +19,7 @@ function SensorValue({ sensor, unit }: { sensor: CycleSensor; unit: string }) {
   return <div>
     <span>{sensor.value === null ? 'Unavailable' : `${sensor.value.toFixed(1)} ${unit}`} </span>
     <QualityBadge quality={sensor.quality} title={sensor.reason} />
-    <details><summary>Why this value?</summary><p>{sensor.reason}</p></details>
+    <details><summary><Icon name="why" size={16} />Why this value?</summary><p>{sensor.reason}</p></details>
   </div>
 }
 
@@ -87,7 +88,7 @@ export function CycleEntries({ initial }: { initial: CycleData }) {
     event.preventDefault()
     void save(false)
   }
-  return <Card title="Cycle log" eyebrow={`${data.date} · ${data.timezone}`}>
+  return <Card title="Cycle log" icon="repeat" domain="heart" eyebrow={`${data.date} · ${data.timezone}`}>
     <QualityBadge kind="estimate" label="Self-reported" title="Manual cycle days are unverified." />
     <p>Record a cycle day explicitly for the selected date. Entries stay on this computer.</p>
     <p>{current === null ? 'No cycle day logged for this date.' : `Logged cycle day: ${current}`}</p>
@@ -102,13 +103,13 @@ export function CycleEntries({ initial }: { initial: CycleData }) {
     </form>
     <p role="status">{pending ? 'Saving cycle entry…' : message}</p>
     {error && <p role="alert">{error}</p>}
-    <details className={styles.why}><summary>Why this overlay?</summary><p>{data.why}</p>
+    <details className={styles.why}><summary><Icon name="why" size={16} />Why this overlay?</summary><p>{data.why}</p>
       <a href="/science#resting_hr_sleep">Resting HR method</a> · <a href="/science#skin_temperature_index">Skin index method</a>
     </details>
     <p className={styles.muted}>Pulso display convention · no phase or fertility inference. Skin index is a wrist-sensor estimate, not core temperature.</p>
     <Overlay points={data.points} field="resting_hr" title="Resting HR" unit="bpm" />
     <Overlay points={data.points} field="skin_index" title="Skin index" unit="°C" />
-    <details className={styles.why}><summary>Daily values and quality ({data.from} to {data.to})</summary>
+    <details className={styles.why}><summary><Icon name="chart" size={16} />Daily values and quality ({data.from} to {data.to})</summary>
       <div className={styles.days}>{data.points.map((p) => <article key={p.date} className={styles.row}>
         <h4>{p.date} · {p.cycle_day === null ? 'Cycle day unknown' : `Cycle day ${p.cycle_day} (self-reported)`}</h4>
         <p>Resting HR</p><SensorValue sensor={p.resting_hr} unit="bpm" />

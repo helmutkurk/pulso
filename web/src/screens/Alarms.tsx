@@ -8,6 +8,7 @@ import { ALL_WEEKDAYS, describeSchedule, formatWhen, type Weekday } from '../lib
 import { useTimeZone } from '../lib/timezone'
 import { useAsync } from '../lib/useAsync'
 import styles from './Alarms.module.css'
+import { EmptyNote } from '../components/states'
 
 const REPEAT_PRESETS: { label: string; days: readonly Weekday[] }[] = [
   { label: 'Every day', days: ALL_WEEKDAYS },
@@ -112,10 +113,10 @@ export function AlarmsView({ initial }: { initial: AlarmList }) {
 
   const working = busy !== ''
   return <div className={grid.stack}>
-    <Card title="Strap alarms" eyebrow={data.timezone}>
+    <Card title="Strap alarms" icon="alarm" eyebrow={data.timezone}>
       <p>{data.note}</p>
       <p className={styles.muted}>Pulso keeps this list and writes only the next alarm to the strap, when the strap is in range.</p>
-      {data.alarms.length === 0 && <p>No alarms yet. Add one below.</p>}
+      {data.alarms.length === 0 && <EmptyNote art="alarm"><p>No alarms yet. Add one below.</p></EmptyNote>}
       <ul className={styles.list} aria-label="Alarms">
         {data.alarms.map((a) => <li key={a.id} className={styles.alarm} data-enabled={a.enabled}>
           <div className={styles.head}>
@@ -143,7 +144,7 @@ export function AlarmsView({ initial }: { initial: AlarmList }) {
       <p role="status">{busy || message}</p>
       {error && <p role="alert">{error}</p>}
     </Card>
-    <Card title="Add an alarm">
+    <Card title="Add an alarm" icon="clock">
       <form className={styles.form} onSubmit={(e) => void add(e)} aria-label="Add alarm">
         <div className={styles.field}>
           <label htmlFor={ids.time}>Time (24 h)</label>

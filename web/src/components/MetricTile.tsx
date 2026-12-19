@@ -5,6 +5,7 @@ import { referenceText } from '../lib/reference'
 import { QualityBadge } from './QualityBadge'
 import { ReferenceLine } from './ReferenceLine'
 import { StatTile } from './StatTile'
+import { metricLook } from '../lib/domain'
 
 interface Props {
   label: string
@@ -20,6 +21,7 @@ export function MetricTile({ label, m, format = (v) => String(Math.round(v)), un
   const base = m.value === null ? <GapNote m={m} /> : context
   return (
     <StatTile
+      {...metricLook(m.id)}
       label={label}
       value={m.value === null ? null : format(m.value)}
       unit={unit}

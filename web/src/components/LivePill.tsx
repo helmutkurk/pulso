@@ -2,6 +2,12 @@ import { Link } from 'react-router-dom'
 import { phaseLabel, sinceLabel } from '../lib/live'
 import { useLiveStatus, type LivePoll } from '../lib/useLiveStatus'
 import styles from './LivePill.module.css'
+import { Icon, type IconName } from './Icon'
+import type { LivePhase } from '../api/live'
+
+const ICON: Record<LivePhase | 'checking', IconName> = {
+  live: 'live', syncing: 'sync', connecting: 'dashed', visible: 'watch', away: 'off', error: 'alert', watcher_off: 'off', checking: 'dashed',
+}
 
 /** Pure presentation of the connection pill; the live region announces the phase only. */
 export function LivePillView({ poll }: { poll: LivePoll }) {
@@ -10,7 +16,7 @@ export function LivePillView({ poll }: { poll: LivePoll }) {
   const phase = status?.phase ?? (poll.state === 'checking' ? 'checking' : 'error')
   return (
     <Link to="/live" className={styles.pill} data-phase={phase} title="Open the live screen">
-      <span className={styles.dot} aria-hidden="true" />
+      <span className={styles.mark}><Icon name={ICON[phase]} size={16} /></span>
       <span aria-live="polite">{text}</span>
       {poll.state === 'ready' && (
         <span className={styles.detail}>

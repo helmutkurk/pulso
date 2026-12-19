@@ -7,7 +7,7 @@ import { Async } from '../components/Async'
 import { Availability } from '../components/Availability'
 import { Card } from '../components/Card'
 import { HrTimeline } from '../components/HrTimeline'
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
 import { MetricCard } from '../components/MetricCard'
 import { QualityBadge } from '../components/QualityBadge'
 import { Ring } from '../components/Ring'
@@ -17,7 +17,9 @@ import { StressStrip } from '../components/StressStrip'
 import { NextAlarm } from '../components/NextAlarm'
 import { SyncStatus } from '../components/SyncStatus'
 import { useExplainer } from '../components/explainerContext'
-import { EmptyState } from '../components/states'
+import { EmptyNote, EmptyState } from '../components/states'
+import { IconChip } from '../components/IconChip'
+import { metricLook, type Domain } from '../lib/domain'
 import { CALIBRATION_NIGHTS, dial, type Dial, type DialId } from '../lib/dials'
 import { formatClock, formatDelta, formatDuration, formatNumber } from '../lib/format'
 import { daySentence, metric, reasonOf } from '../lib/metrics'
@@ -47,6 +49,12 @@ function useTrends(date: string) {
     },
     [date],
   )
+}
+
+const DIAL_LOOK: Record<DialId, { icon: IconName; domain: Domain }> = {
+  recovery: { icon: 'sparkles', domain: 'recovery' },
+  strain: { icon: 'gauge', domain: 'strain' },
+  sleep: { icon: 'sleep', domain: 'sleep' },
 }
 
 const APPROX = "Approximation of WHOOP's score, external single-subject validation."
@@ -87,7 +95,8 @@ function DialTile({ d, day, trend }: { d: Dial; day: DaySummary; trend?: Trend }
   const primary = d.id === 'recovery'
   const calibrating = d.state === 'calibrating'
   if (d.state !== 'value') return (
-    <section className={styles.compactDial} data-dial={d.id} aria-label={d.name}>
+    <section className={styles.compactDial} data-dial={d.id} data-domain={d.id === 'strain' ? 'strain' : d.id} aria-label={d.name}>
+      <IconChip {...DIAL_LOOK[d.id]} size={22} />
       <strong>{d.name}: {calibrating ? 'Calibrating' : 'Not available'}</strong>
       {calibrating && <p className={styles.reason}>Night {d.nights} of {CALIBRATION_NIGHTS} with HRV and resting HR.</p>}
       <p className={styles.reason}><GapNote m={d.metric} /></p>
@@ -95,8 +104,9 @@ function DialTile({ d, day, trend }: { d: Dial; day: DaySummary; trend?: Trend }
     </section>
   )
   return (
-    <section className={styles.dial} data-dial={d.id} aria-label={d.name}>
+    <section className={styles.dial} data-dial={d.id} data-domain={d.id} aria-label={d.name}>
       <h2 className={styles.dialName}>
+        <IconChip {...DIAL_LOOK[d.id]} size={16} />
         {d.name}
         <button type="button" className={styles.why} onClick={() => open(d.metricId, d.metric)} aria-label={`Why this number: ${d.name}`}>
           <Icon name="why" size={16} />
@@ -142,7 +152,7 @@ function Dials({ day, trends }: { day: DaySummary; trends: Trends }) {
         })}
       </div>
       <div className={styles.summary}>
-        <p className={styles.eyebrow}>This day in one sentence</p>
+        <p className={styles.eyebrow}><Icon name="insight" size={16} />This day in one sentence</p>
         <p className={styles.sentence}>{sentence ?? 'Not enough data to summarise this day yet.'}</p>
         <p className={styles.sub}>
           Recovery bands are 67–100 green, 34–66 yellow and 0–33 red; they are not medical categories.
@@ -169,6 +179,7 @@ function Vitals({ day, trends }: { day: DaySummary; trends: Trends }) {
             <StatTile
               key={v.id}
               label={v.label}
+              {...metricLook(v.id)}
               value={value}
               unit={isDuration ? undefined : v.unit}
               context={d ? `${d.arrow} ${d.text} vs baseline` : m.value === null ? <GapNote m={m} /> : undefined}
@@ -221,14 +232,14 @@ const INSIGHT_NAME: Partial<Record<MetricId, string>> = {
 function InsightsList({ day }: { day: DaySummary }) {
   const { open } = useExplainer()
   return (
-    <Card title="Insights" span={2}>
+    <Card title="Insights" icon="insight" domain="recovery" span={2}>
       {day.insights.length === 0 ? (
-        <p className={styles.sub}>No insights for this day. Insights appear when a metric differs from your baseline or target.</p>
+        <EmptyNote art="calm"><p>No insights for this day. Insights appear when a metric differs from your baseline or target.</p></EmptyNote>
       ) : (
         <ul className={styles.insights}>
           {day.insights.slice(0, 4).map((i) => (
             <li key={i.id} className={styles.insight}>
-              <span className={styles.chip}>{INSIGHT_NAME[i.metric_id] ?? i.metric_id.replaceAll('_', ' ')}</span>
+              <span className={styles.chip}><Icon name={metricLook(i.metric_id).icon} size={12} />{INSIGHT_NAME[i.metric_id] ?? i.metric_id.replaceAll('_', ' ')}</span>
               <p>
                 {(i.direction === 'up' || i.direction === 'down') && <span aria-hidden="true">{i.direction === 'up' ? '▲ ' : '▼ '}</span>}{i.text}
               </p>
@@ -247,7 +258,7 @@ function LastSleep({ day }: { day: DaySummary }) {
   const zone = useTimeZone()
   const slept = metric(day, 'total_sleep_time')
   return (
-    <Card title="Last sleep">
+    <Card title="Last sleep" icon="bed" domain="sleep">
       {day.sleep ? (
         <p>
           {formatClock(day.sleep.onset_ts, zone)} to {formatClock(day.sleep.final_awakening_ts, zone)}
@@ -264,7 +275,7 @@ function LastSleep({ day }: { day: DaySummary }) {
       <div>
         <QualityBadge quality={slept.quality} evidence={slept.evidence} coveragePct={slept.coverage_pct} title={reasonOf(slept)} />
       </div>
-      <Link to={`/sleep?date=${day.date}`} className={styles.more}>Sleep details</Link>
+      <Link to={`/sleep?date=${day.date}`} className={styles.more}>Sleep details<Icon name="next" size={16} /></Link>
     </Card>
   )
 }
@@ -273,13 +284,13 @@ function DataQuality({ day }: { day: DaySummary }) {
   const { hr_coverage_pct: hr, rr_coverage_pct: rr } = day.metrics
   const percent = (value: number | null) => (value === null ? 'Not available' : `${formatNumber(value, 0)} %`)
   return (
-    <Card title="Data quality" span={2}>
+    <Card title="Data quality" icon="shield" span={2}>
       <dl className={styles.facts}>
-        <dt>Heart-rate coverage</dt>
+        <dt><Icon name="heart" size={14} />Heart-rate coverage</dt>
         <dd>{percent(hr.value)} of the day{day.complete ? '' : ' so far'}</dd>
-        <dt>Beat-to-beat coverage</dt>
+        <dt><Icon name="hrv" size={14} />Beat-to-beat coverage</dt>
         <dd>{percent(rr.value)}</dd>
-        <dt>Worn</dt>
+        <dt><Icon name="watch" size={14} />Worn</dt>
         <dd>{formatDuration(day.wear.on + day.wear.probable_on)}</dd>
       </dl>
       <div>
@@ -307,6 +318,7 @@ export function Today() {
         {(day) =>
           !day.has_data ? (
             <EmptyState
+              art="strap"
               title="No data for this day"
               action={<Link to="/data" className={styles.primary}>Open Data &amp; Sync</Link>}
             >
@@ -319,7 +331,7 @@ export function Today() {
                 <div className={styles.vitals}><Vitals day={day} trends={trends} /></div>
               </div>
               <div className={grid.grid}>
-                <Card title={day.complete ? 'Heart rate' : 'Heart rate today'} span={3}>
+                <Card title={day.complete ? 'Heart rate' : 'Heart rate today'} icon="heart" domain="heart" span={3}>
                   <Async state={hrState} retry={retryHr} skeletonHeight={220}>
                     {(hr) => (
                       <HrTimeline
@@ -336,7 +348,7 @@ export function Today() {
                 <LastSleep day={day} />
               </div>
               <div className={grid.grid}>
-                <Card title="Load while still" span={4}>
+                <Card title="Load while still" icon="seated" domain="heart" span={4}>
                   <Async state={stressState} retry={retryStress} skeletonHeight={96}>
                     {(strip) => <StressStrip strip={strip} timeZone={zone} />}
                   </Async>

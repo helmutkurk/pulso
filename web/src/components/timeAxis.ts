@@ -24,6 +24,7 @@ export function timeAxis(c: ChartColors, timeZone: string | undefined, daily = f
         const d = timeZone ? uPlot.tzDate(new Date(s * 1000), timeZone) : new Date(s * 1000)
         const day = `${d.getDate()} ${d.toLocaleString('en-GB', { month: 'short' })}`
         if (daily || incr >= 86400) return day
+        if (incr < 60) return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
         return d.getHours() === 0 && d.getMinutes() === 0 ? day : `${pad(d.getHours())}:${pad(d.getMinutes())}`
       }),
   }

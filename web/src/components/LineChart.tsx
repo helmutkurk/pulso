@@ -38,7 +38,7 @@ export function LineChart({ t, series, unit, height = 220, title, keyStep = 300,
       legend: { show: false },
       scales: { x: { time: true, ...(lo !== undefined && hi !== undefined ? { range: () => [lo, hi] as [number, number] } : {}) } },
       // Labels show minutes, so a short window must not tick more often than that.
-      axes: [{ ...timeAxis(c, zone), ...(lo !== undefined && hi !== undefined && hi - lo <= 900 ? { incrs: [60, 120, 300] } : {}) }, axis(c, 48)],
+      axes: [{ ...timeAxis(c, zone), ...(lo !== undefined && hi !== undefined && hi - lo <= 900 ? { incrs: hi - lo < 150 ? [10, 15, 30] : [60, 120, 300], space: 72 } : {}) }, axis(c, 48)],
       series: [{}, ...series.map((s) => ({ label: s.label, stroke: c[s.color], width: 1.5, spanGaps: false, points: { show: false } }))],
     }),
     [series, zone, lo, hi],
