@@ -1,3 +1,4 @@
+import { GapNote } from '../components/GapNote'
 import { StoredResearch } from '../components/DeviceDiagnostics'
 import { useState, type FormEvent } from 'react'
 import { useOutletContext } from 'react-router-dom'
@@ -16,8 +17,11 @@ import { EmptyState } from '../components/states'
 import { useTimeZone } from '../lib/timezone'
 import { formatClock, formatDuration } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { hardZoneMinutes } from '../lib/zones'
 import grid from '../components/grid.module.css'
 import styles from './Activity.module.css'
+import { EmptyNote } from '../components/states'
+import { Icon } from '../components/Icon'
 
 export function Activity() {
   const { date } = useOutletContext<DayContext>()
@@ -28,28 +32,29 @@ export function Activity() {
   return (
     <div className={grid.stack}>
       <Async state={dayState} retry={retryDay} skeletonHeight={420}>
-        {(day) =>
-          !day.has_data ? (
-            <EmptyState title="No data for this day">No activity data was found for {day.date}.</EmptyState>
+        {(day) => {
+          const strain = day.metrics.day_strain_estimate
+          return !day.has_data ? (
+            <EmptyState title="No data for this day" art="chart" domain="activity">No activity data was found for {day.date}.</EmptyState>
           ) : (
             <>
               <div className={styles.top}>
-                <Card title="Strain">
+                <Card title="Strain" icon="gauge" domain="strain">
                   <div className={styles.ring}>
                     <Ring
-                      value={day.metrics.day_strain_estimate.value}
+                      value={strain.value}
                       max={21}
                       arc={270}
                       color="var(--domain-strain)"
-                      display={day.metrics.day_strain_estimate.value === null ? undefined : day.metrics.day_strain_estimate.value.toFixed(1)}
-                      caption={day.metrics.day_strain_estimate.reasons.some((r) => r.code === 'day_in_progress') ? 'of 21 so far' : 'of 21'}
+                      display={strain.value === null ? undefined : strain.value.toFixed(1)}
+                      caption={strain.reasons.some((r) => r.code === 'day_in_progress') ? 'of 21 so far' : 'of 21'}
                       emptyCaption="No data"
-                      label={day.metrics.day_strain_estimate.value === null ? 'Strain not available' : `Strain ${day.metrics.day_strain_estimate.value.toFixed(1)} of 21`}
+                      label={strain.value === null ? 'Strain not available' : `Strain ${strain.value.toFixed(1)} of 21`}
                     />
-                    <QualityBadge quality={day.metrics.day_strain_estimate.quality} evidence={day.metrics.day_strain_estimate.evidence} />
-                    {day.metrics.day_strain_estimate.reasons.filter((r) => r.code === 'day_in_progress' || day.metrics.day_strain_estimate.value === null).map((r) => <p key={r.code} className={styles.muted}>{r.text}</p>)}
-                    <details><summary>Why this number</summary>
-                      {day.metrics.day_strain_estimate.value !== null && day.metrics.day_strain_estimate.reasons.filter((r) => r.code !== 'day_in_progress').map((r) => <p key={r.code}>{r.text}</p>)}
+                    <QualityBadge quality={strain.quality} evidence={strain.evidence} />
+                    {strain.value === null ? <p className={styles.muted}><GapNote m={strain} /></p> : strain.reasons.filter((r) => r.code === 'day_in_progress').map((r) => <p key={r.code} className={styles.muted}>{r.text}</p>)}
+                    <details><summary><Icon name="why" size={16} />Why this number</summary>
+                      {strain.value !== null && strain.reasons.filter((r) => r.code !== 'day_in_progress').map((r) => <p key={r.code}>{r.text}</p>)}
                       <p>0.78115 × L<sup>0.40855</sup>, capped at 21, where L adds exp(0.065 × (HR − 100)) for every minute whose mean heart rate is at least 94 bpm. A calendar day, strap heart-rate scale.</p>
                       <p>Pulso's own convention for the same day: {day.metrics.daily_strain.value === null ? 'not available' : `${day.metrics.daily_strain.value.toFixed(1)} of 21`} (detected-union load; session annotations do not establish a complete day log).</p>
                       {day.metrics.daily_strain.reasons.map((r) => <p key={r.code}>{r.text}</p>)}
@@ -58,22 +63,22 @@ export function Activity() {
                 </Card>
                 <div className={styles.tiles}>
                   <MetricTile label="Active minutes (MVPA)" m={day.metrics.mvpa_minutes} unit="min" />
-                  <StatTile
+                  <StatTile icon="heart" domain="heart"
                     label="Time in zones ≥ Z3"
-                    value={day.hr_zones ? formatDuration(day.hr_zones.minutes.zone_3 + day.hr_zones.minutes.zone_4 + day.hr_zones.minutes.zone_5) : null}
+                    value={day.hr_zones ? formatDuration(hardZoneMinutes(day.hr_zones)) : null}
                     context={day.hr_zones ? undefined : 'Zones need HRmax and resting HR'}
                   />
                   <MetricTile label="Exercise energy (estimate)" m={day.metrics.exercise_energy_gross} unit="kcal" />
                   <MetricTile label="Acute:chronic load" m={day.metrics.acute_chronic_workload_ratio} format={(v) => v.toFixed(2)} />
                 </div>
               </div>
-              <Card title="Heart rate and workouts" span={4}>
+              <Card title="Heart rate and workouts" icon="heart" domain="heart" span={4}>
                 <Async state={hrState} retry={retryHr} skeletonHeight={280}>
                   {(hr) => <Async state={sessionState} retry={retrySessions} skeletonHeight={280}>{(sessions) => <HrTimeline series={hr} zones={day.hr_zones} workouts={sessions.items} sleep={day.sleep} restingHr={day.metrics.resting_hr_sleep.value} height={280} />}</Async>}
                 </Async>
               </Card>
               <div className={grid.grid}>
-                <Card title="Activities" span={4}>
+                <Card title="Activities" icon="steps" domain="activity" span={4}>
                   <Async state={sessionState} retry={retrySessions} skeletonHeight={200}>
                     {(sessions) => <SessionList key={date} date={date} initial={sessions} onChange={retrySessions} />}
                   </Async>
@@ -86,7 +91,7 @@ export function Activity() {
               </div>
             </>
           )
-        }
+        }}
       </Async>
       <StoredResearch fields={["steps_counter", "counter_61", "selector_64", "cadence_raw", "activity_class", "activity_annotation", "band_state", "band_annotation", "steps", "limitation"]} />
     </div>
@@ -121,7 +126,7 @@ export function SessionList({ date, initial, onChange }: { date: string; initial
     {error && <p role="alert">{error}</p>}
     <button type="button" className={styles.addSession} onClick={() => setEditing('new')} disabled={busy}>Add session</button>
     {editing && <SessionEditor key={editing === 'new' ? 'new' : editing.id} date={date} session={editing === 'new' ? null : editing} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); onChange() }} />}
-    {initial.items.length === 0 && <p>No sessions available. {initial.reasons.map((r) => r.text).join(' ')} You can record an interval manually.</p>}
+    {initial.items.length === 0 && <EmptyNote art="calm"><p>No sessions available. {initial.reasons.map((r) => r.text).join(' ')} You can record an interval manually.</p></EmptyNote>}
     {initial.items.length > 0 && <div className={styles.sessionScroll}><table className={styles.sessions}>
       <caption>Sessions · times in {zone}</caption>
       <thead><tr><th scope="col">Session</th><th scope="col">Strain</th><th scope="col">Zone minutes</th><th scope="col">Actions</th></tr></thead>
@@ -130,14 +135,14 @@ export function SessionList({ date, initial, onChange }: { date: string; initial
           {session.suggested_sport && session.sport === null && <p className={styles.suggestion}>Suggested: {session.suggested_sport.label} (experimental, {Math.round(session.suggested_sport.probability * 100)}%) <button type="button" disabled={busy} onClick={() => void confirmSuggestion(session, session.suggested_sport!.label)}>Confirm “{session.suggested_sport.label}”</button></p>}
         </td>
         <td data-label="Strain"><MetricTile label="Strain" m={session.strain_estimate} format={(v) => v.toFixed(1)} unit="/ 21" />
-          <details><summary>Why this number</summary><p>Strain: the day-strain model applied to this session (approximation of WHOOP's score, external single-subject validation; sessions are not validated and cannot be added). HR references and missing data affect it.</p>{session.strain_estimate.reasons.map((r, i) => <p key={`${r.code}-${i}`}>{r.text}</p>)}</details>
-          <details><summary>Pulso load-based strain</summary>
+          <details><summary><Icon name="why" size={16} />Why this number</summary><p>Strain: the day-strain model applied to this session (approximation of WHOOP's score, external single-subject validation; sessions are not validated and cannot be added). HR references and missing data affect it.</p>{session.strain_estimate.reasons.map((r, i) => <p key={`${r.code}-${i}`}>{r.text}</p>)}</details>
+          <details><summary><Icon name="list" size={16} />Pulso load-based strain</summary>
             <p>Pulso load-based strain: <strong>{session.strain.value === null ? 'not available' : `${session.strain.value.toFixed(1)} / 21`}</strong>. Integrated load: <strong>{session.load.value === null ? 'not available' : `${Math.round(session.load.value)} AU`}</strong>.</p>
             <p>Pulso convention: min(21, 21 × ln(1 + L/20) / ln(16)); L is integrated TRIMP, using HR reserve and sex coefficients. 300 AU is a display anchor. It is not muscular load, and session scores cannot be added.</p>
             {[...session.strain.reasons, ...session.load.reasons].map((r, i) => <p key={`${r.code}-${i}`}>{r.text}</p>)}</details>
         </td>
         <td data-label="Zone minutes"><QualityBadge quality={session.zone_quality} evidence="convention" />
-          {session.zones ? <><ul className={styles.zoneList}>{ZONES.map((z) => <li key={z}>{zoneName(z)} <strong>{session.zones?.minutes[z].toFixed(1)} min</strong></li>)}</ul><details><summary>Why these zones</summary><p>HR reserve = (HR − resting HR) / (maximum HR − resting HR). Z1–Z5 start at 40, 60, 70, 80 and 90% reserve (edges fitted to WHOOP's workout zones on one owner); above 100% stays separate. Boundaries: {session.zones.boundaries_bpm.map((v) => Math.round(v)).join(', ')} bpm. Unknown seconds are never filled.</p>{session.zone_reasons.map((r) => <p key={r.code}>{r.text}</p>)}</details></> : <p>Unavailable: {session.zone_reasons.map((r) => r.text).join(' ')}</p>}
+          {session.zones ? <><ul className={styles.zoneList}>{ZONES.map((z) => <li key={z}>{zoneName(z)} <strong>{session.zones?.minutes[z].toFixed(1)} min</strong></li>)}</ul><details><summary><Icon name="why" size={16} />Why these zones</summary><p>HR reserve = (HR − resting HR) / (maximum HR − resting HR). Z1–Z5 start at 40, 60, 70, 80 and 90% reserve (edges fitted to WHOOP's workout zones on one owner); above 100% stays separate. Boundaries: {session.zones.boundaries_bpm.map((v) => Math.round(v)).join(', ')} bpm. Unknown seconds are never filled.</p>{session.zone_reasons.map((r) => <p key={r.code}>{r.text}</p>)}</details></> : <p>Unavailable: {session.zone_reasons.map((r) => r.text).join(' ')}</p>}
         </td>
         <td data-label="Actions"><button type="button" disabled={busy} onClick={() => setEditing(session)}>Confirm / edit</button>
           {(session.origin === 'user' || session.confirmed || session.sport !== null) && <button type="button" disabled={busy} onClick={() => void remove(session)}>{session.origin === 'user' ? 'Delete session' : 'Reset annotation'}</button>}

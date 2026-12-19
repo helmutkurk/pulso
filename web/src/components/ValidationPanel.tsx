@@ -29,7 +29,7 @@ function Agreement({ row, extent }: { row: BlandAltman; extent: number }) {
 export function ValidationPanel({ validation: v }: { validation: Validation }) {
   const extent = Math.max(1, ...v.blandAltman.flatMap((r) => [Math.abs(r.low), Math.abs(r.high)])) * 1.05
   return (
-    <Card title="How far to trust the stages" eyebrow="Validation against polysomnography" span={4}>
+    <Card title="How far to trust the stages" icon="shield" domain="sleep" eyebrow="Validation against polysomnography" span={4}>
       <p className={styles.lead}>
         Polysomnography is the overnight laboratory recording with brain waves that defines sleep stages. These figures describe
         how often the model agreed with it{v.subjects === null ? '' : ` across ${v.subjects} people`}; they are not the accuracy of your night.

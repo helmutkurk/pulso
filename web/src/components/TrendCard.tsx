@@ -1,31 +1,33 @@
 import { useState } from 'react'
 import { api, type TrendDays } from '../api/client'
-import type { MetricId } from '../api/types'
+import type { DailyMetricId, MetricId } from '../api/types'
 import { formatDelta, formatNumber } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import { Async } from './Async'
 import { Card } from './Card'
+import { DayGap } from './GapNote'
 import { Icon } from './Icon'
 import { QualityBadge } from './QualityBadge'
 import { ReferenceLine } from './ReferenceLine'
 import { Segmented } from './Segmented'
 import { TrendChart } from './TrendChart'
+import type { SeriesColor } from './chartColors'
 import { useExplainer } from './explainerContext'
+import { metricLook } from '../lib/domain'
+import { EmptyNote } from './states'
 
 interface Props {
   to?: string
   metricId: MetricId
   title: string
   digits?: number
-  color?: 'accent' | 'hrv' | 'heart' | 'sleep' | 'strain' | 'activity'
+  color?: SeriesColor
   /** Fixed range; when omitted the card shows its own 7/30/90 toggle. */
   days?: TrendDays
   span?: 1 | 2 | 3 | 4
   height?: number
   /** Format the latest value (e.g. minutes to "7 h 2 min"). */
   format?: (v: number | null) => string
-  /** Why there is no value, when the day summary knows. */
-  emptyReason?: string
 }
 
 const RANGES = [
@@ -35,7 +37,7 @@ const RANGES = [
 ]
 
 /** Self-loading trend card: latest value, delta vs previous period, quality, coverage and the chart. */
-export function TrendCard({ to, metricId, title, digits = 0, color, days, span = 2, height = 220, format, emptyReason }: Props) {
+export function TrendCard({ to, metricId, title, digits = 0, color, days, span = 2, height = 220, format }: Props) {
   const [own, setOwn] = useState<TrendDays>(30)
   const range = days ?? own
   const [state, retry] = useAsync((s) => api.trend(metricId, range, s, to), [metricId, range, to ?? null])
@@ -43,6 +45,7 @@ export function TrendCard({ to, metricId, title, digits = 0, color, days, span =
   return (
     <Card
       title={title}
+      {...metricLook(metricId)}
       span={span}
       actions={
         <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
@@ -57,9 +60,9 @@ export function TrendCard({ to, metricId, title, digits = 0, color, days, span =
         {(trend) => {
           if (trend.points.every((p) => p.value === null)) {
             return (
-              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
-                No values in the last {range} days. {emptyReason ?? 'No day or night so far has had the data this metric needs.'}
-              </p>
+              <EmptyNote art="chart"><p>
+                No values in the last {range} days. <DayGap date={trend.points[trend.points.length - 1].date} id={metricId as DailyMetricId} />
+              </p></EmptyNote>
             )
           }
           const d = formatDelta(trend.summary.delta, digits, trend.unit)

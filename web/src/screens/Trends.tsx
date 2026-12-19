@@ -1,22 +1,20 @@
 import { useState } from 'react'
 import { api, type TrendDays } from '../api/client'
-import type { DailyMetricId, MetricValue } from '../api/types'
+import type { DailyMetricId } from '../api/types'
 import { useOutletContext } from 'react-router-dom'
 import type { DayContext } from '../components/AppShell'
 import { Async } from '../components/Async'
 import { Card } from '../components/Card'
+import type { SeriesColor } from '../components/chartColors'
 import { HabitsInputs } from '../components/HabitsInputs'
 import { MetricTile } from '../components/MetricTile'
 import { Segmented } from '../components/Segmented'
 import { TrendCard } from '../components/TrendCard'
 import { formatDuration, formatMinuteOfDay } from '../lib/format'
-import { isUnverified } from '../lib/availability'
-import { metric } from '../lib/metrics'
 import { useAsync } from '../lib/useAsync'
 import grid from '../components/grid.module.css'
 import styles from './Trends.module.css'
 
-type Color = 'accent' | 'hrv' | 'heart' | 'sleep' | 'strain' | 'activity'
 type Group = 'all' | 'recovery' | 'sleep' | 'activity' | 'body'
 const GROUPS: { value: Group; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -31,7 +29,7 @@ interface Chart {
   title: string
   group: Exclude<Group, 'all'>
   digits: number
-  color: Color
+  color: SeriesColor
   duration?: boolean
 }
 
@@ -50,12 +48,6 @@ const CHARTS: Chart[] = [
   { id: 'autonomic_load_still', title: 'Stress (load while still)', group: 'body', digits: 0, color: 'hrv' },
 ]
 
-/** Why a chart is empty: a signal Pulso cannot use yet, or else what the current day reports. */
-function emptyReason(m: MetricValue): string | undefined {
-  if (m.value !== null || m.reasons.length === 0) return undefined
-  return isUnverified(m) ? m.reasons[0].text : `Latest day: ${m.reasons[0].text}`
-}
-
 export function Trends() {
   const { today } = useOutletContext<DayContext>()
   const [days, setDays] = useState<TrendDays>(30)
@@ -64,6 +56,7 @@ export function Trends() {
   const [dayState, retryDay] = useAsync((s) => api.day(today, s), [today])
   const inGroup = CHARTS.filter((c) => group === 'all' || c.group === group)
   const shown = series === 'all' ? inGroup : inGroup.filter((c) => c.id === series)
+  const loadedDay = dayState.status === 'ready' ? dayState.data : undefined
   return (
     <div className={grid.stack}>
       <div className={styles.sticky}>
@@ -110,11 +103,10 @@ export function Trends() {
             span={series === 'all' ? 2 : 4}
             height={series === 'all' ? 200 : 300}
             format={c.duration ? (v) => formatDuration(v) : undefined}
-            emptyReason={dayState.status === 'ready' ? emptyReason(metric(dayState.data, c.id)) : undefined}
           />
         ))}
       </div>
-      <Card title="Circadian rhythm" span={4}>
+      <Card title="Circadian rhythm" icon="repeat" domain="sleep" span={4}>
         <Async state={dayState} retry={retryDay} skeletonHeight={100}>
           {(day) => (
             <div className={grid.tiles}>
@@ -127,7 +119,7 @@ export function Trends() {
         </Async>
       </Card>
       {group === 'all' && series === 'all' && (
-        <HabitsInputs days={days} day={dayState.status === 'ready' ? dayState.data : undefined} />
+        <HabitsInputs days={days} day={loadedDay} />
       )}
     </div>
   )

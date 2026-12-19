@@ -16,11 +16,27 @@ Pulso is not affiliated with WHOOP and shares no assets, names or colour identit
 
 ## 2. Identity
 
-- Name treatment: lowercase **pulso** in the sans stack, weight 680, tracking −0.01em. The mark is a 24 px
-  circle outline in `--accent` with a heart-rate "tick" (a short rise-fall polyline) crossing its lower third.
-  No colour from the recovery bands is used in the logo. Favicon: the mark alone on `--bg`.
-- Visual character: ink-blue dark surfaces, a single cool teal accent, warm amber/coral reserved for
-  state. Rounded 12 px cards, thin hairlines, large tabular numerals.
+- Name treatment: lowercase **pulso** in the sans stack, weight 680, tracking −0.01em, beside the mark
+  of `packaging/pulso.svg` (a pulse trace on a transparent background). The header uses this asset
+  as a mask in the active theme’s accent colour, at 32 px in the sidebar and the mobile top bar.
+  The favicon (`web/public/favicon.svg`) carries the same artwork with light/dark teal colours.
+- Visual character: warm and calm. Ink-blue dark surfaces, soft card shadows, rounded cards, a domain
+  colour per subject and large tabular numerals. On Omarchy the accent and the corner rounding follow the
+  desktop (a desktop with rounding 0 gives square cards).
+
+### 2.1 Icons
+
+One set, Lucide (`lucide-react`, ISC), only through `components/Icon.tsx`, which names icons by meaning.
+Icons are decorative (`aria-hidden`); adjacent text carries the meaning. Every navigation item, card
+header, stat tile, disclosure, status chip and empty state has one. `lib/domain.ts` maps a metric id to
+its icon and domain, so metric cards, tiles, trend cards and the Science list agree without per-screen
+choices. `components/IconChip.tsx` draws an icon on a soft tile in the domain colour.
+
+### 2.2 Illustrations
+
+`components/Illustration.tsx`: hand-written inline SVG line art (strap, night, chart, search, offline,
+journal, alarm, calm) on a soft blob in the domain colour. `EmptyState` uses them large for a whole
+screen; `EmptyNote` small beside the reason inside a card. No external assets.
 
 ## 3. Colour
 
@@ -60,6 +76,10 @@ shapes (≥3:1 on card), `--band-fg` for text (≥4.5:1). The band label is alwa
   stage reads from position without colour.
 - HR zones Z1–Z5 (share of HRmax): `--zone-1` slate, `--zone-2` cyan, `--zone-3` green, `--zone-4` orange,
   `--zone-5` red. Zone name and range printed in legends.
+
+`data-domain="sleep|recovery|strain|heart|hrv|activity|neutral"` binds `--domain` and `--domain-soft`
+(13 % wash); `neutral` follows the accent. Cards fade the wash from their top edge. On that wash the
+domain icon is 6.0–7.8:1 (dark) and 3.5–5.2:1 (light), muted text 5.6–6.3:1.
 
 ### 3.3 Contrast checks (WCAG 2.x, computed)
 
@@ -106,14 +126,15 @@ Respect browser font-size: sizes are in rem; layouts must survive 200 % zoom.
 ## 5. Spacing, radius, elevation, layout
 
 - Spacing scale 4/8/12/16/24/32/48/64 px (`--space-1…8`). Card padding 20 px desktop, 16 px mobile; gap 16–24 px.
-- Radius: 6 (chips, inputs), 12 (cards), 20 (drawer, sheets), pill (badges, segmented controls).
-- Elevation: resting cards use surface + hairline border, no shadow in dark (`--shadow-1`); popovers,
+- Radius: 8 (chips, inputs), 16 (cards), 20 (drawer, sheets), pill (badges, segmented controls).
+- Elevation: resting cards use surface, hairline border and a soft shadow (`--shadow-1`); popovers,
   tooltips `--shadow-2`; drawer `--shadow-3`. Elevation is expressed by lighter surface in dark.
 - Grid: 12 columns, gutter 24 px, content max 1240 px, centred. Breakpoints: ≥1280 desktop, 768–1279 tablet
   (sidebar collapses to 72 px icons), <768 mobile (bottom tab bar). Touch targets ≥44 px on mobile.
 
 ## 6. Motion
 
+- A screen's content rises 6 px and fades in once (220 ms); nav icons grow slightly on hover.
 - Durations 120 / 220 / 600 ms; easing `--ease-out`. Rings animate from 0 to value once on first paint
   (600 ms); charts do not animate on data refresh. Drawer slides 220 ms; skeletons pulse at 1.6 s.
 - `prefers-reduced-motion: reduce`: all durations collapse to ~0, rings render at final state, skeletons are
@@ -140,12 +161,16 @@ Respect browser font-size: sizes are in rem; layouts must survive 200 % zoom.
 Each component receives data via props and renders its own empty, loading and error state.
 
 ### 8.1 App shell
-- Desktop: fixed left sidebar 232 px: wordmark, nav items (Today, Sleep, Heart, HRV & Recovery, Activity &
-  Load, Trends, Science, Data & Sync), sync status chip pinned at the bottom. Active item: `--accent-soft`
-  background, 3 px accent bar, `aria-current`. Top bar inside content: page title, date navigator
+- Desktop: left sidebar 232 px, its background spanning the whole page height while the content inside is
+  sticky: wordmark, nav items in four labelled groups (Daily: Overview, Sleep,
+  Vitals, HRV & Recovery, Activity & Load; Over time: Trends, History, Reports; Log: Journal; Setup: Alarms,
+  Science, Data & Sync), sync status chip pinned at the bottom. Tablet replaces the group labels with rules.
+  The document title is "<page> · Pulso". Each item's icon takes its domain colour. Active item: domain wash
+  background, 3 px domain bar, `aria-current`. Top bar inside content: page title, date navigator
   (◀ date ▶ + "Today"), theme toggle (System/Dark/Light).
 - Tablet: sidebar collapses to 72 px icons with tooltips. Mobile: top bar (title, date) + bottom tab bar
-  (Overview, Sleep, Recovery, Strain, More) 64 px; "More" opens a sheet with the remaining pages.
+  (Overview, Sleep, Recovery, Strain, More) 64 px; "More" opens a sheet with the remaining pages; it shows as current on those pages and closes on Escape,
+  an outside tap or any navigation. Mobile date buttons are 44 px.
 - Content scrolls; sidebar and tab bar do not. Max content width 1240 px.
 
 ### 8.2 Metric card
@@ -211,18 +236,26 @@ Dialog semantics (`role="dialog"`, labelled by title), focus trap, Esc/scrim clo
 Footer: "Open in Science" link to the metric's anchor.
 
 ### 8.11 Sync status
-Chip in sidebar/top bar: dot + text. States: Synced (green dot, "Synced 4 min ago"), Syncing (animated
-ring, "Syncing… 62 %"; static under reduced motion), Stale (amber, "Last sync 2 d ago"), Strap not found
-(neutral, "Strap not in range"), Error (red, message + "Details"). Text always present; clicking opens Data &
-Sync. A live region (`aria-live="polite"`) announces transitions, not progress ticks.
+The status pill reads watcher state without requesting live heart rate. It shows the strap as away,
+visible, connecting, syncing, live, or in error. State older than 120 seconds shows watcher off.
+Sync progress counts received blocks; the strap provides no total for a percentage.
+The label remains visible, and the pill opens **Live**. Stored battery and sync times remain
+historical observations, not proof of a current connection.
+
+The optional Omarchy bar button follows the same phases. Its popup shows battery, sync times,
+and available stored daily metrics. A middle click opens the app. The bar never requests live streaming.
 
 ### 8.12 Empty and insufficient-data states
-- **Empty (no data at all)**: centred card, line-art pulse icon, title ("No data yet"), one sentence, primary
+- **Empty (no data at all)**: centred card, illustration, title ("No data yet"), one sentence, primary
   action ("Sync strap" or "Import data").
 - **Insufficient**: the card keeps its layout, value shows "—", caption states the reason and the threshold
   ("Needs 4 h of sleep data; found 1 h 20 min") plus quality badge **Calibrating**/**Low**.
 - **Baseline building**: "Calibrating 5 of 14 nights" with progress bar; metric shown but flagged **Estimate**.
 - **Error**: inline message with retry button; never a blank panel.
+- **Long caveats**: show the cause that applies now; put the rest of the limits, and lists of metrics without
+  values, behind a disclosure.
+- **Empty period**: offer the control that leads to data (Reports: "Show the current week/month").
+- Daily charts use whole-day ticks, so a date is never printed twice.
 - Loading: skeletons matching final geometry (no layout shift).
 
 ## 9. Screens
@@ -243,7 +276,8 @@ All screens: page header (title, date navigator), content grid below. Desktop gr
 **Overview (parity PU1), supersedes the Today layout above where they differ.** The screen is titled
 "Overview". Its first card has three dials in the order Recovery (UI name of `readiness_score`), Strain
 (open 270 degree gauge, 0–21) and Sleep (`sleep_component`: share of the sleep target). Each has a band
-label, the difference from the 28-day median of the metric's own trend (a Pulso display convention;
+label (all three stay in this order, above the four vitals, also when one is empty; a calibrating dial
+also states the next step), the difference from the 28-day median of the metric's own trend (a Pulso display convention;
 "Baseline building n of 14 days" before that; no comparison for the strain of an unfinished day), a
 quality badge and "Why". Empty dials say why: "Calibrating n of 5 nights" (recovery, science.md 9.2),
 "Not available" (signal unusable) or "No data". Below: heart-rate timeline and last sleep, the four
@@ -303,6 +337,7 @@ Fair 70 to below 90, Full 90 and above.
   year, DOI) · *Limitations* · *Pulso convention* flag where it is our own composite. Sticky anchor links
   match the "Why" drawer links. Top: disclaimer "Pulso is not a medical device; estimates only".
 - **390**: ToC collapses to a select at the top; sections stack; formula blocks scroll horizontally.
+- Each metric section is a closed disclosure; the contents, the select and a `#anchor` open it.
 - Content is generated from docs/science.md metadata so the app and the doc cannot drift.
 
 ### 9.8 Data & Sync
@@ -345,3 +380,37 @@ separate labelled units (RHR bpm, skin index °C). Expandable daily rows expose 
 quality and Why explanation, with unknown entries and unavailable reasons preserved. Use
 existing tokens, 44 px controls and responsive SVG; no horizontal page overflow at 390 px.
 A Why disclosure states the Pulso display convention and absence of inference.
+
+## Missing values: cause and next step (IDEA-09)
+
+Every null value shows two short lines: the cause and `Next:` with one concrete step.
+
+- The cause is the server's first reason that is not a method or validation label
+  (`causeOf` in `web/src/api/reasons.ts`). Without one, the UI says the cause was not recorded.
+- The step comes from one table keyed by reason code. A code without an entry says no step is
+  known; a cause is never inferred from the data in the browser.
+- Baseline waits show a count when the server can compute it: recovery calibration nights, and
+  `details.days_until_available` for sleep debt, 7-day shortfall, the HRV and resting-HR
+  deviations and the skin-temperature deviation. It is a lower bound that assumes no more gaps.
+- `GapNote` renders the pair (cards, tiles, dials, "Why this number"); views that only hold a
+  series (empty trend charts, the history table) use the reason stored for the period's last day.
+- "Why this number" stays on every metric, with or without a value.
+
+## Live screen axis
+
+The heart-rate chart starts at the first sample received and grows until it holds 5 minutes, then slides
+(at least 30 s wide; below 150 s the ticks show seconds).
+
+## Live mode and alarms
+
+**Live** requests an event stream while the screen is mounted. It shows current HR only when
+the sample is at most 10 seconds old. The chart keeps up to five minutes and breaks across gaps.
+Recent R-R intervals list at most 20 values in milliseconds. Waiting, syncing, disconnected,
+and watcher-off states give a reason instead of a fabricated value. A battery-use note explains
+that leaving the screen ends the request; the watcher allows a 90-second heartbeat expiry.
+
+**Alarms** contains the alarm schedule and controls to save, enable, disable, delete,
+arm, and test alarms. The Overview shows the next alarm. Saving updates the local schedule and then tries to arm the next alarm.
+The test buzz also contacts the strap. Status distinguishes the local armed record from
+pending or failed writes. Explain that the strap holds one time and cannot confirm it by read-back.
+Recurring alarms need the PC to see the strap again before the next occurrence can be armed.

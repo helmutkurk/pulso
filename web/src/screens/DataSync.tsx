@@ -8,11 +8,13 @@ import { ChartFrame } from '../components/ChartFrame'
 import { SyncChip } from '../components/SyncStatus'
 import { deriveSync } from '../lib/sync'
 import { EmptyState, ErrorState } from '../components/states'
-import { formatBytes, formatDuration, timeAgo } from '../lib/format'
-import { useAsync } from '../lib/useAsync'
+import { formatBytes, formatDateTime, formatDuration, timeAgo } from '../lib/format'
+import { toError, useAsync } from '../lib/useAsync'
 import { useTimeZone } from '../lib/timezone'
 import grid from '../components/grid.module.css'
 import styles from './DataSync.module.css'
+
+const sentenceCase = (code: string) => (code.charAt(0).toUpperCase() + code.slice(1)).replaceAll('_', ' ')
 
 function DeviceCard({ device }: { device: Device }) {
   const [now, setNow] = useState(0)
@@ -24,9 +26,9 @@ function DeviceCard({ device }: { device: Device }) {
       <dt>Device</dt><dd>{device.name} ({device.model})</dd>
       <dt>Firmware</dt><dd>{device.firmware ?? device.firmware_reason ?? 'unknown'}</dd>
       <dt>Battery</dt><dd>{device.battery_pct === null ? 'not read' : `${device.battery_pct.toFixed(0)} %`}</dd>
-      <dt>Battery quality</dt><dd>{device.battery_quality} — {device.battery_reason}</dd>
-      <dt>Battery record time</dt><dd>{device.battery_read_at === null ? 'Unknown' : new Date(device.battery_read_at * 1000).toLocaleString()}</dd>
-      <dt>Battery received</dt><dd>{device.battery_received_ms === null ? 'Unknown' : new Date(device.battery_received_ms).toLocaleString()} · {device.battery_source ?? 'unavailable'}</dd>
+      <dt>Battery reading</dt><dd>{sentenceCase(device.battery_quality)}: {device.battery_reason}</dd>
+      <dt>Battery record time</dt><dd>{device.battery_read_at === null ? 'Unknown' : formatDateTime(device.battery_read_at * 1000)}</dd>
+      <dt>Battery received</dt><dd>{device.battery_received_ms === null ? 'Unknown' : formatDateTime(device.battery_received_ms)} · {device.battery_source ?? 'unavailable'}</dd>
       <dt>Last seen</dt><dd>{now ? timeAgo(device.last_seen, now) : '—'}</dd>
     </dl>
   )
@@ -53,7 +55,7 @@ function SyncCard() {
         setError(null)
         timer = window.setTimeout(tick, s.state === 'running' ? 1000 : 30000)
       } catch (e) {
-        if (!ctrl.signal.aborted) setError(e instanceof Error ? e : new Error(String(e)))
+        if (!ctrl.signal.aborted) setError(toError(e))
       }
     }
     void tick()
@@ -70,7 +72,7 @@ function SyncCard() {
       setPoll((n) => n + 1)
       window.dispatchEvent(new Event('pulso-sync'))
     } catch (e) {
-      setError(e instanceof Error ? e : new Error(String(e)))
+      setError(toError(e))
     }
   }
 
@@ -80,7 +82,7 @@ function SyncCard() {
     <div className={styles.stack}>
       {status?.collection && <dl className={styles.facts}>
         <dt>Local alias</dt><dd>{status.collection.name}</dd>
-        <dt>Last completed sync</dt><dd>{status.collection.last_success_at === null ? 'No completed sync recorded' : new Date(status.collection.last_success_at * 1000).toLocaleString()}</dd>
+        <dt>Last completed sync</dt><dd>{status.collection.last_success_at === null ? 'No completed sync recorded' : formatDateTime(status.collection.last_success_at * 1000)}</dd>
         <dt>Next hourly sync</dt><dd>{status.collection.next_sync ?? status.collection.schedule_reason}</dd>
         <dt>Proximity watcher</dt><dd>{status.collection.watch_running ? 'Running' : status.collection.watch_reason}</dd>
         <dt>History backlog</dt><dd>{status.collection.backlog_pages === null ? 'Unavailable: no range observation' : `${status.collection.backlog_pages} pages`}. {status.collection.backlog_reason}</dd>
@@ -125,7 +127,7 @@ function SyncCard() {
                   <td>{timeAgo(r.started_at, now)}</td>
                   <td>{r.records_committed} / {r.records_received}</td>
                   <td>{r.finished_at === null ? '—' : formatDuration((r.finished_at - r.started_at) / 60)}</td>
-                  <td>{r.outcome.replace('_', ' ')}</td>
+                  <td>{sentenceCase(r.outcome)}</td>
                 </tr>
               ))}
             </tbody>
@@ -192,7 +194,7 @@ function ImportCard({ onImported }: { onImported: () => void }) {
       onImported()
       setResult(`${r.filename}: ${r.records_inserted} new, ${r.records_duplicate} duplicate, ${r.records_rejected} rejected of ${r.records_read} records; ${r.days_recomputed.length} days recomputed.`)
     } catch (e) {
-      setError(e instanceof Error ? e : new Error(String(e)))
+      setError(toError(e))
     } finally {
       setBusy(false)
     }
@@ -220,7 +222,7 @@ function DataCard({ info, onDeleted }: { info: DataInfo; onDeleted: () => void }
       setTyped('')
       onDeleted()
     } catch (e) {
-      setError(e instanceof Error ? e : new Error(String(e)))
+      setError(toError(e))
     }
   }
   return (
@@ -271,7 +273,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
       setError(null)
     } catch (err) {
       setMessage(null)
-      setError(err instanceof Error ? err : new Error(String(err)))
+      setError(toError(err))
     }
   }
 
@@ -337,14 +339,14 @@ export function DataSync() {
   return (
     <div className={grid.stack}>
       <div className={grid.grid}>
-        <Card title="Strap" span={2}>
+        <Card title="Strap" icon="watch" span={2}>
           <Async state={devices} retry={retryDevices} skeletonHeight={140}>
             {(d) => (d.devices.length === 0 ? <EmptyState title="No strap yet">Run a sync to register your strap.</EmptyState> : <DeviceCard device={d.devices[0]} />)}
           </Async>
         </Card>
-        <Card title="Sync" span={2}><SyncCard /></Card>
+        <Card title="Sync" icon="sync" span={2}><SyncCard /></Card>
       </div>
-      <Card title="Device events and diagnostics" span={4}>
+      <Card title="Device events and diagnostics" icon="list" span={4}>
         <Async state={devices} retry={retryDevices} skeletonHeight={80}>{(d) => <>
           {d.devices.map((device) => <section key={device.id}><h3>{device.name}</h3>
             <DeviceTimeline device={device.id} />
@@ -355,7 +357,7 @@ export function DataSync() {
           </section>)}
         </>}</Async>
       </Card>
-      <Card title="Coverage (last 90 days)" span={4}>
+      <Card title="Coverage (last 90 days)" icon="calendarCheck" span={4}>
         <Async state={quality} retry={retryQuality} skeletonHeight={140}>
           {(q) => (
             <>
@@ -370,12 +372,12 @@ export function DataSync() {
         </Async>
       </Card>
       <div className={grid.grid}>
-        <Card title="Import" span={2}><ImportCard onImported={reload} /></Card>
-        <Card title="Data location" span={2}>
+        <Card title="Import" icon="upload" span={2}><ImportCard onImported={reload} /></Card>
+        <Card title="Data location" icon="disk" span={2}>
           <Async state={data} retry={retryData} skeletonHeight={140}>{(info) => <DataCard info={info} onDeleted={reload} />}</Async>
         </Card>
       </div>
-      <Card title="Profile and settings" span={4}>
+      <Card title="Profile and settings" icon="profile" span={4}>
         <Async state={profile} retry={retryProfile} skeletonHeight={240}>{(p) => <ProfileForm profile={p} />}</Async>
       </Card>
     </div>

@@ -59,12 +59,6 @@ def unsupported(
     return MetricResult(metric_id, None, unit, "unsupported", evidence, reasons, n)
 
 
-def weakest(*qualities: Quality) -> Quality:
-    """Dependency quality propagation: no stronger than the weakest required input."""
-    order: tuple[Quality, ...] = ("ok", "low", "insufficient", "unsupported")
-    return max(qualities, key=order.index)
-
-
 def valid_references(hr_rest: float, hr_max: float) -> bool:
     """Profile guardrails of §1.1: finite, HRmax 80-230, HRrest 25-120, HRmax > HRrest."""
     if not (np.isfinite(hr_rest) and np.isfinite(hr_max)):

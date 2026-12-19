@@ -19,7 +19,7 @@ def _run(series: hrv.RRSeries, sleep_until: int = N) -> MetricResult:
     return respiration.respiratory_rate_sleep(series, mask, hr, angle, worn, sleep, 0, N)
 
 
-def test_respiratory_rate_sleep_15_per_minute() -> None:  # respiratory_rate_sleep
+def test_respiratory_rate_sleep_15_per_minute() -> None:
     res = _run(recursive_rr(N + 10.0, lf_ms=0.0, hf_ms=40.0))
     assert res.value == pytest.approx(15.0, abs=0.3)
     assert res.quality == "low" and res.details["window_count"] >= 3

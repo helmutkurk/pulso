@@ -38,7 +38,7 @@ it('shows each input with its trend and why, the reason when unavailable, and no
     expect(within(card).getByRole('button', { name: `Why this number: ${name}` })).toBeInTheDocument()
   }
   const active = within(screen.getByRole('article', { name: 'Active zone minutes' }))
-  expect(active.getByTestId('sparkline')).toBeInTheDocument()
+  expect(active.queryByTestId('sparkline')).not.toBeInTheDocument()
   expect(active.getByText(/values on 2\/30 days/)).toBeInTheDocument()
   expect(active.getByText('average vs previous 30 days').parentElement).toHaveTextContent('+10 units')
   const vo2 = within(screen.getByRole('article', { name: 'VO2max estimate' }))

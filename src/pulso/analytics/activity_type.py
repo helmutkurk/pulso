@@ -33,8 +33,6 @@ FEATURE_ORDER = (
     "hr_slope",
     "hr_range",
 )
-MOTION_FEATURES = FEATURE_ORDER[:8]
-HR_FEATURES = FEATURE_ORDER[8:]
 MODEL_PATH = Path(__file__).with_name("models") / "activity_type_v1.json"
 MIN_HR_VALID = 0.8
 ACTIVE_STEP_G = 0.1

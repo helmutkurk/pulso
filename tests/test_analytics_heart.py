@@ -43,7 +43,7 @@ def _night(window_hr: list[float], onset: int = 0):
     return hr, _tilt(np.full(n, 30.0)), np.ones(n, dtype=bool)
 
 
-def test_resting_hr_sleep_six_windows() -> None:  # resting_hr_sleep
+def test_resting_hr_sleep_six_windows() -> None:
     hr, ang, sleep = _night([50, 52, 54, 56, 58, 60])
     res = h.resting_hr_sleep(hr, ang, sleep, 0, hr.size, True)
     assert res.value == 55 and res.n == 6
@@ -61,7 +61,7 @@ def test_resting_hr_sleep_five_windows_null_and_gates() -> None:
     assert h.resting_hr_sleep(hr, ang, sleep, 0, hr.size, True).value is None
 
 
-def test_resting_hr_daytime_percentile_and_null() -> None:  # resting_hr_daytime
+def test_resting_hr_daytime_percentile_and_null() -> None:
     hr = np.repeat([60.0, 65.0, 70.0, 75.0, 80.0], 300)
     ang = _tilt(np.full(hr.size, 30.0))
     none = np.zeros(hr.size, dtype=bool)
@@ -80,7 +80,7 @@ def test_resting_hr_daytime_excludes_post_exercise_and_motion() -> None:
     assert h.resting_hr_daytime(hr, moving, none, none).value is None
 
 
-def test_hrmax_estimate() -> None:  # hrmax_estimate
+def test_hrmax_estimate() -> None:
     assert h.hrmax_estimate(40).value == 180
     assert abs(h.hrmax_estimate(40, "gulati").value - 170.8) < 1e-9
     over = h.hrmax_estimate(40, override=190)
@@ -90,7 +90,7 @@ def test_hrmax_estimate() -> None:  # hrmax_estimate
     assert h.hrmax_estimate(40, override=60).value is None
 
 
-def test_hr_zone_minutes_boundaries() -> None:  # hr_zone_minutes
+def test_hr_zone_minutes_boundaries() -> None:
     hr = np.repeat([119.0, 120, 132, 144, 156, 168, 181], 60)
     z = h.hr_zone_minutes(hr, 60, 180)
     assert z.boundaries_bpm == (120, 132, 144, 156, 168, 180)
@@ -115,7 +115,7 @@ def _exercise(stop: int = 600, post: float = 130.0, pre: float = 160.0):
     return hr, _tilt(np.full(n, 30.0)), stop
 
 
-def test_heart_rate_recovery_60s() -> None:  # heart_rate_recovery_60s
+def test_heart_rate_recovery_60s() -> None:
     hr, ang, t0 = _exercise()
     assert h.heart_rate_recovery_60s(hr, ang, t0, 60, 190, True).value == 30
     hr, ang, t0 = _exercise(post=165.0)
