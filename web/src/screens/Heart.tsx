@@ -1,3 +1,4 @@
+import { GapNote } from '../components/GapNote'
 import { StoredResearch } from '../components/DeviceDiagnostics'
 import { useOutletContext } from 'react-router-dom'
 import { api } from '../api/client'
@@ -13,11 +14,14 @@ import type { DailyMetricId, MetricValue } from '../api/types'
 import styles from './Heart.module.css'
 import { ZoneBar } from '../components/ZoneBar'
 import { EmptyState } from '../components/states'
+import { metricLook } from '../lib/domain'
 import { formatDuration } from '../lib/format'
-import { metric, reasonOf } from '../lib/metrics'
+import { metric } from '../lib/metrics'
 import { useExplainer } from '../components/explainerContext'
 import { useAsync } from '../lib/useAsync'
+import { hardZoneMinutes } from '../lib/zones'
 import grid from '../components/grid.module.css'
+import { Icon } from '../components/Icon'
 
 const VITALS = [
   { id: 'resting_hr_sleep', label: 'Resting HR', digits: 0, note: 'Overnight heart rate during detected sleep.' },
@@ -33,7 +37,7 @@ function Vital({ spec, date, m, deviation }: { spec: typeof VITALS[number]; date
   const { open } = useExplainer()
   const [state, retry] = useAsync((s) => api.trend(spec.id, 30, s, date), [spec.id, date])
   return (
-    <Card title={spec.label} span={2}>
+    <Card title={spec.label} {...metricLook(spec.id)} span={2}>
       <div className={styles.value}>
         <strong>{m.value === null ? 'Not available' : m.value.toFixed(spec.digits)}</strong>
         {m.value !== null && <span>{m.unit}</span>}
@@ -42,9 +46,8 @@ function Vital({ spec, date, m, deviation }: { spec: typeof VITALS[number]; date
         <QualityBadge quality={m.quality} evidence={m.evidence} coveragePct={m.coverage_pct} />
         <button className={styles.why} type="button" onClick={() => open(spec.id, m)} aria-label={`Why this number: ${spec.label}`}>Why this number</button>
       </div>
-      {m.value === null && m.reasons.map((r) => <p className={styles.note} key={r.code}>{r.text}</p>)}
-      {m.value === null && m.reasons.length === 0 && <p className={styles.note}>No eligible nightly observations for this date.</p>}
-      <details className={styles.about}><summary>About this measurement</summary>
+      {m.value === null && <p className={styles.note}><GapNote m={m} /></p>}
+      <details className={styles.about}><summary><Icon name="why" size={16} />About this measurement</summary>
         <p className={styles.note}>{spec.note}</p>
         {m.value !== null && m.reasons.map((r) => <p className={styles.note} key={r.code}>{r.text}</p>)}
       </details>
@@ -73,7 +76,7 @@ function Vital({ spec, date, m, deviation }: { spec: typeof VITALS[number]; date
             {ready ? <p className={styles.note}>Personal range {low.toFixed(spec.digits)}–{high.toFixed(spec.digits)} {m.unit} · median {point!.baseline_median?.toFixed(spec.digits)}.</p>
               : <p className={styles.note}>Needs at least 14 valid prior days in 28, including 5 in the most recent 7; {trend.baseline.valid_days} available.</p>}
             <TrendChart trend={trend} height={200} digits={spec.digits} color={spec.id === 'resting_hr_sleep' ? 'heart' : 'accent'} />
-            <details className={styles.about}><summary>How the range is computed</summary><p className={styles.note}>Pulso display convention: preceding 28-day median ± max(1.4826 × MAD, metric floor), excluding the day shown. {trend.baseline.floor === null ? 'No metric floor is defined for this index.' : `Floor: ${trend.baseline.floor} ${spec.id === 'rmssd' ? 'ln(ms)' : m.unit}.`} Outside this band does not mean illness.</p></details>
+            <details className={styles.about}><summary><Icon name="chart" size={16} />How the range is computed</summary><p className={styles.note}>Pulso display convention: preceding 28-day median ± max(1.4826 × MAD, metric floor), excluding the day shown. {trend.baseline.floor === null ? 'No metric floor is defined for this index.' : `Floor: ${trend.baseline.floor} ${spec.id === 'rmssd' ? 'ln(ms)' : m.unit}.`} Outside this band does not mean illness.</p></details>
           </>
         }}
       </Async>
@@ -83,13 +86,13 @@ function Vital({ spec, date, m, deviation }: { spec: typeof VITALS[number]; date
 
 function Pattern({ m }: { m: MetricValue }) {
   const { open } = useExplainer()
-  return <Card title="Combined pattern · experimental" span={2}>
+  return <Card title="Combined pattern · experimental" icon="compare" domain="heart" span={2}>
     <p>{m.value === null ? 'Pattern unavailable' : m.value === 1 ? 'Unusual compared with your baseline' : 'Combined unusual-pattern rule not met'}</p>
     <div className={grid.row}>
       <QualityBadge quality={m.quality} evidence={m.evidence} />
       <button className={styles.why} type="button" onClick={() => open('unusual_pattern_flag', m)}>Why this pattern</button>
     </div>
-    <p className={styles.note}>{reasonOf(m)}</p>
+    {m.value === null && <p className={styles.note}><GapNote m={m} /></p>}
     <p className={styles.note}>Pulso convention: elevated resting HR and respiration with depressed log HRV on two consecutive days. Skin temperature is context only. Sleep, exercise, alcohol, stress and measurement conditions can change these signals. This is not a diagnosis or reassurance.</p>
   </Card>
 }
@@ -110,7 +113,7 @@ export function Heart() {
               <Pattern m={day.metrics.unusual_pattern_flag} />
             </div>
             {!day.has_data ? (
-              <EmptyState title="No data for this day">No heart-rate history was found for {day.date}.</EmptyState>
+              <EmptyState title="No data for this day" art="strap" domain="heart">No heart-rate history was found for {day.date}.</EmptyState>
             ) : (
               <>
                 <div className={grid.tiles5}>
@@ -118,13 +121,13 @@ export function Heart() {
                   <MetricTile label="Min HR" m={day.metrics.hr_min} unit="bpm" />
                   <MetricTile label="Max HR" m={day.metrics.hr_max} unit="bpm" />
                   <MetricTile label="Mean HR" m={day.metrics.hr_avg} unit="bpm" />
-                  <StatTile
+                  <StatTile icon="timer" domain="heart"
                     label="Time in zones ≥ Z3"
-                    value={day.hr_zones ? formatDuration(day.hr_zones.minutes.zone_3 + day.hr_zones.minutes.zone_4 + day.hr_zones.minutes.zone_5) : null}
+                    value={day.hr_zones ? formatDuration(hardZoneMinutes(day.hr_zones)) : null}
                     context={day.hr_zones ? undefined : 'Needs HRmax and a daytime resting HR.'}
                   />
                 </div>
-                <Card title="Heart rate" span={4}>
+                <Card title="Heart rate" icon="heart" domain="heart" span={4}>
                   <Async state={hrState} retry={retryHr} skeletonHeight={320}>
                     {(hr) => (
                       <HrTimeline series={hr} zones={day.hr_zones} workouts={day.workouts} sleep={day.sleep} restingHr={day.metrics.resting_hr_sleep.value} height={320} />
@@ -132,7 +135,7 @@ export function Heart() {
                   </Async>
                 </Card>
                 <div className={grid.grid}>
-                  <Card title="Time in heart-rate zones" span={4}>
+                  <Card title="Time in heart-rate zones" icon="bars" domain="heart" span={4}>
                     {day.hr_zones ? <ZoneBar zones={day.hr_zones} /> : <p>{ZONES_NEED}</p>}
                   </Card>
                 </div>

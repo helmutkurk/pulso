@@ -6,13 +6,15 @@ import type { DayContext } from '../components/AppShell'
 import { Async } from '../components/Async'
 import { Card } from '../components/Card'
 import grid from '../components/grid.module.css'
-import { Calendar } from '../components/history/Calendar'
+import { CoverageCalendar } from '../components/history/CoverageCalendar'
 import styles from '../components/history/history.module.css'
 import { MetricTable } from '../components/history/MetricTable'
+import { StaleNote } from '../components/history/StaleNote'
 import { Segmented } from '../components/Segmented'
 import { formatDateLong, shiftDate } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
-import { StaleNote } from './History'
+import { EmptyNote } from '../components/states'
+import { Icon } from '../components/Icon'
 
 type Kind = 'week' | 'month'
 
@@ -42,18 +44,21 @@ export function Reports() {
           }}
         />
         <button type="button" className={styles.button} disabled={!report} onClick={() => report && setAnchor(shiftDate(report.from, -1))}>
+          <Icon name="prev" size={16} />
           Earlier
         </button>
         <button type="button" className={styles.button} disabled={!next || next > today} onClick={() => next && setAnchor(next)}>
           Later
+          <Icon name="next" size={16} />
         </button>
         <button type="button" className={styles.button} disabled={!report} onClick={() => window.print()}>
+          <Icon name="report" size={16} />
           Print or save as PDF
         </button>
         {query && (
           <>
-            <a className={styles.button} href={historyExportUrl('csv', query)} download>Export CSV</a>
-            <a className={styles.button} href={historyExportUrl('json', query)} download>Export JSON</a>
+            <a className={styles.button} href={historyExportUrl('csv', query)} download><Icon name="download" size={16} />Export CSV</a>
+            <a className={styles.button} href={historyExportUrl('json', query)} download><Icon name="download" size={16} />Export JSON</a>
           </>
         )}
       </div>
@@ -69,25 +74,22 @@ export function Reports() {
               <StaleNote days={data.stale_days} />
             </header>
             {data.days_with_data === 0 ? (
-              <p>
-                Nothing was recorded in this {kind}. Recording starts {formatDateLong(data.first_data_date)}
-                {next && next <= today ? '; use “Later” to move forward.' : '.'}
-              </p>
+              <div className={grid.stack}>
+                <EmptyNote art="chart"><p>Nothing was recorded in this {kind}. Recording starts {formatDateLong(data.first_data_date)}.</p></EmptyNote>
+                {next && next <= today && (
+                  <p className="no-print">
+                    <button type="button" className={styles.button} onClick={() => setAnchor(today)}>Show the current {kind}</button>
+                  </p>
+                )}
+              </div>
             ) : (
               <>
-                <Card title="Metrics">
-                  <MetricTable metrics={data.metrics} reference="previous" />
+                <Card title="Metrics" icon="list">
+                  <MetricTable metrics={data.metrics} reference="previous" until={data.to} />
                   <p className={styles.muted}>Comparisons use Mann–Whitney U with Benjamini–Hochberg adjustment across metrics. Consecutive days are dependent; results describe associations, not causes. Quality flags belong to the stored estimates.</p>
                 </Card>
-                <Card title="Data coverage">
-                  <Calendar
-                    title="Heart-rate coverage"
-                    from={data.from}
-                    to={data.to}
-                    values={new Map(data.coverage.filter((d) => d.has_data).map((d) => [d.date, d.hr_coverage_pct]))}
-                    format={(v) => `${Math.round(v)} %`}
-                    domain={[0, 100]}
-                  />
+                <Card title="Data coverage" icon="shield">
+                  <CoverageCalendar overview={data} />
                 </Card>
               </>
             )}

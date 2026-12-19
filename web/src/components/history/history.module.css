@@ -33,3 +33,5 @@
   .table tbody th { white-space: normal; min-width: 7.5rem; }
   .table th, .table td { padding: var(--space-2); }
 }
+
+.button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); }

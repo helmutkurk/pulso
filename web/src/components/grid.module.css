@@ -1,8 +1,6 @@
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5); align-items: stretch; }
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
 .tiles5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-4); }
-.span2 { grid-column: span 2; }
-.full { grid-column: 1 / -1; }
 .stack { display: flex; flex-direction: column; gap: var(--space-5); }
 .row { display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; }
 @media (max-width: 1279px) {
@@ -11,6 +9,5 @@
 }
 @media (max-width: 767px) {
   .grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-  .span2 { grid-column: auto; }
   .tiles, .tiles5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 }

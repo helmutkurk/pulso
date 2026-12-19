@@ -74,7 +74,7 @@ it('keeps all weights visible when blocked, hides stale components, and shows th
     expect(within(item).queryByText(/\/ 100 points/)).not.toBeInTheDocument()
   }
   // The shared cause is stated once above the list, not repeated per component.
-  expect(screen.getAllByText('No points yet. No usable overnight HRV.')).toHaveLength(1)
+  expect(screen.getByText('No points yet.')).toHaveTextContent('No usable overnight HRV. Next: Open “Why this number” to see the inputs')
 })
 
 it('does not turn a missing breakdown or missing inputs into zero', async () => {

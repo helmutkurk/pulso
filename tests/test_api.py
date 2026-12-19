@@ -1,6 +1,7 @@
 """API contract: every response matches web/src/api/schemas.json (synthetic data only)."""
 
 import json
+import shutil
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -65,9 +66,9 @@ class FakeEngine:
 
 
 @pytest.fixture(scope="module")
-def computed(tmp_path_factory: pytest.TempPathFactory) -> Path:
+def computed(tmp_path_factory: pytest.TempPathFactory, synthetic_history: Path) -> Path:
     path = tmp_path_factory.mktemp("api") / "api.db"
-    synth_db.build(path)
+    shutil.copyfile(synthetic_history, path)
     conn = connect(path)
     pipeline.recompute(conn, capabilities=pipeline.Capabilities(True, True))
     conn.close()

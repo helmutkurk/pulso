@@ -19,6 +19,8 @@ synthetic data. Run `make screenshots` outside the agent sandbox after building 
 ## Features
 
 - History offload from the strap, with a strict command allow-list and a `--no-ack` mode.
+- Live heart rate and recent R-R intervals on the **Live** screen, with watcher status and explicit unavailable reasons.
+- An optional Omarchy bar button for strap status and opening the app.
 - Strap alarms: the strap vibrates at a set time, with a test buzz (see "Strap alarms").
 - Import of an existing NOOP sync database.
 - Screens for today, sleep, heart, HRV and recovery, activity and load, trends, data quality.
@@ -66,8 +68,7 @@ Run Pulso from the source checkout: the server reads the web app from `web/dist`
 ## Desktop app (Arch, Omarchy)
 
 `cd packaging && makepkg -si` installs the `pulso` command, a launcher entry and systemd user
-units; see [packaging/README.md](packaging/README.md). The package has not been installed or
-tried on a real desktop yet.
+units. See the [package guide](packaging/README.md) for installation and desktop validation limits.
 
 `pulso open` starts the server if needed and opens Pulso in its own window. The web app follows
 the Omarchy accent colour and Hyprland window rounding while it is open.
@@ -83,6 +84,41 @@ error on stderr.
 | `g` `r` / `a` / `d` | HRV & Recovery / Activity & Load / Data & Sync |
 | `/` | Focus search, on pages that have one |
 | `Esc` | Close a drawer, menu or the shortcut list |
+
+## Update an existing install
+
+From your source checkout, update the code and rebuild the web app:
+
+```bash
+git pull --ff-only
+uv sync
+cd web && npm ci && npm run build && cd ..
+```
+
+For an Arch package install, rebuild and install the package with `cd packaging && makepkg -si`.
+Restart the server and the watcher after the update so both load the new code:
+
+```bash
+systemctl --user restart pulso.service pulso-watch.service
+```
+
+If you run either process in a terminal, stop it and start it again from the updated checkout.
+Check `systemctl --user status pulso.service pulso-watch.service` for failures.
+Updating the package does not enable automatic collection. Configure it under [Daily use](#daily-use).
+
+## Live mode and the Omarchy bar
+
+Open **Live** to request current heart rate and the latest 20 R-R intervals.
+The screen keeps up to five minutes of heart-rate samples in the browser.
+Live mode requires `pulso watch`, an awake PC, and a strap in range.
+A due history sync pauses live mode and live mode resumes afterward.
+After you leave **Live**, the watcher stops streaming when the request heartbeat is 90 seconds old.
+Live mode uses more strap battery. A missing or old sample shows a reason instead of a current value.
+
+The status pill and Omarchy bar read watcher state without requesting live streaming.
+State older than 120 seconds shows the watcher as off. Stored battery and sync observations are dated.
+Install or update the optional bar button using the [Omarchy plugin guide](packaging/omarchy/hks.pulso/README.md).
+The button opens a popup; a middle click opens Pulso directly.
 
 ## Pair the strap
 
@@ -155,10 +191,14 @@ uv run pulso import-noop /path/to/whoop.db
   optional model-development tool downloads a public dataset.
 - Do not attach your database, device address or screenshots of real data to public issues.
 
+Local stores use private database and sidecar permissions. Newly created data directories are
+private; existing custom parent directories are not chmodded. Choose a private override
+path: a shared writable parent still permits other users to replace files. Import uploads
+are limited to 64 MiB including multipart overhead.
+
 ## Safety contract
 
-- Allowed writes to the strap: client hello, realtime heart-rate and sensor stream toggles (used
-  to switch them off), data range, historical data request, historical data acknowledgement,
+- Allowed writes to the strap: client hello, realtime heart-rate toggles and the sensor stream toggle, data range, historical data request, historical data acknowledgement,
   battery level, clock read and version info, plus (owner-authorised 2026-12-19) a haptic pattern,
   setting one alarm time and disabling alarms.
 - Never: firmware or DFU, factory reset, reboot, power cycle, ship mode, force trim, clock or
@@ -194,16 +234,6 @@ make screenshots   # rebuild docs/img from synthetic data
 ```
 
 More in the [documentation index](docs/README.md) and [CONTRIBUTING](CONTRIBUTING.md).
-
-## Licence
-
-[MIT](LICENSE). Third-party notices, including the attribution for the sleep-stage training data:
-[NOTICE.md](NOTICE.md).
-
-Local stores use private database/sidecar permissions. Newly created data directories are
-private; existing custom parent directories are not chmodded. Choose a private override
-path: a shared writable parent still permits other users to replace files. Import uploads
-are limited to 64 MiB including multipart overhead.
 
 ## Strap alarms
 
@@ -280,3 +310,8 @@ Notifications use `notify-send`/mako for start/end, fresh low battery, failed sy
 24 hours without a completed sync; warning categories are limited to once per six hours.
 Install `libnotify` for notifications. Inspect failures with `journalctl --user -u pulso-watch
 -u pulso-sync` and scheduling with `systemctl --user list-timers pulso-sync.timer`.
+
+## Licence
+
+[MIT](LICENSE). Third-party notices, including the sleep-stage training data attribution, are in
+[NOTICE.md](NOTICE.md).

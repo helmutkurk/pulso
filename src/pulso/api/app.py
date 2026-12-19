@@ -25,6 +25,7 @@ from pulso.api import (
     diagnostics,
     history,
     journal,
+    live,
     queries,
     sessions,
     sleep_diary,
@@ -139,6 +140,7 @@ def create_app(
     jobs = writers.Jobs(path, caps, engine_factory, address or os.environ.get("PULSO_ADDRESS"))
     app = FastAPI(title="Pulso", version=__version__, docs_url=None, redoc_url=None)
     app.state.jobs = jobs
+    app.state.closing = lambda: False
 
     @app.middleware("http")
     async def local_only(
@@ -162,7 +164,10 @@ def create_app(
             )
         except ValueError:
             foreign = True
-        if host not in LOCAL_HOSTS or (foreign and request.method not in ("GET", "HEAD")):
+        if host not in LOCAL_HOSTS or (
+            foreign
+            and (request.method not in ("GET", "HEAD") or request.url.path == "/api/live/stream")
+        ):
             return _problem(400, "bad_request", "Pulso only answers its own local pages.")
         return await call_next(request)
 
@@ -520,6 +525,7 @@ def create_app(
         return queries.quality_report(ctx, start, to)
 
     app.include_router(theme.router)
+    app.include_router(live.router)
 
     @app.get("/{spa_path:path}", include_in_schema=False)
     def web(spa_path: str) -> Response:

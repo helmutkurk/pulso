@@ -3,14 +3,16 @@ import { NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { api, FIXTURE_MODE, todayDate } from '../api/client'
 import { TimeZoneContext } from '../lib/timezone'
 import { formatDateLong, shiftDate } from '../lib/format'
-import { NAV, TAB_PATHS } from '../nav'
+import { NAV, NAV_GROUPS, TAB_PATHS, type NavItem } from '../nav'
 import { ExplainerProvider } from './Explainer'
 import { Icon } from './Icon'
+import { LivePill } from './LivePill'
 import { Shortcuts } from './Shortcuts'
 import { SyncStatus } from './SyncStatus'
 import { ThemeToggle } from './ThemeToggle'
 import { Skeleton } from './states'
 import styles from './AppShell.module.css'
+import { IconChip } from './IconChip'
 
 export interface DayContext {
   date: string
@@ -20,10 +22,7 @@ export interface DayContext {
 function Wordmark() {
   return (
     <span className={styles.wordmark}>
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" />
-        <polyline points="5,16 9,16 11,12 14,19 16,16 19,16" />
-      </svg>
+      <span aria-hidden="true" className={styles.logo} />
       <span>pulso</span>
     </span>
   )
@@ -93,6 +92,9 @@ export function AppShell() {
   }, [location.pathname])
 
   const current = NAV.find((n) => n.path === location.pathname) ?? NAV[0]
+  useEffect(() => {
+    document.title = `${current.title} · Pulso`
+  }, [current.title])
   const date = params.get('date') ?? today
   const isToday = date === today
 
@@ -103,9 +105,17 @@ export function AppShell() {
     setParams(p)
   }
 
+  // Any navigation closes the sheet, including the tabs outside it and the back button.
+  const [seenPath, setSeenPath] = useState(location.pathname)
+  if (seenPath !== location.pathname) {
+    setSeenPath(location.pathname)
+    setMoreOpen(false)
+  }
+
   const tabs = NAV.filter((n) => TAB_PATHS.includes(n.path))
   const more = NAV.filter((n) => !TAB_PATHS.includes(n.path))
   const search = params.get('date') ? `?date=${params.get('date')}` : ''
+  const linkTo = (n: NavItem) => ({ pathname: n.path, search: n.dated ? search : '' })
 
   return (
     <TimeZoneContext.Provider value={zone}>
@@ -114,22 +124,34 @@ export function AppShell() {
       <a href="#main" className="skip-link">Skip to content</a>
       <div className={styles.shell}>
         <aside className={styles.sidebar}>
-          <Wordmark />
-          <nav aria-label="Primary" className={styles.nav}>
-            {NAV.map((n) => (
-              <NavLink key={n.path} to={{ pathname: n.path, search: n.dated ? search : '' }} end={n.path === '/'} className={styles.link} title={n.title}>
-                <Icon name={n.icon} />
-                <span className={styles.linkText}>{n.title}</span>
-              </NavLink>
-            ))}
-          </nav>
-          <div className={styles.sync}><SyncStatus /></div>
+          <div className={styles.sidebarInner}>
+            <Wordmark />
+            <nav aria-label="Primary" className={styles.nav}>
+              {NAV_GROUPS.map((g) => (
+                <div key={g} role="group" aria-label={g} className={styles.group}>
+                  <p className={styles.groupName} aria-hidden="true">{g}</p>
+                  {NAV.filter((n) => n.group === g).map((n) => (
+                    <NavLink key={n.path} to={linkTo(n)} end={n.path === '/'} className={styles.link} title={n.title} data-domain={n.domain}>
+                      <Icon name={n.icon} />
+                      <span className={styles.linkText}>{n.title}</span>
+                    </NavLink>
+                  ))}
+                </div>
+              ))}
+            </nav>
+            <div className={styles.sync}><SyncStatus /></div>
+          </div>
         </aside>
 
         <div className={styles.column}>
           <header className={styles.topbar}>
-            <h1 className={styles.title}>{current.title}</h1>
+            <div className={styles.heading}>
+              <span role="img" aria-label="Pulso" className={styles.brandMobile} />
+              <IconChip icon={current.icon} domain={current.domain} size={22} />
+              <h1 className={styles.title}>{current.title}</h1>
+            </div>
             <div className={styles.tools}>
+              <LivePill />
               {current.dated && date && (
                 <div className={styles.dates} role="group" aria-label="Date">
                   <button type="button" className={styles.iconBtn} onClick={() => go(shiftDate(date, -1))} aria-label="Previous day">
@@ -140,7 +162,7 @@ export function AppShell() {
                     <Icon name="next" size={18} />
                   </button>
                   {!isToday && today && (
-                    <button type="button" className={styles.todayBtn} onClick={() => go(today)}>Today</button>
+                    <button type="button" className={styles.todayBtn} onClick={() => go(today)}><Icon name="calendarCheck" size={16} />Today</button>
                   )}
                 </div>
               )}
@@ -159,20 +181,21 @@ export function AppShell() {
 
         <nav aria-label="Tabs" className={styles.tabbar}>
           {tabs.map((n) => (
-            <NavLink key={n.path} to={{ pathname: n.path, search: n.dated ? search : '' }} end={n.path === '/'} className={styles.tab}>
+            <NavLink key={n.path} to={linkTo(n)} end={n.path === '/'} className={styles.tab}>
               <Icon name={n.icon} />
               <span>{n.short}</span>
             </NavLink>
           ))}
-          <button type="button" className={styles.tab} aria-expanded={moreOpen} aria-controls={moreId} onClick={() => setMoreOpen((v) => !v)}>
+          <button type="button" className={styles.tab} data-current={more.some((n) => n.path === location.pathname) || undefined} aria-expanded={moreOpen} aria-controls={moreId} onClick={() => setMoreOpen((v) => !v)}>
             <Icon name="more" />
             <span>More</span>
           </button>
         </nav>
+        {moreOpen && <div className={styles.scrim} aria-hidden="true" onClick={() => setMoreOpen(false)} />}
         {moreOpen && (
           <nav id={moreId} className={styles.sheet} aria-label="More pages">
             {more.map((n) => (
-              <NavLink key={n.path} to={{ pathname: n.path, search: n.dated ? search : '' }} className={styles.sheetLink} onClick={() => setMoreOpen(false)}>
+              <NavLink key={n.path} to={linkTo(n)} className={styles.sheetLink} data-domain={n.domain} onClick={() => setMoreOpen(false)}>
                 <Icon name={n.icon} />
                 {n.title}
               </NavLink>

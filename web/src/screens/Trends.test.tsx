@@ -69,5 +69,6 @@ it('shows why an empty series has no values', async () => {
     d.metrics.skin_temperature_index = { ...d.metrics.skin_temperature_index, value: null, reasons: [{ code: 'no_sleep_samples', text: 'No thermal sleep samples.' }] }
   })
   fireEvent.change(select(), { target: { value: 'skin_temperature_index' } })
-  expect(await screen.findByText(/No values in the last 30 days\. Latest day: No thermal sleep samples\./)).toBeInTheDocument()
+  expect(await screen.findByText('No thermal sleep samples.', { selector: 'span span' })).toBeInTheDocument()
+  expect(screen.getByText(/No values in the last 30 days/)).toBeInTheDocument()
 })

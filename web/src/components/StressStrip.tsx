@@ -1,3 +1,4 @@
+import { GapNote } from './GapNote'
 import type { StressStrip as StressStripData } from '../api/types'
 import { formatClock, formatDuration, formatNumber } from '../lib/format'
 import { reasonOf } from '../lib/metrics'
@@ -38,7 +39,7 @@ export function StressStrip({ strip, timeZone }: { strip: StressStripData; timeZ
             </span>
           </p>
         ) : (
-          <p className={styles.reason}>{reasonOf(m) ?? 'Not enough usable data.'}</p>
+          <p className={styles.reason}>{m.value === null ? <GapNote m={m} /> : 'Not enough usable data.'}</p>
         )}
         <div className={styles.meta}>
           <QualityBadge

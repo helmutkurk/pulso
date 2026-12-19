@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Reference } from '../api/types'
-import { ReferenceLine, referenceText } from './ReferenceLine'
+import { referenceText } from '../lib/reference'
+import { ReferenceLine } from './ReferenceLine'
 
 const base: Reference = {
   band: 'typical', approx_percentile: 40.2, percentile_bound: null, source_id: 'kaminsky2015_friend',

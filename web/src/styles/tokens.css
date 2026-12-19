@@ -33,8 +33,8 @@
   --space-8: 4rem;
 
   /* Radii. */
-  --radius-sm: 6px;
-  --radius-md: 12px;
+  --radius-sm: 8px;
+  --radius-md: 16px;
   --radius-lg: 20px;
   --radius-pill: 999px;
 
@@ -120,7 +120,7 @@
   --chart-tooltip-bg: #1a222c;
 
   /* Elevation (dark: lighter surface + hairline, soft shadow). */
-  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 6px 18px rgba(0, 0, 0, 0.22);
   --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
   --shadow-3: 0 16px 48px rgba(0, 0, 0, 0.55);
 }
@@ -157,7 +157,7 @@
     --domain-sleep: #2f5fd0;
     --domain-heart: #c8284f;
     --domain-hrv: #0b6e7f;
-    --domain-activity: #b87800;
+    --domain-activity: #9a6500;
     --stage-awake: #c07f00;
     --stage-light: #5b7fcf;
     --stage-deep: #1f3f98;
@@ -174,7 +174,7 @@
     --chart-baseline: rgba(16, 24, 32, 0.08);
     --chart-baseline-line: #4a5766;
     --chart-tooltip-bg: #ffffff;
-    --shadow-1: 0 1px 2px rgba(16, 24, 32, 0.08);
+    --shadow-1: 0 1px 2px rgba(16, 24, 32, 0.06), 0 6px 20px rgba(16, 24, 32, 0.07);
     --shadow-2: 0 8px 24px rgba(16, 24, 32, 0.12);
     --shadow-3: 0 16px 48px rgba(16, 24, 32, 0.18);
   }
@@ -211,7 +211,7 @@
   --domain-sleep: #2f5fd0;
   --domain-heart: #c8284f;
   --domain-hrv: #0b6e7f;
-  --domain-activity: #b87800;
+  --domain-activity: #9a6500;
   --stage-awake: #c07f00;
   --stage-light: #5b7fcf;
   --stage-deep: #1f3f98;
@@ -228,7 +228,7 @@
   --chart-baseline: rgba(16, 24, 32, 0.08);
   --chart-baseline-line: #4a5766;
   --chart-tooltip-bg: #ffffff;
-  --shadow-1: 0 1px 2px rgba(16, 24, 32, 0.08);
+  --shadow-1: 0 1px 2px rgba(16, 24, 32, 0.06), 0 6px 20px rgba(16, 24, 32, 0.07);
   --shadow-2: 0 8px 24px rgba(16, 24, 32, 0.12);
   --shadow-3: 0 16px 48px rgba(16, 24, 32, 0.18);
 }
@@ -238,6 +238,15 @@
 [data-band='mid'] { --band: var(--band-mid); --band-fg: var(--band-mid-fg); --band-soft: var(--band-mid-soft); }
 [data-band='high'] { --band: var(--band-high); --band-fg: var(--band-high-fg); --band-soft: var(--band-high-soft); }
 [data-band='none'] { --band: var(--band-none); --band-fg: var(--text-muted); --band-soft: transparent; }
+
+/* Domain accents: data-domain binds --domain (icons, rules; 3:1 or better) and its soft wash. */
+[data-domain] { --domain: var(--accent); --domain-soft: color-mix(in srgb, var(--domain) 13%, transparent); }
+[data-domain='sleep'] { --domain: var(--domain-sleep); }
+[data-domain='recovery'] { --domain: var(--domain-recovery); }
+[data-domain='strain'] { --domain: var(--domain-strain); }
+[data-domain='heart'] { --domain: var(--domain-heart); }
+[data-domain='hrv'] { --domain: var(--domain-hrv); }
+[data-domain='activity'] { --domain: var(--domain-activity); }
 
 /* Focus: always visible, never removed without replacement. */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
