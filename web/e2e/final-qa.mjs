@@ -1,7 +1,7 @@
 // Run outside the sandbox; never against the owner's live server/state.
 // PULSO_QA_ORIGIN=http://127.0.0.1:8897 \
-// PULSO_QA_STATE=/home/hks/Projects/pulso/.cache/night/tmp/final-v7/state/pulso \
-// PULSO_QA_OUT=/home/hks/Projects/pulso/.cache/night/v7/qa node web/e2e/final-qa.mjs
+// PULSO_QA_STATE=.cache/qa/state/pulso \
+// PULSO_QA_OUT=.cache/qa/out node web/e2e/final-qa.mjs
 import { chromium, expect } from '@playwright/test'
 import { mkdir, readFile, rename, writeFile, rm } from 'node:fs/promises'
 import { resolve } from 'node:path'

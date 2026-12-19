@@ -20,7 +20,7 @@ uv run python - <<'PY'
 import sqlite3
 from pathlib import Path
 
-folder = Path('/home/hks/Projects/pulso/.cache/night/tmp/docs-v7')
+folder = Path('.cache/verify')
 folder.mkdir(mode=0o700, parents=True, exist_ok=True)
 folder.chmod(0o700)
 source = Path.home() / '.local/share/pulso/pulso.db'
@@ -37,9 +37,9 @@ Use a spare port. Keep this process in its terminal:
 
 ```bash
 env -u PULSO_ADDRESS \
-  PULSO_DB=/home/hks/Projects/pulso/.cache/night/tmp/docs-v7/check.db \
-  XDG_CONFIG_HOME=/home/hks/Projects/pulso/.cache/night/tmp/docs-v7/config \
-  XDG_STATE_HOME=/home/hks/Projects/pulso/.cache/night/tmp/docs-v7/state \
+  PULSO_DB=.cache/verify/check.db \
+  XDG_CONFIG_HOME=.cache/verify/config \
+  XDG_STATE_HOME=.cache/verify/state \
   uv run pulso serve --port 8796
 ```
 
