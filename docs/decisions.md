@@ -455,3 +455,54 @@ Do not subtract 47 minutes from WASO or shift windows by 88 minutes: those are
 aggregate E4 discrepancies with wide individual uncertainty and mismatched constructs,
 not transferable calibrations. No fitted parameters, runtime changes or promotion
 are authorized by these results. Reversal is unnecessary because this is a proposal.
+
+## 2026-12-20 — DREAMT missing-block sufficiency study (IDEA-16)
+
+Status: indirect E4 robustness analysis; no runtime threshold promotion.
+See [the registered protocol, curves, uncertainty and proposed thresholds](data-completeness.md#dreamt-missing-block-degradation-idea-16).
+
+Decision: compare shipped nightly metrics with their own original-recording outputs,
+using paired HR/accelerometer losses in random 300-second contiguous blocks at
+100→30% retained joint support, 50 draws/level, seed 20261220. Derive proposals on
+a fixed discovery half and confirm without tuning on the held-out subject half.
+Report 2,000 subject-bootstrap CIs, output availability and AHI strata. Count
+unavailable outputs as infinite error in the unconditional p90 decision, rather
+than rewarding abstention. Require ≥10 baseline-eligible subjects, ≥90% output
+availability, and tolerance compliance at the proposed level and all higher levels.
+
+Predeclared tolerances are Pulso conventions: 3 bpm for sleeping resting HR,
+30 min TST, 15 min WASO/SOL-proxy/window endpoints, and 5 percentage points for
+efficiency proxy. These are engineering error budgets, not clinical cutoffs.
+The initial run was stopped before inspecting degradation outcomes to correct
+removal of native HR-only samples outside joint support; initial registration
+and partial outputs remain external. The restarted registration preserves every
+split, seed, budget and decision rule; a type-only annotation was also added.
+
+Do not change local coverage constants from a whole-recording retained-support
+experiment. Existing sleep RHR uses five-minute HR coverage plus maximum gaps,
+quietness, sleep labels and a six-window minimum; sleep accounting uses known
+labels, and partial-window detection also requires six hours of wear. These
+are distinct estimands/denominators. Preserve their current gates until an
+independent WHOOP study registers and tests a matching gate. No new global
+coverage gate is introduced. Alternatives rejected: pooling surviving outputs
+without abstention, relaxing gates to force estimates, or treating E4 coverage
+as directly calibrated WHOOP sufficiency.
+
+RMSSD and RSA respiratory-rate thresholds remain unavailable: DPREP retained
+held IBI runs, not recoverable beat events. No manufactured beat sequence,
+E4-fitted model parameters, participant values, or runtime dependency is added.
+Per-subject outputs and registration stay outside the repository. Reversal needs
+no production rollback because only offline tools, synthetic tests and aggregate
+documentation change.
+
+Result: 97/100 recordings met the preregistered population criteria (three DPREP
+exclusions); 38,800 subject-by-draw conditions, including identity controls.
+RHR/TST/WASO/window endpoints had 96 finite baselines; SOL/efficiency proxies had
+40. Every metric selected and confirmed only 100% retained original support:
+no tested added dropout level passed. At 90%, RHR availability was 5.96% and
+TST availability 5.98%; conditional TST median/p90 absolute changes were
+164/228 min, WASO 69/130 min. Unconditional p90 was unbounded at all degraded
+levels. The 100% identity control is not a clinically useful sufficiency threshold
+and does not imply perfect original coverage. Preserve runtime gates; proposed
+lower thresholds are unsupported. All uncertainty intervals and AHI strata are
+in the linked report. RMSSD/respiration remain unestimable for lack of beat events.

@@ -201,3 +201,36 @@ reference/predicted metrics and confusion counts) stay outside the repository.
 and updates the dedicated section in `docs/sleep-staging-validation.md`. It reports
 sample-SD limits of agreement, bias, MAE and 95% subject-bootstrap confidence
 intervals, plus all denominators. No WHOOP, clinical or true SOL/SE validation claim.
+
+## Missing-block degradation: IDEA-16
+
+```bash
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run python -m tools.dreamt.degrade preregister
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run python -m tools.dreamt.degrade evaluate
+uv run python -m tools.dreamt.report_degradation
+```
+
+Exclusive-create registration freezes code/cache hashes, subject discovery/confirmation
+split, error tolerances, missingness mechanism and decision rule before outcomes.
+The evaluator verifies registration before computation; `--cache` must be external.
+It processes one recording at a time without rereading raw CSVs. Registration,
+progress and evaluation (including participant-level errors) remain external.
+Only `degradation-aggregate.json` is consumed by the public report renderer.
+
+Retain 100 through 30% of original finite HR/XYZ joint support, in ten-point steps,
+50 Monte Carlo draws each, seed 20261220. Missing 300-second blocks have random
+circular phase/order, without replacement; the final block is truncated for an
+exact supported-second count. HR/ACC share added losses; native single-channel observations remain unchanged.
+Time and original gaps are
+preserved; 100% means original support, not a synthetic gap-free reference.
+Rerun shipped HR and sleep routines with every existing gate. Subject-bootstrap
+uncertainty uses 2,000 resamples. Conditional median/p90 errors and availability
+are reported together; unconditional p90 counts unavailable outputs as infinite
+error to prevent survivorship from producing false sufficiency claims. Threshold
+selection uses discovery subjects only; confirmation cannot tune the proposal.
+All/AHI summaries are descriptive, not extra training sets.
+
+There are **no eligible beat-event IBI nights** in this release: RMSSD and RSA
+respiratory-rate perturbation are unavailable, not zero-error. The report explains
+why and retains current runtime gates. See `docs/data-completeness.md` for tolerances,
+curves, uncertainty, denominators, proposed thresholds and sensor-transfer limits.
