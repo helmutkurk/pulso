@@ -1,0 +1,124 @@
+# DREAMT derived cache (offline only)
+
+DREAMT v2.2.0, Wang et al., DOI **10.13026/3f7y-2d80**. Source inventory
+verified against the extracted `Metadata.txt` and actual CSV headers on 2026-12-20.
+PhysioNet Restricted Health Data License 1.5.0: all subject files, identifiers,
+quality counts, AHI groups, preregistration and derived arrays stay outside this
+public repository. This is **indirect validation**: clinical, apnea-heavy Empatica
+E4 recordings cannot establish WHOOP accuracy. No model is fitted by this tool.
+
+## Inventory
+
+- `data_64Hz/`: 100 `*_whole_df.csv` tables on a relative 1/64-second grid,
+  beginning at zero and including pre-PSG preparation. All have the same header:
+  TIMESTAMP, BVP, ACC_X, ACC_Y, ACC_Z, TEMP, EDA, HR, IBI, Sleep_Stage,
+  Obstructive_Apnea, Central_Apnea, Hypopnea, Multiple_Events.
+- `data_100Hz/`: 100 `*_PSG_df.csv` tables, trimmed to PSG and resampled at
+  100 Hz. Columns: TIMESTAMP, C4-M1, F4-M1, O2-M1, Fp1-O2, T3 - CZ,
+  CZ - T4, CHIN, E1, E2, ECG, LAT, RAT, SNORE, PTAF, FLOW, THORAX,
+  ABDOMEN, SAO2, followed by the same E4/annotation fields as above.
+  These larger files are not reread for preparation: the 64-Hz release already
+  supplies PSG annotation. No independent comparison against original PSG EDF
+  or the 100-Hz annotation is claimed.
+- Native E4 rates from metadata: BVP 64 Hz (arbitrary units), ACC 32 Hz
+  (1/64 g), HR 1 Hz (bpm), TEMP 4 Hz (°C), EDA 4 Hz (µS).
+  The aligned CSV repeats lower-rate observations; its 64-Hz row rate is not
+  a claim of 64 independent HR/IBI observations each second.
+- Stage codes: W, N1, N2, N3, R; P is preparation, Missing/empty is unscored.
+  Cache encoding: 0=W, 1=N1, 2=N2, 3=N3, 4=R, -1=missing. P is never wake.
+  Labels remain five-class; collapse N1/N2 only when evaluating a four-class model.
+- `participant_info.csv`: SID, AGE, GENDER, BMI, OAHI, AHI, Mean_SaO2,
+  Arousal Index, MEDICAL_HISTORY, Sleep_Disorders. AHI/OAHI are events/hour.
+  Only SID and AHI group are retained in the external manifest. Groups are
+  <5, [5,15), [15,30), ≥30; missing/negative/nonfinite is `missing`.
+- Metadata discrepancies: metadata spells AGE/GENDER differently, lists
+  Mixed_Apnea rather than the actual Multiple_Events column, and describes
+  100-Hz timestamps as 64 Hz. Follow actual headers and timestamp checks.
+- **IBI limitation:** metadata says ms but inspected finite values are on a
+  seconds scale, quantized to 1/64 s. The exported stream holds an IBI value
+  over many rows, sometimes many seconds. It is not a beat-event list.
+  Change timestamps are not beat timestamps; equal consecutive intervals cannot
+  be recovered. Keep the resampled series losslessly as runs (including missing
+  runs), in seconds. `ibi_is_beat_events=false`; RMSSD from true beat intervals
+  and event coverage are **unavailable** from this release. Never manufacture
+  beats by integrating held intervals or calculate RMSSD over value changes.
+
+## Frozen ingestion protocol (before the full run)
+
+Preparation does not compute agreement metrics or fit parameters. Seed 20261220
+is recorded for downstream reproducibility (no randomness here). Before reading
+subject tables, write `prepare-preregistered.json` with this README's SHA256.
+No tuning, label-based signal trimming, or outcome-dependent exclusions.
+
+1. Process one subject at a time with chunks of 65,536 CSV rows. Require increasing,
+   nonnegative, exact 64-Hz timestamps, recording at most 48 h. Missing rows stay
+   missing, never compress time. Unknown label codes and unverifiable IBI scale
+   fail the subject explicitly. Missing paired metadata does not exclude a signal
+   table: group is `missing`.
+2. PSG origin is the first non-preparation annotation, including missing labels,
+   **not the first sleep stage**. It must be an integer second. Epoch k is
+   [origin+30k, origin+30(k+1)). This can differ from multiples of 30 since the
+   E4 recording's zero. Retain complete epochs only, record trailing samples.
+   Every one of 1920 source rows must agree on a recognized stage; otherwise
+   the epoch is missing. Off-grid annotation transitions are counted and exclude
+   the subject from primary evaluation rather than shifting to maximize agreement.
+3. Predeclared primary exclusion: <480 recognized full PSG epochs (<4 h),
+   off-grid stage changes, or structural parse/timing/scale failure. Retain caches
+   for low-duration/annotation exclusions so later audits can inspect them.
+   Do not exclude based on signal quality here: report missingness and let each
+   downstream preregistration apply the existing signal gates.
+4. Divide ACC axes by 64 to obtain g, then average within integer one-second
+   bins. Require ≥80% finite table support for all axes and all 64 timestamps
+   present in a bin (conservative gap rule). Repeated native 32-Hz samples have
+   equal weights. No upsampling to 20/50 Hz or calling `motion_bins(raw=True)`:
+   that adapter explicitly supports Apple rates only. Pass these one-second
+   vectors to the existing `orientation_change`, `hr_adapter`, and later
+   `extract_features`; do not duplicate their mathematics. Sleep-window routines
+   accept the saved one-second g vectors and finite HR as recording-availability
+   wear proxy; actual wear state and absolute/local clock time are unavailable.
+5. Retain HR sampled at integer seconds from the supplied held 1-Hz stream.
+   Save both raw and shared-adapter-supported HR plus original valid-HR mask.
+   TEMP/EDA are finite per-second means. BVP coverage is counted, not its waveform.
+   Missing source fractions use all supplied rows; per-second fractions include
+   absent time bins. No values are substituted for missing signals.
+6. Validation: count expected versus supplied grid rows; recognized/missing epochs;
+   per-stage counts; off-grid transitions; trailing PSG samples; source missingness
+   for every E4 channel (including IBI/BVP), and supported one-second missingness.
+   Counts are in external `subjects.json`, not in source control. No scientific
+   performance estimates are computed; future evaluations must be subject held out
+   and report subject bootstrap uncertainty and AHI strata.
+
+## Run and consume
+
+No pandas, polars or pyarrow is installed in the development environment, so use
+compressed NPZ, loaded with `np.load(path, allow_pickle=False)`.
+
+```bash
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run python -m tools.dreamt.prepare
+```
+
+Optional `--root` and `--output` must refer to external directories; outputs inside
+this repository are rejected. Default source is
+`~/.cache/pulso/datasets/dreamt-2.2.0`; default output is its sibling `dreamt-derived`.
+Reruns atomically replace each subject NPZ and update the external manifest after
+that subject. `prepare-summary.json` contains aggregate counts, elapsed time and
+Linux peak RSS. No runtime app integration, data download or hardware access.
+
+Each subject NPZ (schema_version=1) has:
+
+| Keys | Meaning |
+| --- | --- |
+| `epoch_start_s`, `psg_stage`, `psg_origin_s`, `trailing_psg_samples` | Complete 30-s reference intervals, relative recording seconds; trailing count in 64-Hz samples |
+| `second_time_s`, `hr_bpm`, `hr_supported_bpm`, `hr_observed` | Entire recording, including preparation; raw HR and shared adapter outputs |
+| `acc_g` (seconds × 3), `acc_valid_rows` | One-second vectors and finite source-row counts per axis |
+| `orientation_deg` | Shared staging orientation-change proxy; not the sleep-window method's five-second orientation feature |
+| `temperature_c`, `eda_us` | Per-second finite means; missing is NaN |
+| `ibi_time_s`, `ibi_end_s`, `ibi_value_s`, `ibi_is_beat_events` | Half-open runs of the resampled held IBI series, NOT a beat list |
+
+To extract stage features over the annotated interval, slice arrays at
+`psg_origin_s` through `epoch_start_s[-1]+30` and **rerun** the shared HR/orientation
+adapters inside that interval before `extract_features` (filter edges must match
+training). Stored supported HR/orientation cover the entire recording and are
+conveniences for window experiments, not a replacement for interval-specific
+filtering. Preserve NaNs and unknown epochs. PSG bounds provide a conditional
+stage-classifier evaluation only; they cannot validate a whole-day sleep detector.
