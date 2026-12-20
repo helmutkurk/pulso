@@ -506,6 +506,9 @@ levels. The 100% identity control is not a clinically useful sufficiency thresho
 and does not imply perfect original coverage. Preserve runtime gates; proposed
 lower thresholds are unsupported. All uncertainty intervals and AHI strata are
 in the linked report. RMSSD/respiration remain unestimable for lack of beat events.
+Review (2026-12-20, post hoc): the failure is driven by gap length, not retained fraction.
+One joint gap of ≥25–30 s inside the main window splits or removes it, because
+`find_sleep_window` never merges across an all-unknown gap. See the linked mechanism note.
 
 ## 2026-12-20 — Reject combined-cohort sleep-stage v2; retain v1
 

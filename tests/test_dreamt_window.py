@@ -1,5 +1,7 @@
 """Synthetic sleep-window evaluation arithmetic and frozen-function integration."""
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -95,3 +97,14 @@ def test_aggregate_bootstrap_is_subject_based_reproducible_and_empty_safe() -> N
     assert result["metrics"]["sol_proxy_min"]["n"] == 0
     assert summarize([])["binary"]["coverage"] is None
     assert summarize(rows[:1])["metrics"]["tst_min"]["ci95"]["bias"] is None
+
+
+def test_report_regeneration_preserves_later_sections(tmp_path: Path) -> None:
+    from tools.dreamt.report_window import replace_section
+
+    report = tmp_path / "report.md"
+    report.write_text("# Doc\n\n## A\nold\n\n## B\nkeep\n")
+    replace_section(report, "## A", "## A\nnew\n")
+    assert report.read_text() == "# Doc\n\n## A\nnew\n\n## B\nkeep\n"
+    replace_section(report, "## C", "## C\nadded\n")
+    assert report.read_text().endswith("## B\nkeep\n\n## C\nadded\n")

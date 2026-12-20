@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from tools.dreamt.prepare import OUTPUT, write_json
+from tools.dreamt.report_window import replace_section
 from tools.dreamt.stage_f1 import complete_f1
 
 HEADING = "## External validation: DREAMT"
@@ -207,8 +208,7 @@ def main() -> None:
     data = report["aggregate"]
     write_json(OUTPUT / "stages-aggregate-with-f1.json", data)
     target = Path(__file__).resolve().parents[2] / "docs/sleep-staging-validation.md"
-    existing = target.read_text().split("\n" + HEADING, 1)[0].rstrip()
-    target.write_text(existing + "\n\n" + render(data))
+    replace_section(target, HEADING, render(data))
 
 
 if __name__ == "__main__":

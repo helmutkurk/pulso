@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from tools.dreamt.prepare import OUTPUT
+from tools.dreamt.report_window import replace_section
 
 
 def estimate(row: dict[str, Any]) -> str:
@@ -154,5 +155,4 @@ def render(data: dict[str, Any]) -> str:
 if __name__ == "__main__":
     data = json.loads((OUTPUT / "model-v2-aggregate.json").read_text())
     path = Path(__file__).resolve().parents[2] / "docs/sleep-staging-validation.md"
-    text = path.read_text().split("\n## Model v2 (Walch + DREAMT)")[0].rstrip()
-    path.write_text(text + "\n\n" + render(data))
+    replace_section(path, "## Model v2 (Walch + DREAMT)", render(data))

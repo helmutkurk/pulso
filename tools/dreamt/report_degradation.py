@@ -9,6 +9,7 @@ from typing import Any
 
 from tools.dreamt.degrade import DRAWS, LEVELS, TOLERANCES
 from tools.dreamt.prepare import OUTPUT, external_directory
+from tools.dreamt.report_window import replace_section
 
 REPO = Path(__file__).resolve().parents[2]
 HEADING = "## DREAMT missing-block degradation (IDEA-16)"
@@ -189,6 +190,20 @@ def render(data: dict[str, Any]) -> str:
     lines += [
         "### Interpretation and provenance",
         "",
+        "**Mechanism (post-hoc review diagnostic, 2026-12-20, not preregistered).** "
+        "The curves measure sensitivity to gap *length*, not to retained fraction. "
+        "One joint HR/accelerometer gap at the midpoint of each baseline main window "
+        "(96 recordings) left the window unchanged at 5 to 20 s; at 25 s it moved 45 and "
+        "removed 2 windows; at 30, 60, 120 and 300 s it moved 94 and removed 2, with median "
+        "absolute TST change 173 to 178 min. Cause: the gap makes the centered five-minute "
+        "motion feature unknown, which ends the quiet run; `find_sleep_window` merges "
+        "runs only when ≥90% of the in-between epochs are known, so a gap consisting "
+        "only of unknown epochs never merges. The window then shrinks to the longest "
+        "remaining ≥3 h segment, or disappears. Every degraded level contains many "
+        "300-s blocks and therefore fails. This is shipped behavior that predates the "
+        "study and applies to WHOOP motion gaps too; changing it needs its own "
+        "registered study (see decisions.md).",
+        "",
         "Five-minute common random losses are one mechanism only. Motion-correlated "
         "PPG dropout, systematic nonwear, longer outages, clock errors, raw optical "
         "quality, and daytime missingness may behave differently. Full-recording "
@@ -219,8 +234,7 @@ def main() -> None:
     args = parser.parse_args()
     data = json.loads((external_directory(args.cache) / "degradation-aggregate.json").read_text())
     report = REPO / "docs/data-completeness.md"
-    original = report.read_text().split(HEADING)[0].rstrip()
-    report.write_text(original + "\n\n" + render(data))
+    replace_section(report, HEADING, render(data))
 
 
 if __name__ == "__main__":

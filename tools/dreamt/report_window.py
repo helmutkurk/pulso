@@ -194,16 +194,22 @@ def render(data: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def main() -> None:
-    report = Path(__file__).resolve().parents[2] / "docs/sleep-staging-validation.md"
-    section = render(json.loads((OUTPUT / "window-aggregate.json").read_text()))
+def replace_section(report: Path, heading: str, section: str) -> None:
+    """Replace one generated ``## `` section in place, preserving every later section."""
     text = report.read_text()
-    if HEADING in text:
-        before, _, after = text.partition(HEADING)
+    if heading in text:
+        before, _, after = text.partition(heading)
         next_section = after.find("\n## ")
         report.write_text(before + section + (after[next_section:] if next_section >= 0 else ""))
     else:
         report.write_text(text.rstrip() + "\n\n" + section)
+
+
+def main() -> None:
+    report = Path(__file__).resolve().parents[2] / "docs/sleep-staging-validation.md"
+    replace_section(
+        report, HEADING, render(json.loads((OUTPUT / "window-aggregate.json").read_text()))
+    )
 
 
 if __name__ == "__main__":
