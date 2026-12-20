@@ -31,9 +31,13 @@ def specification_hash() -> str:
     return hashlib.sha256(("### 6.6 `" + text).encode()).hexdigest()
 
 
-def numeric_file(path: Path) -> FloatArray:
+def numeric_file(path: Path, *, interval: tuple[float, float] | None = None) -> FloatArray:
     with path.open() as stream:
-        rows = np.loadtxt((re.sub(r",", " ", line) for line in stream), dtype=np.float64, ndmin=2)
+        lines = (re.sub(r",", " ", line) for line in stream)
+        if interval is not None:
+            lo, hi = interval
+            lines = (line for line in lines if lo <= float(line.split(maxsplit=1)[0]) < hi)
+        rows = np.loadtxt(lines, dtype=np.float64, ndmin=2)
     return canonical_rows(rows)
 
 
@@ -75,7 +79,9 @@ def from_signals(hr_rows: FloatArray, vectors: FloatArray, origin: float) -> Sta
     return extract_features(hr, orientation_change(vectors), observed)
 
 
-def load_subjects(root: Path = ROOT) -> tuple[list[Subject], list[dict[str, Any]], dict[str, str]]:
+def load_subjects(
+    root: Path = ROOT, *, interval_only: bool = False
+) -> tuple[list[Subject], list[dict[str, Any]], dict[str, str]]:
     manifest: dict[str, str] = json.loads((root / "verified.json").read_text())
     for name, digest in manifest.items():
         if sha256(root / name) != digest:
@@ -94,9 +100,11 @@ def load_subjects(root: Path = ROOT) -> tuple[list[Subject], list[dict[str, Any]
             excluded.append({"subject": key, "reasons": ["missing_paired_stream"]})
             continue
         labels = numeric_file(path)
-        hr = numeric_file(hr_path)
-        raw = numeric_file(motion_path)
         origin, end = float(labels[0, 0]), float(labels[-1, 0] + 30)
+        # Stream away observations outside the supplied recording, preserving the 15-s
+        # interpolation boundary support. The default retains v1 audit reproduction.
+        hr = numeric_file(hr_path, interval=(origin - 15, end + 15) if interval_only else None)
+        raw = numeric_file(motion_path, interval=(origin, end) if interval_only else None)
         n = int(end - origin)
         target = np.full(n // 30, -1, dtype=np.int64)
         offsets = (labels[:, 0] - origin) / 30

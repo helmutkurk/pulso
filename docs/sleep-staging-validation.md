@@ -15784,3 +15784,257 @@ Small average TST bias masks wide individual errors; it is not evidence of accur
 Selection by reference completeness, diary proxies and production gates changes the paired populations. SOL/efficiency results apply only to the selected 38 nights; neither is true diary-based validation. Preparation is not scored wake, and sleep outside PSG is unverifiable. No event beyond recording bounds can be assessed. Relative clock alignment, availability wear proxy, E4 vendor HR/filtering, 1 Hz resampling, clinical apnea burden and absence of WHOOP+PSG pairs limit transfer. No diagnosis, device promotion or threshold update follows. Runtime/UI are unchanged.
 
 Restricted per-subject results and registrations stay in `dreamt-derived/`; `window-aggregate.json` contains aggregates only. Reproduce with `tools/dreamt/README.md`; synthetic tests are in `tests/test_dreamt_window.py`.
+
+## Model v2 (Walch + DREAMT)
+
+Evaluation completed 2026-12-20. **Indirect validation**, not WHOOP validation.
+
+DREAMT v2.2.0 (Wang et al., DOI 10.13026/3f7y-2d80) and Walch sleep-accel 1.0.0 (DOI 10.13026/hmhs-py35; method paper DOI 10.1093/sleep/zsz180). Five subject-held-out folds in each cohort, DREAMT stratified by AHI. Seed 20261220 fixes subject shuffling; each fold trains on the other four folds of both cohorts. No hyperparameter search, test-fold scaling or outcome-driven exclusions.
+
+Candidate: the unchanged 32 §6.6 HR/motion/elapsed-window features, training-only standardization, multinomial logistic regression with L2=1 and natural-prevalence loss (all epoch weights 1), followed by v1's learned transition HMM and decoder. The baseline uses balanced loss. Optimization, zero initialization and all solver settings are reused from v1; its deterministic fit seed is 20261218. This tests a combined change of cohort and loss, not their separate causal effects.
+
+WHOOP's schema stores 1 Hz HR, gravity-dominated gx/gy/gz in g, skin temperature and record-indexed history R-R words (rr_ms, unix, idx); pipeline.load_rr retrieves sleep-period records; this does not verify beat timing or physiological ordering. Only HR and motion have supported counterparts in both training cohorts. E4 supplied vendor HR and averaged one-second axes feed shared adapters; Apple uses its HR and averaged 20/50 Hz axes. Temperature is absent from Walch and excluded. EDA, BVP, ECG, respiration, identity, demographics and AHI are not inference inputs. Elapsed time starts at the supplied interval boundary, never PSG-derived sleep onset; centered windows and within-night normalization are retrospective signal operations.
+
+**R-R variant and gain: unavailable.** An actual E4 pulse interval in seconds would map dimensionally to WHOOP rr_ms by multiplying by 1000, but pulse intervals and WHOOP interval estimates have different detection/artifact processes. DREAMT's held/resampled IBI runs lack beat-event times and repeated equal intervals; they cannot support beat-to-beat HRV. Walch has no IBI stream. No beats were manufactured and HR variation is not labelled HRV. Only the without-R-R candidate was fitted.
+
+Pre-registration was written before fitting outside the repository to dreamt-derived/model-v2-preregistered.json, with a SHA256 sidecar and code, cache, manifest and frozen-model fingerprints. Per-subject folds, exclusions, fits and evaluation remain external; no DREAMT-fitted parameters or traces are published. Registration SHA256: `c4eebb24aa227d4570627400b854f1afbc1e703ee0c3df33e9986a1cc61a1ca6`.
+
+Unchanged DPREP and night/epoch gates precede scoring. Primary metrics use eligible recognized PSG epochs and Viterbi labels before confidence abstention. Unknown reference labels affect scoring only, never HMM continuity. REM/deep bias is predicted minus reference minutes on that matched scored mask, not whole-night duration agreement. Displayed matrices below include unknown in the fifth column; display still requires posterior ≥0.50. Probability calibration and automatic-window transfer have not been established.
+
+DREAMT baseline is the frozen bundled v1. For Walch, that artifact has seen all subjects and is not a held-out comparator: the unchanged v1 training recipe is refitted on the other four Walch folds. Both Walch candidates therefore hold out the same subjects. This is a new matched five-fold comparison, not the original v1 LOSO estimate. V2 also sees only training-fold DREAMT subjects.
+
+CIs are paired percentile 95% subject-bootstrap intervals, 2,000 draws, seed 20261220. Pooled metrics sum confusion cells; duration biases average subjects. Resampling is separately within each cohort or AHI stratum. Cross-validation training-set overlap and sensor-transfer error are not captured by these CIs. Released: 100 DREAMT and 31 Walch subjects; admitted: 97 DREAMT and 12 Walch. Total preparation/night exclusions across cohorts: 22. DREAMT preparation excludes off-grid annotations; Walch exclusions follow the original night coverage/eligibility gates. This selected subset is not all released nights.
+
+### DREAMT
+
+Subjects: 97; scored epochs: 77,687.
+
+| Metric | v1 [95% CI] | v2 [95% CI] |
+| --- | --- | --- |
+| kappa_4class | 0.1800 [0.1573, 0.2027] | 0.2667 [0.2261, 0.3098] |
+| accuracy | 0.3337 [0.3114, 0.3575] | 0.6767 [0.6533, 0.6994] |
+| wake_f1 | 0.5902 [0.5465, 0.6332] | 0.5196 [0.4647, 0.5743] |
+| light_f1 | 0.2576 [0.2289, 0.2882] | 0.7826 [0.7627, 0.8012] |
+| deep_f1 | 0.1421 [0.0945, 0.1901] | 0.0000 [0.0000, 0.0000] |
+| rem_f1 | 0.3385 [0.2923, 0.3815] | 0.0245 [0.0050, 0.0478] |
+| sleep_sensitivity | 0.8613 [0.8356, 0.8848] | 0.9574 [0.9416, 0.9701] |
+| sleep_specificity | 0.5910 [0.5283, 0.6585] | 0.3955 [0.3369, 0.4621] |
+| rem bias (min, matched mask) | 60.5206 [46.8594, 73.6135] | -39.0412 [-44.5466, -33.5970] |
+| deep bias (min, matched mask) | 127.3763 [111.3597, 142.6351] | -13.9175 [-18.9384, -9.3657] |
+
+Paired pooled κ difference (v2 - v1): 0.0867 [0.0525, 0.1209].
+
+v1 displayed confusion: reference rows wake/light/deep/REM; prediction columns wake/light/deep/REM/unknown.
+
+```text
+11416 1640 2207 3483 821
+7063 6670 20661 10381 2566
+70 215 2115 253 47
+482 1045 1512 4599 441
+```
+
+v2 displayed confusion: reference rows wake/light/deep/REM; prediction columns wake/light/deep/REM/unknown.
+
+```text
+7582 11374 0 103 508
+2233 44458 0 252 398
+23 2645 0 31 1
+100 7850 0 100 29
+```
+
+### Walch
+
+Subjects: 12; scored epochs: 10,983.
+
+| Metric | v1 [95% CI] | v2 [95% CI] |
+| --- | --- | --- |
+| kappa_4class | 0.3574 [0.3000, 0.4185] | 0.1225 [0.0752, 0.1802] |
+| accuracy | 0.5535 [0.5102, 0.5982] | 0.6180 [0.5779, 0.6489] |
+| wake_f1 | 0.4670 [0.3865, 0.5615] | 0.4494 [0.3321, 0.5690] |
+| light_f1 | 0.5757 [0.5232, 0.6227] | 0.7538 [0.7208, 0.7775] |
+| deep_f1 | 0.5006 [0.3867, 0.5994] | 0.0000 [0.0000, 0.0000] |
+| rem_f1 | 0.5864 [0.4947, 0.6751] | 0.1373 [0.0486, 0.2235] |
+| sleep_sensitivity | 0.9327 [0.8980, 0.9632] | 0.9886 [0.9721, 0.9978] |
+| sleep_specificity | 0.5488 [0.4318, 0.6683] | 0.3290 [0.2108, 0.4623] |
+| rem bias (min, matched mask) | 39.0833 [1.8698, 78.1271] | -78.1667 [-95.9167, -61.3719] |
+| deep bias (min, matched mask) | 61.1250 [36.2500, 92.0896] | -60.0833 [-73.1260, -44.7469] |
+
+Paired pooled κ difference (v2 - v1): -0.2349 [-0.2968, -0.1711].
+
+v1 displayed confusion: reference rows wake/light/deep/REM; prediction columns wake/light/deep/REM/unknown.
+
+```text
+449 133 91 146 32
+511 2857 1537 1288 328
+46 215 1081 29 71
+85 403 99 1510 72
+```
+
+v2 displayed confusion: reference rows wake/light/deep/REM; prediction columns wake/light/deep/REM/unknown.
+
+```text
+279 532 0 37 3
+93 6267 0 87 74
+10 1425 0 0 7
+9 1927 0 168 65
+```
+
+### DREAMT AHI <5
+
+Subjects: 26; scored epochs: 20,710.
+
+| Metric | v1 [95% CI] | v2 [95% CI] |
+| --- | --- | --- |
+| kappa_4class | 0.1783 [0.1416, 0.2159] | 0.2382 [0.1759, 0.3092] |
+| accuracy | 0.3258 [0.2843, 0.3663] | 0.6502 [0.5981, 0.6989] |
+| wake_f1 | 0.5673 [0.4988, 0.6331] | 0.4784 [0.3893, 0.5652] |
+| light_f1 | 0.2472 [0.1896, 0.3062] | 0.7635 [0.7201, 0.8018] |
+| deep_f1 | 0.1218 [0.0397, 0.2147] | 0.0000 [0.0000, 0.0000] |
+| rem_f1 | 0.3644 [0.2767, 0.4423] | 0.0159 [0.0000, 0.0460] |
+| sleep_sensitivity | 0.8911 [0.8564, 0.9214] | 0.9704 [0.9494, 0.9856] |
+| sleep_specificity | 0.5109 [0.4153, 0.6187] | 0.3392 [0.2560, 0.4411] |
+| rem bias (min, matched mask) | 68.4615 [46.2495, 89.0966] | -45.5577 [-57.7341, -33.3649] |
+| deep bias (min, matched mask) | 132.3077 [106.0563, 159.8308] | -10.9038 [-20.2120, -3.1923] |
+
+Paired pooled κ difference (v2 - v1): 0.0599 [-0.0043, 0.1304].
+
+v1 displayed confusion: reference rows wake/light/deep/REM; prediction columns wake/light/deep/REM/unknown.
+
+```text
+2830 482 808 1175 356
+1354 1581 5422 2885 743
+6 33 486 36 6
+170 242 470 1529 96
+```
+
+v2 displayed confusion: reference rows wake/light/deep/REM; prediction columns wake/light/deep/REM/unknown.
+
+```text
+1877 3568 0 72 134
+383 11472 0 45 85
+5 561 0 0 1
+27 2454 0 21 5
+```
+
+### DREAMT AHI 5-15
+
+Subjects: 22; scored epochs: 17,999.
+
+| Metric | v1 [95% CI] | v2 [95% CI] |
+| --- | --- | --- |
+| kappa_4class | 0.1737 [0.1203, 0.2279] | 0.2415 [0.1478, 0.3446] |
+| accuracy | 0.3287 [0.2794, 0.3831] | 0.6598 [0.6044, 0.7050] |
+| wake_f1 | 0.5738 [0.4664, 0.6693] | 0.5082 [0.3453, 0.6489] |
+| light_f1 | 0.2610 [0.2000, 0.3190] | 0.7700 [0.7229, 0.8057] |
+| deep_f1 | 0.1844 [0.0896, 0.2776] | 0.0000 [0.0000, 0.0000] |
+| rem_f1 | 0.3433 [0.2420, 0.4338] | 0.0412 [0.0000, 0.1037] |
+| sleep_sensitivity | 0.8842 [0.8349, 0.9217] | 0.9568 [0.9178, 0.9849] |
+| sleep_specificity | 0.5510 [0.3901, 0.7282] | 0.3877 [0.2247, 0.5786] |
+| rem bias (min, matched mask) | 45.5455 [12.3619, 83.4551] | -41.7500 [-51.3875, -31.4085] |
+| deep bias (min, matched mask) | 146.5455 [106.4881, 182.1614] | -20.5000 [-32.9097, -9.2955] |
+
+Paired pooled κ difference (v2 - v1): 0.0678 [0.0023, 0.1387].
+
+v1 displayed confusion: reference rows wake/light/deep/REM; prediction columns wake/light/deep/REM/unknown.
+
+```text
+2327 350 555 909 151
+1438 1553 5418 1849 560
+23 98 757 19 5
+53 363 418 999 154
+```
+
+v2 displayed confusion: reference rows wake/light/deep/REM; prediction columns wake/light/deep/REM/unknown.
+
+```text
+1634 2515 0 22 121
+551 10104 0 83 80
+14 888 0 0 0
+9 1930 0 42 6
+```
+
+### DREAMT AHI 15-30
+
+Subjects: 24; scored epochs: 19,288.
+
+| Metric | v1 [95% CI] | v2 [95% CI] |
+| --- | --- | --- |
+| kappa_4class | 0.1780 [0.1395, 0.2170] | 0.2956 [0.2215, 0.3645] |
+| accuracy | 0.3249 [0.2809, 0.3701] | 0.7001 [0.6544, 0.7450] |
+| wake_f1 | 0.6183 [0.5306, 0.6880] | 0.5471 [0.4481, 0.6273] |
+| light_f1 | 0.2250 [0.1687, 0.2902] | 0.8005 [0.7586, 0.8371] |
+| deep_f1 | 0.1281 [0.0503, 0.2238] | 0.0000 [0.0000, 0.0000] |
+| rem_f1 | 0.3570 [0.2471, 0.4569] | 0.0000 [0.0000, 0.0000] |
+| sleep_sensitivity | 0.8759 [0.8408, 0.9078] | 0.9672 [0.9466, 0.9810] |
+| sleep_specificity | 0.6183 [0.4963, 0.7182] | 0.4145 [0.3123, 0.5200] |
+| rem bias (min, matched mask) | 61.2917 [37.9354, 85.4182] | -39.3750 [-51.6901, -27.6646] |
+| deep bias (min, matched mask) | 136.3750 [109.8953, 163.9385] | -13.4792 [-23.9167, -5.7911] |
+
+Paired pooled κ difference (v2 - v1): 0.1176 [0.0446, 0.1925].
+
+v1 displayed confusion: reference rows wake/light/deep/REM; prediction columns wake/light/deep/REM/unknown.
+
+```text
+2904 514 427 719 167
+1570 1490 5661 2662 620
+31 44 488 65 19
+90 207 324 1175 111
+```
+
+v2 displayed confusion: reference rows wake/light/deep/REM; prediction columns wake/light/deep/REM/unknown.
+
+```text
+1906 2694 0 7 124
+421 11496 0 10 76
+4 643 0 0 0
+22 1883 0 0 2
+```
+
+### DREAMT AHI ≥30
+
+Subjects: 25; scored epochs: 19,690.
+
+| Metric | v1 [95% CI] | v2 [95% CI] |
+| --- | --- | --- |
+| kappa_4class | 0.1882 [0.1452, 0.2323] | 0.2975 [0.2158, 0.3769] |
+| accuracy | 0.3550 [0.3095, 0.4007] | 0.6971 [0.6633, 0.7302] |
+| wake_f1 | 0.5993 [0.5188, 0.6772] | 0.5455 [0.4529, 0.6349] |
+| light_f1 | 0.2953 [0.2401, 0.3467] | 0.7960 [0.7681, 0.8217] |
+| deep_f1 | 0.1296 [0.0418, 0.2314] | 0.0000 [0.0000, 0.0000] |
+| rem_f1 | 0.2816 [0.2080, 0.3552] | 0.0426 [0.0000, 0.1033] |
+| sleep_sensitivity | 0.7955 [0.7256, 0.8574] | 0.9349 [0.8910, 0.9698] |
+| sleep_specificity | 0.6924 [0.5978, 0.7775] | 0.4488 [0.3472, 0.5506] |
+| rem bias (min, matched mask) | 64.7000 [35.0180, 93.8405] | -29.5600 [-38.7610, -20.8595] |
+| deep bias (min, matched mask) | 96.7400 [68.0780, 130.0020] | -11.6800 [-20.0205, -4.5000] |
+
+Paired pooled κ difference (v2 - v1): 0.1093 [0.0479, 0.1712].
+
+v1 displayed confusion: reference rows wake/light/deep/REM; prediction columns wake/light/deep/REM/unknown.
+
+```text
+3355 294 417 680 147
+2701 2046 4160 2985 643
+10 40 384 133 17
+169 233 300 896 80
+```
+
+v2 displayed confusion: reference rows wake/light/deep/REM; prediction columns wake/light/deep/REM/unknown.
+
+```text
+2165 2597 0 2 129
+878 11386 0 114 157
+0 553 0 31 0
+42 1583 0 37 16
+```
+
+### DREAMT AHI missing
+
+Unavailable: fewer than two subjects.
+
+### Promotion decision
+
+Ship rule: DREAMT pooled held-out κ improves by ≥0.05 over frozen v1, paired difference CI excludes zero on the positive side, AND Walch held-out κ declines by no more than 0.02. All conditions must pass.
+
+Result: **FAIL — no runtime model shipped**.
+
+Clinical apnea burden, E4/Apple-to-WHOOP sensor differences, cohort size, PSG recording wake margins versus automatic runtime windows, and selection by signal gates limit generalization. The candidate was fixed after earlier v1 DREAMT results were known; this is internal held-out development evidence, not an untouched independent confirmatory cohort. No medical or diagnostic claim follows.

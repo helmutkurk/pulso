@@ -506,3 +506,46 @@ levels. The 100% identity control is not a clinically useful sufficiency thresho
 and does not imply perfect original coverage. Preserve runtime gates; proposed
 lower thresholds are unsupported. All uncertainty intervals and AHI strata are
 in the linked report. RMSSD/respiration remain unestimable for lack of beat events.
+
+## 2026-12-20 — Reject combined-cohort sleep-stage v2; retain v1
+
+Decision: do not promote the fixed HR/motion-only LR/HMM candidate from
+[Model v2 (Walch + DREAMT)](sleep-staging-validation.md#model-v2-walch--dreamt).
+Registration SHA256: `c4eebb24aa227d4570627400b854f1afbc1e703ee0c3df33e9986a1cc61a1ca6`.
+The protocol preceded fitting; five subject folds, DREAMT stratified by AHI,
+fixed seeds, no hyperparameter search, and 2,000 paired subject-bootstrap draws.
+All ten candidate/baseline fits converged. The unchanged gates admitted 97/100
+DREAMT subjects and 12/31 Walch subjects. This is indirect E4/Apple validation,
+not WHOOP PSG validation.
+
+Motivation: DREAMT κ improved from 0.1800 to 0.2667, difference 0.0867
+(95% CI 0.0525–0.1209), passing the ≥0.05 positive-CI condition. Walch κ fell
+from 0.3574 to 0.1225, difference −0.2349 (CI −0.2968 to −0.1711), failing
+noninferiority by a wide margin. The Walch comparator refits the original v1
+recipe on matching training folds; the bundled artifact saw all Walch subjects
+and would be a contaminated held-out baseline. Candidate accuracy increased
+on both cohorts despite worse Walch κ; accuracy alone cannot justify release.
+The candidate combined natural-prevalence loss and added clinical training
+data; this experiment does not isolate their effects.
+
+R-R variant/gain is unavailable: WHOOP stores record-indexed history intervals,
+but their beat timing/order still requires verification; DREAMT exports held
+IBI runs without recoverable beat events and Walch supplies no interval stream.
+Do not manufacture beat events, call HR variation HRV, or fill missing R-R with
+zeros. Temperature is also excluded because it is absent from Walch.
+
+Alternative: retain bundled `sleep_stage_lr_hmm_v1` with its own measured,
+low-agreement validation and WHOOP uncertainty. Rejected alternatives include
+promoting solely on DREAMT improvement, tuning after seeing outer-fold labels,
+forcing nonzero REM, relaxing coverage gates, or shipping a dataset-selected
+model. Do not install an all-subject v2 artifact, change runtime loading, or
+substitute v2 numbers into the API/UI's v1 validation block. Fold-model
+parameters and participant results stay beside restricted data outside the
+repository; owner-night diagnostics stay in the external night-run directory.
+
+Reversal: require a new preregistered candidate and subject-held-out study
+meeting both original promotion conditions, with a usable cross-cohort input
+mapping and independent WHOOP+PSG confirmation before claiming WHOOP validity.
+Any future search must use training-only nested folds; these outer results
+are no longer untouched model-selection data. No runtime rollback is needed:
+this unit changes offline tools, synthetic tests and aggregate documentation only.

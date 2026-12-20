@@ -914,6 +914,19 @@ as a completed validation before the results artifact exists. The four estimates
 physiological stage. No EEG, EOG, EMG, SpO2, RR-derived HRV, apnea detection, or diagnostic
 interpretation is provided. This section does not change §6.2–6.5 or the HRV selector.
 
+**Model v2 status (2026-12-20): not promoted.** A preregistered combined-cohort,
+without-R-R LR/HMM candidate improved DREAMT pooled held-out four-class κ from
+0.1800 to 0.2667 (paired difference 0.0867, 95% subject-bootstrap CI
+0.0525–0.1209), but reduced matched five-fold Walch κ from 0.3574 to 0.1225
+(difference −0.2349, CI −0.2968 to −0.1711). It fails the ≤0.02 Walch decline
+rule. The bundled v1, runtime features, confidence gates and API/UI validation
+remain unchanged. This is **indirect validation** on Empatica E4/Apple Watch,
+not WHOOP PSG validation. R-R gain cannot be estimated: DREAMT's held IBI is
+not a beat-event stream and Walch lacks IBI. Full registered methods, AHI
+strata, uncertainty and the negative result are in
+`docs/sleep-staging-validation.md`, “Model v2 (Walch + DREAMT)”. No DREAMT-fitted
+parameters are installed or published; external fold models are diagnostic only.
+
 #### 6.6.1 Evidence and realistic expectations
 
 These are **other methods' results**, not benchmarks obtained by Pulso. Percentages refer

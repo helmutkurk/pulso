@@ -5,7 +5,7 @@ verified against the extracted `Metadata.txt` and actual CSV headers on 2026-12-
 PhysioNet Restricted Health Data License 1.5.0: all subject files, identifiers,
 quality counts, AHI groups, preregistration and derived arrays stay outside this
 public repository. This is **indirect validation**: clinical, apnea-heavy Empatica
-E4 recordings cannot establish WHOOP accuracy. No model is fitted by this tool.
+E4 recordings cannot establish WHOOP accuracy. Preparation fits no model; the separate model-v2 evaluator below fits restricted offline candidates.
 
 ## Inventory
 
@@ -234,3 +234,34 @@ There are **no eligible beat-event IBI nights** in this release: RMSSD and RSA
 respiratory-rate perturbation are unavailable, not zero-error. The report explains
 why and retains current runtime gates. See `docs/data-completeness.md` for tolerances,
 curves, uncertainty, denominators, proposed thresholds and sensor-transfer limits.
+
+## Combined-cohort model v2
+
+`model_v2.py` preregisters and evaluates a fixed without-R-R candidate: shared
+§6.6 features, natural-prevalence multinomial LR and the existing HMM. Both
+cohorts use five subject folds; DREAMT folds are stratified by AHI. No search.
+The v1 fit function defaults to its original balanced loss; only this offline
+candidate explicitly requests `class_balance=False`.
+
+```bash
+uv run python -m tools.sleep_stages.download  # only if Walch is missing
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run python -m tools.dreamt.model_v2 preregister
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run python -m tools.dreamt.model_v2 evaluate
+uv run python -m tools.dreamt.report_model_v2
+```
+
+Registration is exclusive-create and hash checked, including source code,
+bundled model, dataset manifest and derived-cache files. Download checks all
+Walch files against its release checksums; ingestion verifies them again.
+Registrations, per-subject evaluations, progress and restricted fold-model NPZ
+files remain in `dreamt-derived/`, never the repository. Reporting reads only
+`model-v2-aggregate.json`. Fit failure or missing comparison blocks promotion.
+A failed rule leaves runtime, the API and bundled v1 unchanged. Fold models
+can support owner-night diagnostic stage-minute comparisons outside the repo;
+they are not an installed v2 or evidence of WHOOP accuracy.
+
+R-R comparison is unavailable: Walch supplies no IBI and DREAMT holds interval
+values without reconstructable beat events. WHOOP's stored history R-R words
+cannot fix the missing training inputs. No fabricated HRV or zero-valued R-R
+substitute is used. See the model-v2 validation report for aggregate results
+and the release decision.
