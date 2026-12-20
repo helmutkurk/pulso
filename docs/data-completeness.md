@@ -307,3 +307,726 @@ a real stored battery observation was available. No server errors were emitted.
 The browser access host was unavailable; rendering and browser-console QA were
 not performed. This limitation is recorded in `.cache/night/blockers.md`.
 The audit changes documentation only, not app behavior, the allowlist or hardware.
+
+## DREAMT missing-block degradation (IDEA-16)
+
+Completed 2026-12-20. **Indirect validation**, DREAMT v2.2.0, Wang et al., [DOI 10.13026/3f7y-2d80](https://doi.org/10.13026/3f7y-2d80). The clinical, apnea-heavy Empatica E4 cohort is not a WHOOP validation cohort.
+
+### Frozen experiment and missing-reference limits
+
+`tools/dreamt/degrade.py` preregistered code/input hashes, seed 20261220, subject split, error budgets and selection rules before computing results. The split randomly assigns half of all DPREP-admitted subjects to discovery and half to confirmation before signal-quality exclusions. No fitting or test-set tuning. Subjects in confirmation are held out from threshold selection; the all-subject/AHI curves are descriptive. Earlier units already inspected this cohort, so confirmation is internal, not a new untouched external dataset.
+
+A transparent post-start amendment corrected the dropout application to preserve native single-channel observations outside joint support; the initial run was stopped before reading degradation outcomes and all results were recomputed. The split, seed, tolerances and decision rule were unchanged. A bounds dictionary also received a type annotation. Initial registration/progress remain external.
+
+Released: 100; admitted with ≥90% joint finite raw HR/XYZ whole-recording support: 97; excluded: 3. Eligibility does not depend on PSG sleep labels or observed degradation errors. Each metric additionally requires a finite original shipped output. All unavailable baseline outputs are excluded from that metric's paired denominator, not assigned zero error.
+
+**RMSSD and respiratory rate: unavailable (0 eligible beat-event recordings).** DPREP verified that E4 IBI values are held resampled runs, not beat events. Neither true beat coverage nor adjacent interval differences can be recovered; integrating intervals or treating changes as beats would manufacture evidence. The shipped RMSSD/RSA respiration functions therefore cannot be evaluated. E4 IBI is itself an imperfect PPG reference even in an event-form export. No respiratory waveform is retained in this derived cache. No thresholds for these metrics can be learned here; preserve existing gates.
+
+For each subject, 50 Monte Carlo draws at each retained-support level 100, 90, 80, 70, 60, 50, 40 and 30%. A random circular phase partitions the recording into 300-second blocks, sampled without replacement; the last block is truncated to retain the exact rounded number of originally joint-supported seconds. Paired HR and accelerometer removal models common capture loss. Native gaps remain unknown. Coverage is relative to original joint support, not a promise of absolute wall-time completeness: absolute support is baseline support times retained fraction. 100% means the original imperfect recording. It is repeated 50 times as a zero-error control.
+
+Shipped `clean_hr`, `find_sleep_window`, `epoch_orientation_changes`, `sleep_wake_minutes(allow_partial=True)`, `account_sleep`, `orientation_vectors` and `resting_hr_sleep` recompute the full pipeline after every mask. Recording time is preserved, including preparation; final partial minutes pad unknown. Finite cleaned HR/XYZ is an availability wear proxy, not verified wear. PSG recording bounds supply conditional bed/rise proxies only; SOL and efficiency are not true diary-based estimates.
+
+Errors are absolute changes from each subject's original Pulso output, not errors against PSG or physiological truth. Conditional median and p90 use only available outputs, with equal draws per subject before abstention. Unconditional p90 ranks unavailable outputs as infinite error; unavailable in that column means no finite bound, not missing analysis. 95% percentile CIs use 2,000 whole-subject bootstrap resamples, preserving all 50 draws. Null CI endpoints mean unbounded error or no finite observations; groups with fewer than two baseline subjects have no CI. Monte Carlo draws are not independent participants.
+
+### Main result
+
+38,800 subject-by-draw conditions were evaluated (including repeated identity controls). Every metric selected and confirmed only the 100% identity control. No tested additional dropout level satisfied the predeclared criterion.
+
+The 100% identity control necessarily has zero paired error; it does not establish a useful new sufficiency threshold or require 100% wall-time coverage.
+
+At 90% retained support, RHR had 96 original-output eligible subjects and availability 5.96%; conditional p90 change was 2.93 bpm. TST availability was 5.98%, with conditional median/p90 changes 164.00/228.00 min. WASO median/p90 changes were 69.00/130.00 min. Small RHR errors among survivors do not justify relaxing its existing gate. Full curves, denominators and CIs follow.
+
+### Error budgets and threshold proposals
+
+These tolerances are **Pulso's own conventions**, chosen before evaluation, not clinical standards. A threshold needs ≥10 baseline-eligible discovery subjects, ≥90% output availability and unconditional p90 within tolerance at the chosen level and every higher level. Confirmation must satisfy the same rule at that frozen level. CIs describe uncertainty; selection uses the registered point estimate, not its upper confidence limit.
+
+| Metric | Tolerance | Discovery minimum % | Confirmation minimum % | Confirmed proposal % |
+| --- | ---: | ---: | ---: | ---: |
+| resting_hr_bpm | 3 | 100 | 100 | 100 |
+| tst_min | 30 | 100 | 100 | 100 |
+| waso_min | 15 | 100 | 100 | 100 |
+| sol_proxy_min | 15 | 100 | 100 | 100 |
+| efficiency_proxy_pct | 5 | 100 | 100 | 100 |
+| start_min | 15 | 100 | 100 | 100 |
+| end_min | 15 | 100 | 100 | 100 |
+
+`None` means no supported proposal, including insufficient subject count. A 100% proposal supports no added dropout tolerance. No shipped constant is changed: whole-recording retained joint support is not the existing five-minute RHR HR-coverage gate, interval HR/motion gate, or accounting known-label gate. These inputs and denominators are not interchangeable. Retain 90% HR/≤10-s gaps/≥6 quiet windows for sleep RHR; retain 80% interval coverage with ≥6-h partial wear, 90% candidate coverage and accounting ≥90% known labels/≤5-min unknown gaps. Owner proposal: collect an independent WHOOP cohort with genuine beat events and verified wear, preregister dropout lengths and metric-specific denominators, then test any new gate before adoption.
+
+### Curves and subject uncertainty
+
+Availability is a fraction of baseline-eligible subject times draw pairs. Error units: bpm for resting HR, minutes for durations/boundaries, percentage points for efficiency. Brackets are 95% subject CIs. The all-subject tables are descriptive; discovery and held-out confirmation are provided separately.
+
+#### all
+
+**resting_hr_bpm** — 96 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.07] | 0.80 [0.65, 0.95] | 2.93 [2.40, 3.60] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | 2.23 [2.23, unavailable] | 2.23 [2.23, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**tst_min** — 96 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.07] | 164.00 [154.00, 177.00] | 228.00 [211.00, 245.00] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | 219.00 [219.00, unavailable] | 219.00 [219.00, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**waso_min** — 96 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.07] | 69.00 [57.00, 79.00] | 130.00 [114.00, 142.00] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | 62.00 [62.00, unavailable] | 62.00 [62.00, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**sol_proxy_min** — 40 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.01 [0.00, 0.01] | 0.17 [0.00, 0.50] | 0.75 [0.33, 0.75] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**efficiency_proxy_pct** — 40 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.00 [0.00, 0.00] | 32.49 [18.64, 41.12] | 41.12 [27.29, 41.12] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**start_min** — 96 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.07] | 141.83 [124.67, 157.92] | 261.92 [246.08, 287.83] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | 140.50 [140.50, unavailable] | 140.50 [140.50, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**end_min** — 96 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.07] | 115.92 [94.33, 131.08] | 240.50 [215.17, 264.08] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | 150.17 [150.17, unavailable] | 150.17 [150.17, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+#### discovery
+
+**resting_hr_bpm** — 47 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.07] | 0.80 [0.59, 0.99] | 2.76 [2.03, 3.80] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | 2.23 [2.23, unavailable] | 2.23 [2.23, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**tst_min** — 47 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.07] | 161.00 [139.50, 181.00] | 228.00 [203.00, 256.00] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | 219.00 [219.00, unavailable] | 219.00 [219.00, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**waso_min** — 47 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.07] | 64.00 [53.00, 80.50] | 141.00 [105.00, 183.00] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | 62.00 [62.00, unavailable] | 62.00 [62.00, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**sol_proxy_min** — 21 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.01 [0.00, 0.02] | 0.00 [0.00, 0.58] | 0.75 [0.00, 0.75] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**efficiency_proxy_pct** — 21 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.00 [0.00, 0.01] | 32.49 [18.64, 41.12] | 41.12 [18.64, 41.12] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**start_min** — 47 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.07] | 138.58 [119.50, 160.33] | 252.50 [235.33, 287.83] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | 140.50 [140.50, unavailable] | 140.50 [140.50, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**end_min** — 47 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.07] | 114.17 [88.58, 134.67] | 231.92 [207.75, 259.83] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | 150.17 [150.17, unavailable] | 150.17 [150.17, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+#### confirmation
+
+**resting_hr_bpm** — 49 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.07] | 0.80 [0.61, 1.04] | 3.06 [2.28, 3.60] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**tst_min** — 49 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.07] | 168.50 [153.00, 179.50] | 230.00 [205.00, 245.00] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**waso_min** — 49 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.07] | 73.50 [57.00, 86.00] | 120.00 [106.00, 132.00] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**sol_proxy_min** — 19 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.01 [0.00, 0.01] | 0.25 [0.00, 0.50] | 0.67 [0.17, 0.67] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**efficiency_proxy_pct** — 19 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**start_min** — 49 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.07] | 148.88 [123.25, 166.54] | 280.25 [251.08, 299.50] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**end_min** — 49 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.07] | 120.58 [82.25, 151.25] | 248.67 [213.17, 299.67] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+#### AHI <5
+
+**resting_hr_bpm** — 26 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.07 [0.06, 0.09] | 0.59 [0.38, 0.85] | 2.40 [1.59, 3.48] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**tst_min** — 26 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.07 [0.06, 0.09] | 175.00 [130.00, 195.50] | 240.00 [206.00, 257.00] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**waso_min** — 26 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.07 [0.06, 0.09] | 75.00 [61.00, 90.00] | 131.00 [93.00, 144.00] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**sol_proxy_min** — 8 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.02 [0.01, 0.03] | 0.17 [0.00, 0.50] | 0.67 [0.17, 0.67] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**efficiency_proxy_pct** — 8 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.00 [0.00, 0.01] | 37.70 [37.70, unavailable] | 37.70 [37.70, unavailable] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**start_min** — 26 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.07 [0.06, 0.09] | 136.00 [104.67, 167.54] | 261.33 [242.08, 322.08] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**end_min** — 26 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.07 [0.06, 0.09] | 128.25 [99.42, 156.42] | 254.75 [223.67, 311.00] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+#### AHI 5-15
+
+**resting_hr_bpm** — 21 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.05 [0.04, 0.07] | 0.79 [0.54, 1.24] | 4.12 [2.03, 7.24] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**tst_min** — 21 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.05 [0.04, 0.07] | 181.00 [158.50, 193.00] | 230.00 [207.00, 269.00] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**waso_min** — 21 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.05 [0.04, 0.07] | 57.00 [40.00, 84.00] | 119.00 [84.00, 139.00] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**sol_proxy_min** — 9 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**efficiency_proxy_pct** — 9 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**start_min** — 21 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.05 [0.04, 0.07] | 167.25 [138.12, 202.00] | 287.83 [236.08, 318.25] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**end_min** — 21 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.05 [0.04, 0.07] | 82.00 [63.29, 137.92] | 215.17 [185.92, 313.17] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+#### AHI 15-30
+
+**resting_hr_bpm** — 24 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.08] | 0.98 [0.75, 1.90] | 3.36 [2.52, 3.95] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | 2.23 [2.23, unavailable] | 2.23 [2.23, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**tst_min** — 24 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.08] | 158.00 [140.00, 175.00] | 217.00 [197.00, 235.00] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | 219.00 [219.00, unavailable] | 219.00 [219.00, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**waso_min** — 24 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.08] | 64.00 [35.50, 101.00] | 143.00 [103.00, 183.00] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | 62.00 [62.00, unavailable] | 62.00 [62.00, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**sol_proxy_min** — 13 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.01 [0.00, 0.02] | 0.17 [0.00, 0.75] | 0.75 [0.00, 0.75] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**efficiency_proxy_pct** — 13 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.00 [0.00, 0.00] | 27.29 [27.29, unavailable] | 27.29 [27.29, unavailable] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**start_min** — 24 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.08] | 136.04 [117.67, 154.83] | 269.42 [210.25, 284.75] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | 140.50 [140.50, unavailable] | 140.50 [140.50, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**end_min** — 24 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.06 [0.05, 0.08] | 110.50 [79.00, 151.58] | 264.08 [215.92, 299.67] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | 150.17 [150.17, unavailable] | 150.17 [150.17, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+#### AHI ≥30
+
+**resting_hr_bpm** — 25 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.05 [0.04, 0.06] | 0.90 [0.61, 1.20] | 2.28 [1.51, 3.75] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**tst_min** — 25 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.05 [0.04, 0.06] | 145.00 [124.00, 169.00] | 209.00 [173.00, 223.00] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**waso_min** — 25 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.05 [0.04, 0.06] | 67.00 [49.50, 84.00] | 110.00 [95.00, 158.00] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**sol_proxy_min** — 10 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.00 [0.00, 0.01] | 0.13 [0.08, unavailable] | 0.17 [0.08, unavailable] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**efficiency_proxy_pct** — 10 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.00 [0.00, 0.01] | 29.88 [18.64, unavailable] | 41.12 [18.64, unavailable] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**start_min** — 25 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.05 [0.04, 0.06] | 123.25 [92.75, 168.75] | 268.25 [220.25, 280.50] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+**end_min** — 25 baseline-eligible subjects.
+
+| Retained % | Availability [CI] | Median absolute error [CI] | p90 absolute error [CI] | p90 including abstention [CI] |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| 90 | 0.05 [0.04, 0.06] | 117.33 [82.46, 132.67] | 204.42 [181.08, 213.75] | unavailable [unavailable, unavailable] |
+| 80 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 70 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 60 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 50 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 40 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+| 30 | 0.00 [0.00, 0.00] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] | unavailable [unavailable, unavailable] |
+
+#### AHI missing
+
+**resting_hr_bpm** — fewer than two eligible subjects; values suppressed.
+
+**tst_min** — fewer than two eligible subjects; values suppressed.
+
+**waso_min** — fewer than two eligible subjects; values suppressed.
+
+**sol_proxy_min** — fewer than two eligible subjects; values suppressed.
+
+**efficiency_proxy_pct** — fewer than two eligible subjects; values suppressed.
+
+**start_min** — fewer than two eligible subjects; values suppressed.
+
+**end_min** — fewer than two eligible subjects; values suppressed.
+
+### Interpretation and provenance
+
+**Mechanism (post-hoc review diagnostic, 2026-12-20, not preregistered).** The curves measure sensitivity to gap *length*, not to retained fraction. One joint HR/accelerometer gap at the midpoint of each baseline main window (96 recordings) left the window unchanged at 5 to 20 s; at 25 s it moved 45 and removed 2 windows; at 30, 60, 120 and 300 s it moved 94 and removed 2, with median absolute TST change 173 to 178 min. Cause: the gap makes the centered five-minute motion feature unknown, which ends the quiet run; `find_sleep_window` merges runs only when ≥90% of the in-between epochs are known, so a gap consisting only of unknown epochs never merges. The window then shrinks to the longest remaining ≥3 h segment, or disappears. Every degraded level contains many 300-s blocks and therefore fails. This is shipped behavior that predates the study and applies to WHOOP motion gaps too; changing it needs its own registered study (see decisions.md).
+
+Five-minute common random losses are one mechanism only. Motion-correlated PPG dropout, systematic nonwear, longer outages, clock errors, raw optical quality, and daytime missingness may behave differently. Full-recording functions can abstain as soon as wear-hour/gap gates fail; low conditional error in the remaining outputs does not establish sufficiency. Sleep windows can move under dropout, changing their physiological sample. Native sensor error, quiet-wake bias and E4-to-WHOOP transfer are outside the paired error estimate. See also the PSG agreement report in [sleep-staging-validation.md](sleep-staging-validation.md).
+
+Registration SHA256: `a1e9df81ebe39cf3d5cb7716b1478d943c361656321d1d1aead55cb987e9311a`. Reproduce with `python -m tools.dreamt.degrade preregister`, then `python -m tools.dreamt.degrade evaluate`, then `python -m tools.dreamt.report_degradation` (under `uv run`, BLAS threads=1). Registration is exclusive-create and evaluation rejects hash mismatches. Per-subject errors and registration stay in external `dreamt-derived/degradation-*.json`; the report reads only `degradation-aggregate.json`. No participant values or fitted model parameters are copied to the repository.

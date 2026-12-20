@@ -75,3 +75,8 @@ Verified this session where marked (V); otherwise from memory and must be re-che
 3. **PPG-DaLiA** (activity type, motion-robust HR): open CC BY, 2 days to loader and baseline classifier; WESAD later for
    stress once its licence is confirmed (1-2 days).
 Norms effort: the tables above are shippable now; filling the gaps in section 2 is ~1 day of source reading.
+
+DREAMT offline ingestion is available in [`tools/dreamt/`](../tools/dreamt/README.md).
+The [aggregate preparation audit](../tools/dreamt/RESULTS.md) records cache counts,
+AHI strata and exclusions. Restricted subject caches stay outside the repository;
+the released held IBI stream cannot supply true beat events for RMSSD.

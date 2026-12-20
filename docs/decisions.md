@@ -424,3 +424,131 @@ implementation. The watcher remains the sole writer of `live.json`; reader deman
 put the contract in `operations.py`, which would couple a data-only interface to filesystem,
 collection-lock and desktop setup implementation. Reverse: move the unchanged definitions back
 to `ble/state.py` and update the reader import.
+
+## 2026-12-20 — Proposed sleep-window correction study after DREAMT (not shipped)
+
+Status: proposal for the owner; production functions and thresholds remain unchanged.
+Frozen indirect E4 validation found a WASO bias of +47.40 min (95% subject-bootstrap
+CI +35.28 to +58.75), while rest-window starts preceded PSG first sleep by 88.25 min
+on average (CI 77.43 to 99.41 earlier). TST mean bias +6.15 min hides MAE 45.79 min
+and LoA −124.51 to +136.81 min. See [the complete report and AHI strata](sleep-staging-validation.md#sleep-window-vs-psg-dreamt).
+
+Explanation to test: the partial-day window's five-minute median tolerates quiet
+preparation/rest and merges long rest opportunities, whereas minute sleep labels
+require five consecutive minutes of inactivity. A brief movement can therefore mark
+sleep as wake, inflating WASO, while unscored preparation inside a detected window
+can offset TST loss. A rest opportunity is also conceptually earlier than PSG sleep
+onset. This is consistent with the rules and the 56 diary-proxy enclosure failures;
+it is not a demonstrated physiological or causal explanation.
+
+Proposal: separate rest-opportunity boundaries from classified sleep-onset/final-wake
+boundaries in a future design, and preserve diary requirements for SOL/efficiency.
+Investigate whether a documented, bounded interruption tolerance reduces false wake
+without materially increasing quiet-wake false sleep; register candidate rules,
+missingness handling, coverage/noninferiority margins and subject-held-out evaluation
+before fitting. Require a new untouched cohort, preferably simultaneous WHOOP+PSG
+with verified wear, clock and diary, to test any chosen correction. DREAMT has now
+been inspected and cannot serve as a new untouched confirmation set. Report effects
+on WASO, TST, sleep specificity, coverage and AHI groups together, with subject CIs.
+
+Do not subtract 47 minutes from WASO or shift windows by 88 minutes: those are
+aggregate E4 discrepancies with wide individual uncertainty and mismatched constructs,
+not transferable calibrations. No fitted parameters, runtime changes or promotion
+are authorized by these results. Reversal is unnecessary because this is a proposal.
+
+## 2026-12-20 — DREAMT missing-block sufficiency study (IDEA-16)
+
+Status: indirect E4 robustness analysis; no runtime threshold promotion.
+See [the registered protocol, curves, uncertainty and proposed thresholds](data-completeness.md#dreamt-missing-block-degradation-idea-16).
+
+Decision: compare shipped nightly metrics with their own original-recording outputs,
+using paired HR/accelerometer losses in random 300-second contiguous blocks at
+100→30% retained joint support, 50 draws/level, seed 20261220. Derive proposals on
+a fixed discovery half and confirm without tuning on the held-out subject half.
+Report 2,000 subject-bootstrap CIs, output availability and AHI strata. Count
+unavailable outputs as infinite error in the unconditional p90 decision, rather
+than rewarding abstention. Require ≥10 baseline-eligible subjects, ≥90% output
+availability, and tolerance compliance at the proposed level and all higher levels.
+
+Predeclared tolerances are Pulso conventions: 3 bpm for sleeping resting HR,
+30 min TST, 15 min WASO/SOL-proxy/window endpoints, and 5 percentage points for
+efficiency proxy. These are engineering error budgets, not clinical cutoffs.
+The initial run was stopped before inspecting degradation outcomes to correct
+removal of native HR-only samples outside joint support; initial registration
+and partial outputs remain external. The restarted registration preserves every
+split, seed, budget and decision rule; a type-only annotation was also added.
+
+Do not change local coverage constants from a whole-recording retained-support
+experiment. Existing sleep RHR uses five-minute HR coverage plus maximum gaps,
+quietness, sleep labels and a six-window minimum; sleep accounting uses known
+labels, and partial-window detection also requires six hours of wear. These
+are distinct estimands/denominators. Preserve their current gates until an
+independent WHOOP study registers and tests a matching gate. No new global
+coverage gate is introduced. Alternatives rejected: pooling surviving outputs
+without abstention, relaxing gates to force estimates, or treating E4 coverage
+as directly calibrated WHOOP sufficiency.
+
+RMSSD and RSA respiratory-rate thresholds remain unavailable: DPREP retained
+held IBI runs, not recoverable beat events. No manufactured beat sequence,
+E4-fitted model parameters, participant values, or runtime dependency is added.
+Per-subject outputs and registration stay outside the repository. Reversal needs
+no production rollback because only offline tools, synthetic tests and aggregate
+documentation change.
+
+Result: 97/100 recordings met the preregistered population criteria (three DPREP
+exclusions); 38,800 subject-by-draw conditions, including identity controls.
+RHR/TST/WASO/window endpoints had 96 finite baselines; SOL/efficiency proxies had
+40. Every metric selected and confirmed only 100% retained original support:
+no tested added dropout level passed. At 90%, RHR availability was 5.96% and
+TST availability 5.98%; conditional TST median/p90 absolute changes were
+164/228 min, WASO 69/130 min. Unconditional p90 was unbounded at all degraded
+levels. The 100% identity control is not a clinically useful sufficiency threshold
+and does not imply perfect original coverage. Preserve runtime gates; proposed
+lower thresholds are unsupported. All uncertainty intervals and AHI strata are
+in the linked report. RMSSD/respiration remain unestimable for lack of beat events.
+Review (2026-12-20, post hoc): the failure is driven by gap length, not retained fraction.
+One joint gap of ≥25–30 s inside the main window splits or removes it, because
+`find_sleep_window` never merges across an all-unknown gap. See the linked mechanism note.
+
+## 2026-12-20 — Reject combined-cohort sleep-stage v2; retain v1
+
+Decision: do not promote the fixed HR/motion-only LR/HMM candidate from
+[Model v2 (Walch + DREAMT)](sleep-staging-validation.md#model-v2-walch--dreamt).
+Registration SHA256: `c4eebb24aa227d4570627400b854f1afbc1e703ee0c3df33e9986a1cc61a1ca6`.
+The protocol preceded fitting; five subject folds, DREAMT stratified by AHI,
+fixed seeds, no hyperparameter search, and 2,000 paired subject-bootstrap draws.
+All ten candidate/baseline fits converged. The unchanged gates admitted 97/100
+DREAMT subjects and 12/31 Walch subjects. This is indirect E4/Apple validation,
+not WHOOP PSG validation.
+
+Motivation: DREAMT κ improved from 0.1800 to 0.2667, difference 0.0867
+(95% CI 0.0525–0.1209), passing the ≥0.05 positive-CI condition. Walch κ fell
+from 0.3574 to 0.1225, difference −0.2349 (CI −0.2968 to −0.1711), failing
+noninferiority by a wide margin. The Walch comparator refits the original v1
+recipe on matching training folds; the bundled artifact saw all Walch subjects
+and would be a contaminated held-out baseline. Candidate accuracy increased
+on both cohorts despite worse Walch κ; accuracy alone cannot justify release.
+The candidate combined natural-prevalence loss and added clinical training
+data; this experiment does not isolate their effects.
+
+R-R variant/gain is unavailable: WHOOP stores record-indexed history intervals,
+but their beat timing/order still requires verification; DREAMT exports held
+IBI runs without recoverable beat events and Walch supplies no interval stream.
+Do not manufacture beat events, call HR variation HRV, or fill missing R-R with
+zeros. Temperature is also excluded because it is absent from Walch.
+
+Alternative: retain bundled `sleep_stage_lr_hmm_v1` with its own measured,
+low-agreement validation and WHOOP uncertainty. Rejected alternatives include
+promoting solely on DREAMT improvement, tuning after seeing outer-fold labels,
+forcing nonzero REM, relaxing coverage gates, or shipping a dataset-selected
+model. Do not install an all-subject v2 artifact, change runtime loading, or
+substitute v2 numbers into the API/UI's v1 validation block. Fold-model
+parameters and participant results stay beside restricted data outside the
+repository; owner-night diagnostics stay in the external night-run directory.
+
+Reversal: require a new preregistered candidate and subject-held-out study
+meeting both original promotion conditions, with a usable cross-cohort input
+mapping and independent WHOOP+PSG confirmation before claiming WHOOP validity.
+Any future search must use training-only nested folds; these outer results
+are no longer untouched model-selection data. No runtime rollback is needed:
+this unit changes offline tools, synthetic tests and aggregate documentation only.

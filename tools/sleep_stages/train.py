@@ -47,7 +47,9 @@ ATTRIBUTION = {
 }
 
 
-def fit(subjects: list[Subject]) -> tuple[StageModel, dict[str, Any]]:
+def fit(
+    subjects: list[Subject], *, class_balance: bool = True
+) -> tuple[StageModel, dict[str, Any]]:
     np.random.seed(SEED)
     xs, ys = [], []
     transition = np.ones((4, 4), dtype=np.float64)
@@ -64,7 +66,7 @@ def fit(subjects: list[Subject]) -> tuple[StageModel, dict[str, Any]]:
     mean, scale = x.mean(axis=0), x.std(axis=0)
     scale[scale == 0] = 1
     x = (x - mean) / scale
-    weight = len(y) / (4 * counts[y])
+    weight = len(y) / (4 * counts[y]) if class_balance else np.ones(len(y))
 
     def objective(parameters: np.ndarray) -> tuple[float, np.ndarray]:
         w, b = parameters[:128].reshape(4, 32), parameters[128:]
