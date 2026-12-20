@@ -164,3 +164,40 @@ from existing confusion matrices, without rerunning inference or changing the fr
 registration. Completed external artifacts are `stages-evaluation-with-f1.json`
 (including per-subject F1) and `stages-aggregate-with-f1.json`. The original evaluation
 and registration remain intact. Only aggregate tables are rendered into the document.
+
+## Frozen sleep window and accounting: IDEA-15
+
+```bash
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run python -m tools.dreamt.validate_window preregister
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run python -m tools.dreamt.validate_window evaluate
+uv run python -m tools.dreamt.report_window
+```
+
+Use `--cache` for an external cache directory. Registration is exclusive-create;
+evaluation rejects changes to registered code, manifest or subject NPZ hashes. Never
+replace a registration to tune against observed outcomes. The completed run retains
+its initial registration/evaluation as `window-*.initial.json`; its documented
+post-run amendment clarified types only, and every aggregate was checked identical.
+
+No raw CSV rereads, model fitting, hardware access or runtime changes. The same
+`clean_hr`, `find_sleep_window`, `epoch_orientation_changes`, `sleep_wake_minutes`
+(with partial mode and main plus nap windows), and `account_sleep` as the pipeline
+consume whole-recording 1 Hz g/HR. Finite cleaned HR plus finite XYZ is the declared
+availability wear proxy. Relative recording zero anchors minutes; final incomplete
+minutes pad unknown. No fake daytime measurements or PSG-guided input trimming.
+
+Reference durations require a complete PSG interval; missing references stay
+unavailable. Window boundaries compare with first/last PSG sleep, not time in bed.
+Accounting retains the whole main candidate, including any unscored preparation;
+this evaluates combined window-selection and sleep/wake error. SOL/efficiency use
+PSG start/end as conditional bed/rise proxies only; true diary-based values remain
+unavailable. Per-30-s-epoch binary metrics map minute predictions by epoch midpoint,
+include failed-window nights, and disclose abstention. Bootstrap resamples subjects
+2,000 times with seed 20261220; AHI strata are reported separately.
+
+`window-preregistered.json` and `window-evaluation.json` (per-subject differences,
+reference/predicted metrics and confusion counts) stay outside the repository.
+`window-aggregate.json` is aggregate-only. `report_window` reads only this aggregate
+and updates the dedicated section in `docs/sleep-staging-validation.md`. It reports
+sample-SD limits of agreement, bias, MAE and 95% subject-bootstrap confidence
+intervals, plus all denominators. No WHOOP, clinical or true SOL/SE validation claim.

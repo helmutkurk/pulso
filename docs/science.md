@@ -670,8 +670,27 @@ worn HR, timezone. The axis-to-body mapping is **not** required (adapted steps 1
 The published angle-based concepts are from van Hees [R14](#r14), [R15](#r15). The former
 used high-rate raw wrist acceleration (85.7 Hz), older Whitehall II adults and 28 sleep
 clinic patients; the latter compared 3,752 older adults' diaries and separate PSG samples.
-**The following 1 Hz + HR adaptation is experimental and unvalidated.** Do not label it
+**The following 1 Hz + HR adaptation is experimental and unvalidated on WHOOP.** Do not label it
 an exact HDCZA implementation or transfer the papers' accuracy estimates.
+
+**Indirect validation, 2026-12-20 (DREAMT v2.2.0, E4):** frozen production window,
+sleep/wake and accounting functions were evaluated without tuning on 97 externally
+held-out clinical recordings; 96 returned main windows (all used partial-day mode).
+Among 92 paired complete-reference nights, TST bias was +6.15 min (95% subject-bootstrap
+CI −7.50 to +20.21), MAE 45.79 min, LoA −124.51 to +136.81 min. WASO bias was +47.40 min
+(CI +35.28 to +58.75), MAE 58.46 min. Window start versus first PSG sleep was −88.25 min
+(CI −99.41 to −77.43); window end versus final PSG sleep was +3.54 min
+(CI −1.90 to +10.17). Window boundaries describe a rest opportunity, not necessarily
+sleep onset/awakening. Automatic accounting can include preparation outside PSG; the
+comparison therefore includes boundary-selection error, not just classification error.
+Epoch sleep sensitivity was 0.8421 (CI 0.8182–0.8656), sleep specificity 0.5862
+(CI 0.5360–0.6391), at 99.933% known-prediction coverage. No verified wear state, absolute
+clock, 24 h interval or diary was available. SOL and efficiency were evaluated only as
+conditional PSG-recording-bound proxies (38 paired nights), **not true diary-based SOL
+or time-in-bed efficiency**; the product continues to require diary inputs. Wide errors,
+selection and clinical E4 domain shift prevent WHOOP accuracy claims. Full preregistration,
+AHI strata, uncertainty and [results](sleep-staging-validation.md#sleep-window-vs-psg-dreamt)
+document this limited validation; no algorithm/threshold correction was shipped.
 
 Analysis interval is local noon to next noon, including 5 min padding at each edge for
 filters. Require ≥16 h observed wear, ≥80% HR and motion coverage in the 24-hour interval
@@ -787,8 +806,9 @@ sleep/wake/unknown; evidence experimental, quality low. Cole–Kripke [R16](#r16
 used: its calibrated actigraph counts are not degrees or 1 Hz gravity. Walch [R17](#r17)
 shows feasibility of HR + motion models in another consumer-watch/PSG setting, but its
 trained model is not reproduced by these thresholds. Changing sensor/rate invalidates
-direct use of a published count coefficient. Validation population of this exact rule:
-none; inherited angle-method populations are listed above.
+direct use of a published count coefficient. This exact rule has only indirect E4 evaluation
+in DREAMT (2026-12-20; §6.1 and the linked validation report); WHOOP remains unvalidated.
+Inherited angle-method populations are listed above.
 Test: 30 min constant `(0,0,1)` g and HR=55 inside a candidate → interior minutes sleep
 after enough filter padding; a minute with angle alternating 0°/20° every 5 s → wake;
 20 missing HR seconds → unknown. A quiet out-of-window nap can be missed: test that the

@@ -15665,3 +15665,122 @@ AHI ≥30: pooled F1 [95% CI]: wake 0.5993 [0.5142, 0.6775]; light 0.2953 [0.243
 Prespecified diagnostic including night-gate failures: 97 subjects, 77,687 eligible scored epochs; κ 0.1800 [0.1582, 0.2015], accuracy 0.3337 [0.3098, 0.3562]. This does not bypass product gates or justify displaying failed nights.
 
 DREAMT is an apnea-heavy clinical E4 cohort; sensor, population and recording-boundary domain shifts limit transfer. These results cannot establish WHOOP PSG accuracy, calibrate WHOOP probabilities, validate wear detection, or diagnose a disorder. Gate-based exclusions and confidence abstention select easier observations; conditional agreement does not represent the entire cohort. Small AHI strata have uncertain generalization; a singleton empirical bootstrap cannot estimate between-subject uncertainty. No clinical acceptance claim or model promotion follows from this evaluation. Existing UI/API disclosure remains accurate: Apple training/testing, experimental low agreement, WHOOP unvalidated, confidence uncalibrated. No runtime or UI change was needed.
+
+## Sleep window vs PSG (DREAMT)
+
+Completed 2026-12-20. **Indirect validation** on DREAMT v2.2.0 (Wang et al., [DOI 10.13026/3f7y-2d80](https://doi.org/10.13026/3f7y-2d80)), a clinical, apnea-heavy Empatica E4 population. This does not establish WHOOP accuracy.
+
+### Protocol, inputs and estimands
+
+`tools/dreamt/validate_window.py` registered `window-preregistered.json` beside the external cache before computing results. Every admitted subject is held out: no fitting, parameter search or test-set tuning. The evaluator checks code, manifest and NPZ hashes. The original registration and evaluation are retained as `*.initial.json`: after the first run, an amendment only clarified Python types and Optional narrowing. The rerun is numerically identical; no statistical rule, input or threshold changed.
+
+Final registration SHA256: `2dd833593a7738515c8282198a4bfedccb6e99038a26e3e2b5094085d0933ab6`.
+
+Inputs use DPREP's complete recording including preparation, one-second acceleration in g and supplied E4 HR cleaned by the same `clean_hr` as `pipeline.py`. No IBI reconstruction or alternate activity-count model is used. Wear is an availability proxy (finite cleaned HR and all three axes), not measured wear state. All recordings use the partial-day branch. Relative recording zero anchors the minute grid because absolute clock/noon alignment is unavailable. The final incomplete minute is padded unknown; no missing seconds are interpolated. No synthetic daytime observations or filter padding are fabricated.
+
+Unchanged production functions: `find_sleep_window`, `epoch_orientation_changes`, `sleep_wake_minutes(..., allow_partial=True)` with main window plus naps, and `account_sleep`. Their coverage gates, lower-bound TST/WASO and minute/boundary quantization are retained. Date selection in the pipeline cannot be tested without absolute time. This evaluates the recording-length partial-day path, not a 24 h detector.
+
+PSG W is wake; N1/N2/N3/R are sleep; unscored epochs stay unknown. Reference TST is all sleep in the complete scored PSG interval. WASO counts wake between first and last sleep, excluding terminal wake. Window start/end are compared with first PSG sleep start and last PSG sleep end, **not lights-out/out-of-bed**. These are different constructs: a rest opportunity window may legitimately precede sleep onset. Automatic accounting uses the whole detected main window, which may include preparation outside PSG; TST differences therefore include boundary-selection and classification errors. They are not a matched-PSG-mask comparison.
+
+True SOL and time-in-bed efficiency are unavailable: no verified diary/lights-out or rise times. Conditional **proxies** pass PSG recording start/end to `account_sleep` as bed/rise inputs; reference SOL is first PSG sleep minus recording start, and efficiency is PSG TST/recording duration. These proxies do not validate intention to sleep or the app's diary workflow. Missing prerequisites remain null, never zero.
+
+For epoch agreement, each 30 s PSG epoch takes the production minute label at its midpoint. PSG labels are never rounded or majority-voted. This mapping retains the minute rule's lower resolution and unknowns; adjacent PSG epochs are not independent. All admitted recordings enter binary scoring, including the no-main-window recording (nap/outside-window labels follow production behavior). Sensitivity = detected sleep / known PSG sleep; specificity = detected wake / known PSG wake, conditional on known predictions. Coverage includes the abstention denominator.
+
+Differences are Pulso minus PSG. Mean bias, MAE and descriptive limits of agreement (LoA = bias ±1.96 * sample SD, ddof=1) follow [Altman & Bland (1983), DOI 10.2307/2987937](https://doi.org/10.2307/2987937) and [Bland & Altman (1986), DOI 10.1016/S0140-6736(86)90837-8](https://doi.org/10.1016/S0140-6736(86)90837-8). Brackets below are 95% percentile confidence intervals from 2,000 resamples of **subjects**, fixed seed 20261220, separately within each stratum. No epoch bootstrap. LoA assume approximately homogeneous, normal differences; skew, censoring and domain shift weaken that interpretation. They are not individual clinical guarantees or acceptance thresholds. Empty/singleton groups have no sampling CI; singleton LoA are unavailable.
+
+### Coverage and unavailable results
+
+Released 100 subjects; DPREP excluded 3; admitted 97. Main windows: 96/97; one `no_main_candidate`. All 97 returned partial-mode flags, including the failed main candidate. Four admitted recordings have incomplete PSG reference, so whole-night paired metrics are unavailable; 92 have both a main window and complete reference. TST and WASO are available in production accounting for 96, paired against complete PSG for 92. Conditional SOL/efficiency each have 38 paired results. Predicted onset precedes the proxy bed time in 56 recordings (`bed_after_sleep_onset` / `diary_does_not_enclose_sleep`); one has no main candidate, and two further recordings lack complete reference. Overlapping exclusions are not additive.
+
+Recognized PSG epochs: 77,738; known predictions: 77,686; unknown: 52. Only recognized epochs enter binary scoring; duration agreement additionally requires a complete reference and the unchanged accounting gates.
+
+### Duration and boundary agreement
+
+Each cell is estimate [95% CI]. Start <0 means earlier; end >0 means later. Efficiency differences are percentage points; all other differences are minutes.
+
+#### All admitted
+
+| Metric | Paired n | Bias | MAE | Lower LoA | Upper LoA |
+| --- | --- | --- | --- | --- | --- |
+| TST (min) | 92 | 6.15 [-7.50, 20.21] | 45.79 [36.35, 55.86] | -124.51 [-148.24, -98.83] | 136.81 [103.28, 168.44] |
+| SOL proxy (min) | 38 | -4.82 [-10.99, 0.71] | 13.62 [9.78, 18.28] | -40.97 [-54.78, -26.91] | 31.34 [21.62, 38.88] |
+| WASO (min) | 92 | 47.40 [35.28, 58.75] | 58.46 [49.05, 67.95] | -65.48 [-85.96, -44.27] | 160.27 [134.28, 183.30] |
+| Efficiency proxy (percentage points) | 38 | -5.83 [-10.04, -1.74] | 10.39 [7.29, 13.49] | -31.83 [-38.72, -23.10] | 20.17 [13.85, 25.45] |
+| Window start vs PSG sleep onset (min) | 92 | -88.25 [-99.41, -77.43] | 88.97 [78.31, 100.11] | -194.92 [-210.49, -178.23] | 18.42 [0.48, 33.66] |
+| Window end vs PSG final awakening (min) | 92 | 3.54 [-1.90, 10.17] | 9.17 [4.12, 15.76] | -56.38 [-79.52, -19.03] | 63.46 [20.89, 97.72] |
+
+#### AHI <5
+
+| Metric | Paired n | Bias | MAE | Lower LoA | Upper LoA |
+| --- | --- | --- | --- | --- | --- |
+| TST (min) | 25 | 30.82 [6.04, 57.62] | 51.10 [31.25, 74.84] | -104.49 [-139.55, -58.81] | 166.13 [101.92, 220.56] |
+| SOL proxy (min) | 8 | -10.11 [-27.30, 1.96] | 14.60 [5.61, 29.46] | -53.47 [-85.26, -11.58] | 33.25 [7.69, 44.07] |
+| WASO (min) | 25 | 43.02 [20.88, 64.06] | 58.66 [43.66, 73.96] | -66.76 [-99.85, -25.04] | 152.80 [115.21, 179.56] |
+| Efficiency proxy (percentage points) | 8 | -1.71 [-10.71, 7.16] | 9.79 [4.12, 16.10] | -28.66 [-39.84, -7.63] | 25.23 [10.42, 35.46] |
+| Window start vs PSG sleep onset (min) | 25 | -99.53 [-121.20, -79.11] | 99.53 [79.11, 121.20] | -209.23 [-232.86, -178.89] | 10.17 [-32.58, 38.91] |
+| Window end vs PSG final awakening (min) | 25 | 10.30 [-0.29, 24.51] | 13.01 [2.79, 26.78] | -55.43 [-80.32, -8.45] | 76.02 [7.81, 124.65] |
+
+#### AHI 5-15
+
+| Metric | Paired n | Bias | MAE | Lower LoA | Upper LoA |
+| --- | --- | --- | --- | --- | --- |
+| TST (min) | 21 | 13.02 [-13.17, 43.26] | 44.79 [26.19, 69.57] | -119.95 [-163.01, -63.84] | 146.00 [66.38, 223.44] |
+| SOL proxy (min) | 9 | -12.46 [-23.75, -2.04] | 15.23 [6.85, 24.49] | -46.49 [-60.40, -20.19] | 21.57 [4.52, 31.94] |
+| WASO (min) | 21 | 48.21 [18.66, 80.79] | 66.74 [46.19, 93.07] | -92.52 [-141.71, -35.16] | 188.95 [122.76, 255.07] |
+| Efficiency proxy (percentage points) | 9 | 2.35 [-5.49, 9.57] | 8.37 [3.29, 13.45] | -21.48 [-35.04, -4.56] | 26.19 [10.44, 34.50] |
+| Window start vs PSG sleep onset (min) | 21 | -89.53 [-114.47, -65.27] | 89.53 [65.27, 114.47] | -205.11 [-245.73, -156.94] | 26.05 [-13.91, 54.39] |
+| Window end vs PSG final awakening (min) | 21 | 7.98 [-1.95, 27.63] | 11.40 [1.61, 30.74] | -79.82 [-116.97, -2.31] | 95.78 [-1.58, 171.81] |
+
+#### AHI 15-30
+
+| Metric | Paired n | Bias | MAE | Lower LoA | Upper LoA |
+| --- | --- | --- | --- | --- | --- |
+| TST (min) | 22 | -3.86 [-27.34, 20.75] | 41.05 [25.36, 58.98] | -121.06 [-156.03, -73.21] | 113.34 [50.93, 165.69] |
+| SOL proxy (min) | 11 | -1.17 [-12.31, 8.11] | 13.42 [7.90, 20.42] | -36.56 [-56.02, -13.51] | 34.21 [17.36, 45.36] |
+| WASO (min) | 22 | 42.48 [21.23, 61.68] | 49.61 [32.93, 67.37] | -55.46 [-90.48, -21.81] | 140.42 [94.75, 174.83] |
+| Efficiency proxy (percentage points) | 11 | -9.78 [-16.00, -4.52] | 9.80 [4.54, 16.03] | -30.38 [-42.33, -12.16] | 10.82 [1.98, 15.50] |
+| Window start vs PSG sleep onset (min) | 22 | -85.24 [-107.56, -63.07] | 85.96 [64.51, 107.57] | -189.49 [-213.35, -155.42] | 19.00 [-18.48, 45.07] |
+| Window end vs PSG final awakening (min) | 22 | -6.44 [-17.42, -0.06] | 8.12 [2.00, 18.56] | -53.38 [-93.02, -5.04] | 40.51 [2.37, 61.43] |
+
+#### AHI ≥30
+
+| Metric | Paired n | Bias | MAE | Lower LoA | Upper LoA |
+| --- | --- | --- | --- | --- | --- |
+| TST (min) | 24 | -16.40 [-42.53, 7.11] | 45.48 [28.64, 64.92] | -140.54 [-185.05, -85.53] | 107.75 [68.55, 139.90] |
+| SOL proxy (min) | 10 | 2.29 [-6.88, 11.04] | 11.59 [5.85, 17.15] | -27.59 [-40.14, -11.50] | 32.17 [14.63, 43.31] |
+| WASO (min) | 24 | 55.75 [36.54, 78.13] | 59.12 [41.52, 80.27] | -51.04 [-74.33, -19.11] | 162.54 [118.23, 205.80] |
+| Efficiency proxy (percentage points) | 10 | -12.15 [-20.00, -4.81] | 13.34 [6.91, 20.66] | -38.20 [-47.75, -20.90] | 13.90 [2.07, 20.33] |
+| Window start vs PSG sleep onset (min) | 24 | -78.15 [-97.79, -58.68] | 80.26 [61.83, 98.68] | -177.88 [-199.91, -150.04] | 21.57 [-15.78, 49.35] |
+| Window end vs PSG final awakening (min) | 24 | 1.77 [-1.16, 5.89] | 4.21 [1.57, 8.01] | -16.75 [-23.28, -3.33] | 20.30 [1.02, 34.06] |
+
+AHI missing: no admitted subjects; all estimates unavailable.
+
+### Epoch sleep/wake agreement
+
+Rates are epoch-pooled with subject bootstrap CIs. Group boundaries are <5, [5,15), [15,30), ≥30 events/hour.
+
+| AHI | Subjects/windows | Sleep sensitivity | Sleep specificity | Coverage |
+| --- | --- | --- | --- | --- |
+| All | 97 / 96 | 0.8421 [0.8182, 0.8656] | 0.5862 [0.5360, 0.6391] | 0.9993 [0.9992, 0.9995] |
+| <5 | 26 / 26 | 0.8821 [0.8542, 0.9080] | 0.5064 [0.4433, 0.5839] | 0.9995 [0.9992, 0.9997] |
+| 5-15 | 22 / 21 | 0.8678 [0.8234, 0.9060] | 0.6056 [0.4804, 0.7438] | 0.9993 [0.9990, 0.9996] |
+| 15-30 | 24 / 24 | 0.8348 [0.7927, 0.8708] | 0.6138 [0.4988, 0.7152] | 0.9993 [0.9991, 0.9996] |
+| ≥30 | 25 / 25 | 0.7847 [0.7168, 0.8432] | 0.6348 [0.5505, 0.7168] | 0.9992 [0.9988, 0.9995] |
+| missing | 0 / 0 | unavailable | unavailable | unavailable |
+
+Pooled counts (PSG rows wake/sleep; prediction columns wake/sleep/unknown):
+
+```text
+11484 8106 19
+9174 48922 33
+```
+
+Class-specific known-prediction coverage: PSG sleep 0.9994 [0.9992, 0.9996], PSG wake 0.9990 [0.9986, 0.9994].
+
+### Interpretation and limits
+
+Small average TST bias masks wide individual errors; it is not evidence of accurate sleep accounting. WASO is overestimated and window starts precede PSG sleep onset substantially. The median-based partial-window feature can merge quiet preparation and wake into a long rest opportunity, while the stricter five-minute consecutive inactivity rule calls interrupted sleep wake. These mechanisms can coexist: false sleep outside PSG can offset missed sleep within PSG. This is an explanation consistent with the frozen rules and proxy failures, not a causal decomposition. No correction was fitted or shipped; see the dated proposal in `decisions.md`.
+
+Selection by reference completeness, diary proxies and production gates changes the paired populations. SOL/efficiency results apply only to the selected 38 nights; neither is true diary-based validation. Preparation is not scored wake, and sleep outside PSG is unverifiable. No event beyond recording bounds can be assessed. Relative clock alignment, availability wear proxy, E4 vendor HR/filtering, 1 Hz resampling, clinical apnea burden and absence of WHOOP+PSG pairs limit transfer. No diagnosis, device promotion or threshold update follows. Runtime/UI are unchanged.
+
+Restricted per-subject results and registrations stay in `dreamt-derived/`; `window-aggregate.json` contains aggregates only. Reproduce with `tools/dreamt/README.md`; synthetic tests are in `tests/test_dreamt_window.py`.

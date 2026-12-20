@@ -424,3 +424,34 @@ implementation. The watcher remains the sole writer of `live.json`; reader deman
 put the contract in `operations.py`, which would couple a data-only interface to filesystem,
 collection-lock and desktop setup implementation. Reverse: move the unchanged definitions back
 to `ble/state.py` and update the reader import.
+
+## 2026-12-20 — Proposed sleep-window correction study after DREAMT (not shipped)
+
+Status: proposal for the owner; production functions and thresholds remain unchanged.
+Frozen indirect E4 validation found a WASO bias of +47.40 min (95% subject-bootstrap
+CI +35.28 to +58.75), while rest-window starts preceded PSG first sleep by 88.25 min
+on average (CI 77.43 to 99.41 earlier). TST mean bias +6.15 min hides MAE 45.79 min
+and LoA −124.51 to +136.81 min. See [the complete report and AHI strata](sleep-staging-validation.md#sleep-window-vs-psg-dreamt).
+
+Explanation to test: the partial-day window's five-minute median tolerates quiet
+preparation/rest and merges long rest opportunities, whereas minute sleep labels
+require five consecutive minutes of inactivity. A brief movement can therefore mark
+sleep as wake, inflating WASO, while unscored preparation inside a detected window
+can offset TST loss. A rest opportunity is also conceptually earlier than PSG sleep
+onset. This is consistent with the rules and the 56 diary-proxy enclosure failures;
+it is not a demonstrated physiological or causal explanation.
+
+Proposal: separate rest-opportunity boundaries from classified sleep-onset/final-wake
+boundaries in a future design, and preserve diary requirements for SOL/efficiency.
+Investigate whether a documented, bounded interruption tolerance reduces false wake
+without materially increasing quiet-wake false sleep; register candidate rules,
+missingness handling, coverage/noninferiority margins and subject-held-out evaluation
+before fitting. Require a new untouched cohort, preferably simultaneous WHOOP+PSG
+with verified wear, clock and diary, to test any chosen correction. DREAMT has now
+been inspected and cannot serve as a new untouched confirmation set. Report effects
+on WASO, TST, sleep specificity, coverage and AHI groups together, with subject CIs.
+
+Do not subtract 47 minutes from WASO or shift windows by 88 minutes: those are
+aggregate E4 discrepancies with wide individual uncertainty and mismatched constructs,
+not transferable calibrations. No fitted parameters, runtime changes or promotion
+are authorized by these results. Reversal is unnecessary because this is a proposal.
