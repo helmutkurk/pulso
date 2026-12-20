@@ -122,3 +122,45 @@ training). Stored supported HR/orientation cover the entire recording and are
 conveniences for window experiments, not a replacement for interval-specific
 filtering. Preserve NaNs and unknown epochs. PSG bounds provide a conditional
 stage-classifier evaluation only; they cannot validate a whole-day sleep detector.
+
+## Frozen shipped stage model: IDEA-14
+
+```bash
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run python -m tools.dreamt.validate_stages preregister
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run python -m tools.dreamt.validate_stages evaluate
+```
+
+Registration is exclusive-create and precedes inference. Evaluation verifies hashes of
+its protocol, code, frozen artifact, ingestion manifest and all NPZ caches. A mismatch
+fails rather than silently overwriting the protocol. `--cache` accepts an external
+cache directory only. Registration and `stages-evaluation.json` (per-subject results)
+stay outside the repo; `stages-aggregate.json` contains aggregate summaries only.
+No source CSV is reread, no parameters fitted, and no app/runtime dependency added.
+
+Inputs are the supplied BVP-derived E4 HR and one-second g vectors. The model uses
+orientation changes, not activity counts or IBI. Filters are rerun over PSG bounds;
+original-HR coverage and all other runtime gates apply. All subjects are external
+held-out observations of the Apple-trained artifact. Primary agreement uses Viterbi
+predictions on eligible recognized epochs in nights passing every gate. Secondary
+agreement applies the frozen 0.50 display threshold; its 4×5 confusion matrix retains
+unknown predictions. A separately labelled diagnostic includes eligible epochs in
+night-gate failures and must not be interpreted as deployed performance.
+
+Both epoch-pooled and equal-subject summaries use 2,000 subject-bootstrap draws,
+seed 20261220. AHI groups are <5, [5,15), [15,30), ≥30, and missing. Undefined metrics
+are null. Sleep sensitivity is wake specificity, and vice versa; confusing two sleep
+stages is still correct for the binary sleep/wake question. Singleton groups have no
+reliable between-subject uncertainty even if their empirical bootstrap is degenerate.
+
+Render the public aggregate section after evaluation:
+
+```bash
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run python -m tools.dreamt.report_stages
+```
+
+The legacy agreement helper returns macro F1 but omits individual-stage F1. The
+report step completes the preregistered per-stage F1 and subject-bootstrap intervals
+from existing confusion matrices, without rerunning inference or changing the frozen
+registration. Completed external artifacts are `stages-evaluation-with-f1.json`
+(including per-subject F1) and `stages-aggregate-with-f1.json`. The original evaluation
+and registration remain intact. Only aggregate tables are rendered into the document.

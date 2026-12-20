@@ -15558,3 +15558,110 @@ confidence in the summary, chart shading, hover readout and table. Stage estimat
 remain explicitly experimental, with a low-agreement / uncalibrated-confidence
 notice. Raw model probabilities remain available in the API for inspection; no
 arbitrary numerical cap or claim of calibration is introduced.
+
+## External validation: DREAMT
+
+Frozen-model evaluation completed 2026-12-20; **indirect validation**, not WHOOP validation.
+
+Source: Wang, Yang, Shetty & Dunn (2026), DREAMT v2.2.0, [DOI 10.13026/3f7y-2d80](https://doi.org/10.13026/3f7y-2d80). Original study: [Wang et al. (2024), PMLR 248:380-396](https://proceedings.mlr.press/v248/wang24a.html). PhysioNet platform: [Pollard et al. (2026), DOI 10.1038/s44360-026-00096-z](https://doi.org/10.1038/s44360-026-00096-z).
+
+### Registered method and inputs
+
+The current bundled `sleep_stage_lr_hmm_v1` was evaluated unchanged: no refit, threshold search, feature change or test-set model selection. All DREAMT subjects were external to its Apple Watch training data. The protocol was written before inference to `dreamt-derived/stages-preregistered.json`, outside the repository. Evaluation checks code, specification, model, manifest and cache hashes. Per-subject confusion matrices, metrics, exclusions and coverage remain in `stages-evaluation-with-f1.json` beside the restricted data; only aggregates appear here.
+
+Model artifact SHA256: `26ca217833faede428f5e275efe1a7d2362f4d985b255d47339da2828cbee346`. Registration file SHA256: `25dda74330115ac46b4b54afff4cfae1eb4c08873fc4d4148ad9c70fc54ec21a`.
+
+DPREP's one-second E4 acceleration vectors (axes divided by 64 to g) feed the unchanged five-second median/norm/orientation-change adapter and 32 features in science.md §6.6. The model does **not** consume activity counts. The supplied 1 Hz E4 HR, already derived from BVP by the device, feeds the unchanged bounded HR adapter. No new BVP peak detector is introduced. Held/resampled IBI cannot recover beat events or RMSSD; neither is a model input. Unsupported values stay missing. E4 resampling/filtering is not established as equivalent to Apple or WHOOP.
+
+Bounds are DPREP's full PSG interval, including initial/terminal wake, aligned to its first non-preparation annotation, keeping complete 30-second epochs. Shared filters are recomputed inside those bounds. PSG maps W→wake, N1/N2→light, N3→deep, R→REM; unknown labels are excluded from scoring only. Inference never uses stage labels, onset or AHI. Recording availability is a wear proxy.
+
+DPREP excludes <4 h recognized PSG, off-grid transitions and structural failures. Primary results additionally require **all frozen runtime night gates**, including original-HR coverage; scoring uses eligible, recognized epochs and Viterbi labels. Displayed results further apply the unchanged posterior ≥0.50 gate. This is conditional classifier agreement, not validation of the automatic sleep window. A diagnostic below includes night-gate failures and is not deployed performance.
+
+Intervals are percentile 95% subject-bootstrap confidence intervals (2,000 draws, seed 20261220), never independent-epoch resampling. Pooled metrics sum confusion cells; subject means weight each defined subject metric equally. Undefined values remain unavailable. Sleep sensitivity equals wake specificity; sleep specificity equals wake sensitivity. Confusion among sleep stages is not a binary error. AHI groups use <5, [5,15), [15,30), ≥30 events/hour; no tuning within groups.
+
+### Coverage and exclusions
+
+Released: 100 subjects, 80,252 full epochs. DPREP excluded 3 subjects; 77,742 epochs remained. Frozen night gates excluded another 0 subjects; 97 passed (77,742 epochs). Primary scored: 77,687; displayed and scored: 73,812.
+
+Exclusion reason counts overlap: {"preparation": {"stage_changes_off_psg_grid": 3}, "night": {}}
+
+Primary scored / released epochs = 96.80%; displayed / primary scored = 95.01%. Agreement on displayed epochs must be read with this abstention denominator.
+
+### Primary agreement
+
+| Metric | Epoch pooled [95% CI] | Subject mean [95% CI] |
+| --- | --- | --- |
+| kappa_4class | 0.1800 [0.1582, 0.2015] | 0.1695 [0.1523, 0.1864] |
+| accuracy | 0.3337 [0.3098, 0.3562] | 0.3324 [0.3090, 0.3550] |
+| macro_f1 | 0.3321 [0.3095, 0.3540] | 0.2980 [0.2799, 0.3164] |
+| wake F1 | 0.5902 [0.5477, 0.6309] | 0.5442 [0.5086, 0.5793] |
+| light F1 | 0.2576 [0.2290, 0.2859] | 0.2428 [0.2150, 0.2704] |
+| deep F1 | 0.1421 [0.0984, 0.1924] | 0.1135 [0.0786, 0.1525] |
+| rem F1 | 0.3385 [0.2927, 0.3832] | 0.2902 [0.2447, 0.3371] |
+| Wake sensitivity / sleep specificity | 0.5910 [0.5267, 0.6530] | 0.6130 [0.5672, 0.6577] |
+| Wake specificity / sleep sensitivity | 0.8613 [0.8356, 0.8849] | 0.8570 [0.8297, 0.8825] |
+
+Confusion matrix: reference rows and predicted columns in wake/light/deep/REM order.
+
+```text
+11565 1899 2366 3737
+7479 7494 21266 11102
+74 227 2140 259
+506 1212 1639 4722
+```
+
+### Displayed subset agreement
+
+| Metric | Epoch pooled [95% CI] | Subject mean [95% CI] |
+| --- | --- | --- |
+| kappa_4class | 0.1870 [0.1648, 0.2090] | 0.1757 [0.1581, 0.1927] |
+| accuracy | 0.3360 [0.3120, 0.3592] | 0.3349 [0.3111, 0.3579] |
+| macro_f1 | 0.3360 [0.3134, 0.3583] | 0.3013 [0.2824, 0.3202] |
+| wake F1 | 0.6044 [0.5616, 0.6455] | 0.5559 [0.5204, 0.5919] |
+| light F1 | 0.2455 [0.2174, 0.2739] | 0.2336 [0.2057, 0.2612] |
+| deep F1 | 0.1451 [0.1009, 0.1963] | 0.1154 [0.0802, 0.1543] |
+| rem F1 | 0.3490 [0.3029, 0.3952] | 0.2992 [0.2529, 0.3473] |
+| Wake sensitivity / sleep specificity | 0.6090 [0.5434, 0.6712] | 0.6260 [0.5801, 0.6701] |
+| Wake specificity / sleep sensitivity | 0.8617 [0.8362, 0.8858] | 0.8574 [0.8303, 0.8829] |
+
+Confusion matrix: reference rows and predicted columns in wake/light/deep/REM order.
+
+```text
+11416 1640 2207 3483
+7063 6670 20661 10381
+70 215 2115 253
+482 1045 1512 4599
+```
+
+Displayed confusion including abstentions (fifth column = unknown):
+
+```text
+11416 1640 2207 3483 863
+7063 6670 20661 10381 2574
+70 215 2115 253 47
+482 1045 1512 4599 442
+```
+
+### AHI strata (primary, epoch pooled)
+
+| AHI | Candidate / admitted subjects | Scored epochs | κ [95% CI] | Accuracy [95% CI] |
+| --- | --- | --- | --- | --- |
+| <5 | 26 / 26 | 20710 | 0.1783 [0.1408, 0.2170] | 0.3258 [0.2846, 0.3657] |
+| 5-15 | 22 / 22 | 17999 | 0.1737 [0.1211, 0.2300] | 0.3287 [0.2791, 0.3825] |
+| 15-30 | 24 / 24 | 19288 | 0.1780 [0.1415, 0.2187] | 0.3249 [0.2803, 0.3721] |
+| ≥30 | 25 / 25 | 19690 | 0.1882 [0.1470, 0.2348] | 0.3550 [0.3102, 0.4029] |
+| missing | 0 / 0 | 0 | unavailable | unavailable |
+
+AHI <5: pooled F1 [95% CI]: wake 0.5673 [0.4997, 0.6348]; light 0.2472 [0.1911, 0.3008]; deep 0.1218 [0.0402, 0.2130]; rem 0.3644 [0.2736, 0.4430]. Sleep sensitivity 0.8911 [0.8581, 0.9208]; sleep specificity 0.5109 [0.4140, 0.6249].
+
+AHI 5-15: pooled F1 [95% CI]: wake 0.5738 [0.4650, 0.6713]; light 0.2610 [0.2004, 0.3171]; deep 0.1844 [0.0837, 0.2776]; rem 0.3433 [0.2419, 0.4335]. Sleep sensitivity 0.8842 [0.8357, 0.9212]; sleep specificity 0.5510 [0.3891, 0.7346].
+
+AHI 15-30: pooled F1 [95% CI]: wake 0.6183 [0.5330, 0.6952]; light 0.2250 [0.1662, 0.2868]; deep 0.1281 [0.0504, 0.2177]; rem 0.3570 [0.2557, 0.4615]. Sleep sensitivity 0.8759 [0.8394, 0.9072]; sleep specificity 0.6183 [0.5017, 0.7194].
+
+AHI ≥30: pooled F1 [95% CI]: wake 0.5993 [0.5142, 0.6775]; light 0.2953 [0.2438, 0.3490]; deep 0.1296 [0.0400, 0.2310]; rem 0.2816 [0.2114, 0.3563]. Sleep sensitivity 0.7955 [0.7229, 0.8580]; sleep specificity 0.6924 [0.5946, 0.7777].
+
+### Diagnostic and interpretation
+
+Prespecified diagnostic including night-gate failures: 97 subjects, 77,687 eligible scored epochs; κ 0.1800 [0.1582, 0.2015], accuracy 0.3337 [0.3098, 0.3562]. This does not bypass product gates or justify displaying failed nights.
+
+DREAMT is an apnea-heavy clinical E4 cohort; sensor, population and recording-boundary domain shifts limit transfer. These results cannot establish WHOOP PSG accuracy, calibrate WHOOP probabilities, validate wear detection, or diagnose a disorder. Gate-based exclusions and confidence abstention select easier observations; conditional agreement does not represent the entire cohort. Small AHI strata have uncertain generalization; a singleton empirical bootstrap cannot estimate between-subject uncertainty. No clinical acceptance claim or model promotion follows from this evaluation. Existing UI/API disclosure remains accurate: Apple training/testing, experimental low agreement, WHOOP unvalidated, confidence uncalibrated. No runtime or UI change was needed.
