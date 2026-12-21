@@ -2,8 +2,8 @@
 
 A top-bar button that shows the strap connection and opens Pulso. The popup is in Spanish.
 
-- Icon: heart pulse (live), sync arrows (connecting, syncing), watch (visible; dimmed when away),
-  alert (error), dimmed Bluetooth-off (no watcher state, or older than 2 minutes).
+- Icon: always the Pulso pulse line. Accent colour while live, connecting or syncing; urgent colour on
+  error; normal bar colour otherwise. The tooltip and popup name the exact state.
 - Click: popup with battery, last and next sync, fresh heart rate and the latest day's numbers,
   plus «Abrir Pulso» and «Sincronizar ahora». Middle click opens the app directly.
 

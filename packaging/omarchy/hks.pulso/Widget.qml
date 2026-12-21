@@ -123,11 +123,10 @@ Ui.BarWidget {
         id: button
         anchors.fill: parent
         bar: root.bar
-        text: Model.glyph(root.phase)
+        text: Model.LOGO
         foreground: root.phase === "error" ? (root.bar ? root.bar.urgent : Commons.Color.urgent)
             : root.phase === "live" || root.phase === "syncing" || root.phase === "connecting" ? Commons.Color.accent
             : root.barColor
-        dimmed: root.phase === "away" || root.phase === "watcher_off"
         tooltipText: root.popupOpen ? "" : Model.tooltip(root.live, root.syncStatus, root.now)
         onPressed: function (b) {
             if (b === Qt.MiddleButton)

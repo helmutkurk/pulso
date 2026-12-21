@@ -14,15 +14,8 @@ var PHASES = {
     watcher_off: "Sin estado del vigilante"
 };
 
-var GLYPHS = {
-    live: 0xf05f6, // heart pulse
-    connecting: 0xf04e6, // sync
-    syncing: 0xf04e6,
-    visible: 0xf0596, // watch
-    away: 0xf0596,
-    error: 0xf0026, // alert
-    watcher_off: 0xf00b2 // bluetooth off
-};
+// Pulse line, the same mark as the app icon. State is shown by colour and tooltip.
+var LOGO = String.fromCodePoint(0xf0430);
 
 var COMPLETE = ["complete", "success", "no_ack_boundary"];
 
@@ -68,10 +61,6 @@ function phaseOf(live, now) {
 
 function phaseLabel(phase) {
     return PHASES[phase] || PHASES.watcher_off;
-}
-
-function glyph(phase) {
-    return String.fromCodePoint(GLYPHS[phase] || GLYPHS.watcher_off);
 }
 
 function span(ms) {
@@ -191,4 +180,4 @@ function tooltip(live, status, now) {
 }
 
 if (typeof module !== "undefined")
-    module.exports = { plain, parseLive, phaseOf, phaseLabel, glyph, connectionRows, deviceName, dayBlock, tooltip, outcomeNote };
+    module.exports = { plain, parseLive, phaseOf, phaseLabel, connectionRows, deviceName, dayBlock, tooltip, outcomeNote };
