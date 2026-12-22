@@ -2433,6 +2433,36 @@ Worked tests: 8 Yes outcomes of 70 and 8 No outcomes of 50 give difference +20,
 U=64 and delta=1; tied outcomes of 60 give difference 0, delta 0, p=1;
 7 Yes with 8 No suppresses every statistic. A skipped calendar day never shifts a pair.
 
+### 16.1 Optional habit quantity and estimated standard drinks
+
+Quantities are self-reported, optional, finite and nonnegative; missing is unknown,
+not zero. An amount accompanies Yes only. Generic habits use a free unit label with
+an entry snapshot so later unit edits do not reinterpret earlier quantities.
+Alcohol (case-insensitive) always uses **standard drinks (10 g ethanol)**.
+
+The helper estimates `standard drinks = volume_ml × ABV_fraction × 0.789 / 10`.
+ABV entered as percent is divided by 100; multiply by servings and sum drinks.
+The requested 0.789 g/ml ethanol density is an approximation (temperature and mixture
+vary). Starting, editable examples: beer 330 ml at 4.5% = 1.17 drinks;
+aguardiente shot 30 ml at 29% = 0.69; wine 150 ml at 12% = 1.42.
+Cocktails require volume and effective ABV (or adding alcoholic ingredients separately);
+ice and mixers do not add ethanol. Presets are serving assumptions, not measurements.
+The helper adds rounded estimates to the editable total; only the saved amount and
+unit are stored, not a drink inventory.
+
+Reference: Babor TF, Higgins-Biddle JC, Saunders JB, Monteiro MG (2001),
+*AUDIT: The Alcohol Use Disorders Identification Test*, second edition, WHO,
+Appendix C ([WHO manual](https://iris.who.int/bitstream/handle/10665/67205/WHO_MSD_MSB_01.6a-eng.pdf?sequence=1)).
+No DOI assigned. It defines the AUDIT equivalent as 10 g and illustrates volume ×
+strength × density using 0.79 g/ml. Pulso uses the owner's requested 0.789 approximation.
+This is an estimate with unknown measurement error from pours, strength and recall;
+standard-drink definitions vary by country. It is not a safe intake recommendation.
+
+Quantities do not change the existing Yes/No association or night exclusion rule.
+Night context requires at least three comparable nights per metric (Pulso convention),
+retains stored quality flags and shows an unavailable reason below the gate.
+There is no dose-response estimate or causal interpretation.
+
 ## 17. Manual cycle log and descriptive overlays (PU13)
 
 **Pulso display convention; no physiological model or new metric.** The owner explicitly

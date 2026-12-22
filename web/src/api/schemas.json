@@ -166,6 +166,14 @@
     "type": "boolean",
     "nullable": true
    },
+   "amount": {
+    "type": "number",
+    "nullable": true
+   },
+   "unit": {
+    "type": "string",
+    "nullable": true
+   },
    "association": {
     "$ref": "JournalAssociation"
    }
@@ -174,6 +182,8 @@
    "id",
    "name",
    "answer",
+   "amount",
+   "unit",
    "association"
   ],
   "description": ""
@@ -470,6 +480,14 @@
   "properties": {
    "answer": {
     "type": "boolean",
+    "nullable": true
+   },
+   "amount": {
+    "type": "number",
+    "nullable": true
+   },
+   "unit": {
+    "type": "string",
     "nullable": true
    }
   },
@@ -3838,11 +3856,21 @@
       },
       "answer": {
        "type": "boolean"
+      },
+      "amount": {
+       "type": "number",
+       "nullable": true
+      },
+      "unit": {
+       "type": "string",
+       "nullable": true
       }
      },
      "required": [
       "name",
-      "answer"
+      "answer",
+      "amount",
+      "unit"
      ],
      "description": ""
     },
@@ -3881,7 +3909,7 @@
      "wake_after_sleep_onset",
      "respiratory_rate_sleep"
     ],
-    "description": "Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below two comparable nights. Difference = this night minus median; quality inherits the weakest input."
+    "description": "Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below three comparable nights. Difference = this night minus median; quality inherits the weakest input."
    }
   },
   "required": [

@@ -20,7 +20,7 @@ export function NightContext({ context }: { context?: Context }) {
     <p className={styles.note}>Evening before this night{context ? ` · ${context.journal_date}` : ''}</p>
     {context?.habits.length ? <ul className={styles.habits} aria-label="Evening habits">
       {context.habits.map((habit) => <li key={habit.name} className={styles.chip} data-yes={habit.answer}>
-        <Icon name="journal" size={16} /><strong>{habit.name} · {habit.answer ? 'yes' : 'no'}</strong>
+        <Icon name="journal" size={16} /><strong>{habit.name} · {habit.answer ? 'yes' : 'no'}{habit.amount !== null ? ` · ${habit.amount} ${habit.unit ?? ''}` : ''}</strong>
       </li>)}
     </ul> : <p>{context ? 'No journal answers recorded for the evening before this night.' : 'Evening journal answers unavailable.'}</p>}
     {context ? <div className={styles.scroll}>
@@ -39,6 +39,6 @@ export function NightContext({ context }: { context?: Context }) {
         })}</tbody>
       </table>
     </div> : <p>Personal comparison unavailable.</p>}
-    <p className={styles.note}>{`Personal comparison with valid stored nights in the last 30 calendar dates through today; this night is excluded, and so are nights after an evening with the same habit answered yes${context?.excluded_habits.length ? ` (${context.excluded_habits.join(", ")})` : ""}. At least 2 comparable nights per metric are required; with few nights the median is only a rough reference. Estimates retain their limitations. This does not show that a habit caused a change, and is not a baseline or diagnosis.`}</p>
+    <p className={styles.note}>{`Personal comparison with valid stored nights in the last 30 calendar dates through today; this night is excluded, and so are nights after an evening with the same habit answered yes${context?.excluded_habits.length ? ` (${context.excluded_habits.join(", ")})` : ""}. At least 3 comparable nights per metric are required; with few nights the median is only a rough reference. Estimates retain their limitations. This does not show that a habit caused a change, and is not a baseline or diagnosis.`}</p>
   </Card>
 }

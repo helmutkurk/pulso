@@ -16,7 +16,7 @@ METRICS = (
     "wake_after_sleep_onset",
     "respiratory_rate_sleep",
 )
-MIN_NIGHTS = 2
+MIN_NIGHTS = 3
 
 
 def _eligible(metric: dict[str, Any]) -> bool:
@@ -43,7 +43,7 @@ def view(conn: sqlite3.Connection, day: date, today: date) -> dict[str, Any]:
     }
     current = rows.get(day.isoformat(), {}).get("metrics", {})
     habits = [
-        {"name": h["name"], "answer": h["answer"]}
+        {key: h[key] for key in ("name", "answer", "amount", "unit")}
         for h in journal.habits(conn, evening)
         if h["answer"] is not None
     ]

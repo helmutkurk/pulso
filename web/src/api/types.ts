@@ -43,6 +43,8 @@ export interface JournalHabit {
   id: number;
   name: string;
   answer: boolean | null;
+  amount: number | null;
+  unit: string | null;
   association: JournalAssociation;
 }
 
@@ -121,6 +123,8 @@ export interface HabitCreate {
 
 export interface HabitAnswer {
   answer: boolean | null;
+  amount: number | null;
+  unit: string | null;
 }
 
 /** Data/method suitability, never medical certainty. */
@@ -898,10 +902,10 @@ export interface NightContext {
   /** Journal date is wake date D minus one calendar day: the evening before the night. */
   journal_date: string;
   /** Explicit answers only; unknown habits are omitted. */
-  habits: ({ name: string; answer: boolean })[];
+  habits: ({ name: string; answer: boolean; amount: number | null; unit: string | null })[];
   /** Habits answered yes on this evening; other nights after an evening with any of them are left out of the comparison. */
   excluded_habits: string[];
-  /** Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below two comparable nights. Difference = this night minus median; quality inherits the weakest input. */
+  /** Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below three comparable nights. Difference = this night minus median; quality inherits the weakest input. */
   comparison: { resting_hr_sleep: NightComparison; rmssd: NightComparison; total_sleep_time: NightComparison; wake_after_sleep_onset: NightComparison; respiratory_rate_sleep: NightComparison };
 }
 

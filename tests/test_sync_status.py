@@ -75,6 +75,10 @@ def test_coverage_cache_follows_inserts_ignored_duplicates_and_backfill(tmp_path
     conn.execute("DROP INDEX idx_raw_frames_recv")
     conn.execute("DROP TABLE alarms")  # created by the later migration 13
     conn.execute("DROP TABLE alarm_strap")
+    # Remove migration 14 too before representing this as a version-11 database.
+    conn.execute("ALTER TABLE journal_entries DROP COLUMN amount")
+    conn.execute("ALTER TABLE journal_entries DROP COLUMN unit")
+    conn.execute("ALTER TABLE journal_habits DROP COLUMN unit")
     conn.execute("PRAGMA user_version = 11")
     conn.close()
     conn = connect(path)

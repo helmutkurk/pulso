@@ -109,8 +109,23 @@ def add(ctx: Context, day: date, name: str) -> Json:
     return view(ctx, day)
 
 
-def save(ctx: Context, day: date, habit: int, value: bool | None) -> Json:
-    if not ctx.conn.execute("SELECT 1 FROM journal_habits WHERE id=?", (habit,)).fetchone():
+def save(
+    ctx: Context,
+    day: date,
+    habit: int,
+    value: bool | None,
+    amount: float | None = None,
+    unit: str | None = None,
+) -> Json:
+    row = ctx.conn.execute("SELECT name, unit FROM journal_habits WHERE id=?", (habit,)).fetchone()
+    if row is None:
         raise ApiProblem(404, "not_found", "No such habit.")
-    store.answer(ctx.conn, day.isoformat(), habit, value)
+    if unit is not None:
+        unit = unit.strip()
+        if not unit or not unit.isprintable():
+            raise ApiProblem(422, "validation_error", "Use a printable unit label.")
+    unit = store.ALCOHOL_UNIT if row[0].casefold() == "alcohol" else unit or row[1]
+    if amount is not None and (value is not True or not unit):
+        raise ApiProblem(422, "validation_error", "An amount needs Yes and a unit label.")
+    store.answer(ctx.conn, day.isoformat(), habit, value, amount, unit)
     return view(ctx, day)

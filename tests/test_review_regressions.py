@@ -154,7 +154,7 @@ def test_legacy_cached_epochs_are_recomputed(
         assert context["journal_date"] == "2023-12-31"
         assert context["habits"] == []
         assert context["comparison"]["rmssd"]["n"] == 0
-        assert context["comparison"]["rmssd"]["reason"] == "fewer than 2 comparable nights"
+        assert context["comparison"]["rmssd"]["reason"] == "fewer than 3 comparable nights"
     finally:
         conn.close()
 

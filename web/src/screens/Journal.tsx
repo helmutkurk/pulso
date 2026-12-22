@@ -12,6 +12,7 @@ import grid from '../components/grid.module.css'
 import { useAsync } from '../lib/useAsync'
 import styles from './Journal.module.css'
 import { EmptyNote } from '../components/states'
+import { HabitQuantity } from '../components/HabitQuantity'
 import { Icon } from '../components/Icon'
 
 export function Journal() {
@@ -59,10 +60,12 @@ export function JournalEntries({ initial }: { initial: JournalData }) {
           <div className={styles.controls}>
             {([{ label: 'Yes', value: true }, { label: 'No', value: false }, { label: 'Unknown', value: null }] as const).map((option) =>
               <button key={option.label} className={styles.button} type="button" aria-pressed={habit.answer === option.value}
-                onClick={() => void save(() => api.answerHabit(data.date, habit.id, option.value), `${habit.name}: ${option.label} saved.`)}>
+                onClick={() => void save(() => api.answerHabit(data.date, habit.id, option.value, option.value === true ? habit.amount : null, habit.unit), `${habit.name}: ${option.label} saved.`)}>
                 {option.label}
               </button>)}
           </div>
+          {habit.answer === true && <HabitQuantity key={`${habit.id}-${habit.amount}-${habit.unit}`} habit={habit}
+            save={(amount, unit) => void save(() => api.answerHabit(data.date, habit.id, true, amount, unit), `${habit.name}: quantity saved.`)} />}
         </fieldset>)}
       </div>
       <form className={styles.form} onSubmit={create} aria-label="Add habit">

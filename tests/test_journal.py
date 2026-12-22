@@ -130,3 +130,73 @@ def test_stored_association_reaches_gate_with_calendar_pairs(tmp_path: Path) -> 
         assert (result["n_yes"], result["n_no"]) == (8, 8)
         assert result["quality"] == "low"
         assert "Association, not cause" in response.json()["limitation"]
+
+
+def test_quantity_migration_preserves_legacy_answers(tmp_path: Path) -> None:
+    import sqlite3
+
+    from pulso.store.db import _statements, migrate
+    from pulso.store.migrations import MIGRATIONS, SCHEMA_VERSION
+
+    conn = sqlite3.connect(tmp_path / "legacy.db", isolation_level=None)
+    for script in MIGRATIONS[:13]:
+        for statement in _statements(script):
+            conn.execute(statement)
+    conn.execute("PRAGMA user_version=13")
+    conn.execute("INSERT INTO journal_habits(id, name) VALUES (1, 'Alcohol')")
+    conn.executemany(
+        "INSERT INTO journal_entries(date, habit_id, answer) VALUES (?, 1, ?)",
+        [("2024-03-01", 1), ("2024-03-02", 0)],
+    )
+    assert migrate(conn) == SCHEMA_VERSION == 14
+    assert conn.execute(
+        "SELECT date, answer, amount, unit FROM journal_entries ORDER BY date"
+    ).fetchall() == [("2024-03-01", 1, None, None), ("2024-03-02", 0, None, None)]
+    assert journal.habits(conn, "2024-03-03")[0]["answer"] is None
+    assert migrate(conn) == 14
+    conn.close()
+
+
+def test_quantities_validation_units_and_persistence(tmp_path: Path) -> None:
+    path = tmp_path / "quantities.db"
+    root = "/api/journal/2024-03-05"
+    with make_client(path) as client:
+        client.post(root + "/habits", json={"name": "aLcOhOl"})
+        client.post(root + "/habits", json={"name": "Walk"})
+        url = root + "/habits/1"
+        saved = client.put(url, json={"answer": True, "amount": 4.25, "unit": "glasses"})
+        assert saved.status_code == 200
+        check(saved.json(), {"$ref": "Journal"})
+        assert saved.json()["items"][0]["unit"] == journal.ALCOHOL_UNIT
+        assert saved.json()["items"][0]["amount"] == 4.25
+        for amount in (-1, "2", True, "NaN", "Infinity"):
+            assert client.put(url, json={"answer": True, "amount": amount}).status_code == 422
+        for value in (False, None):
+            assert client.put(url, json={"answer": value, "amount": 2}).status_code == 422
+        generic = root + "/habits/2"
+        assert client.put(generic, json={"answer": True, "amount": 2}).status_code == 422
+        for unit in ("", " ", "x" * 81, "bad\x7f"):
+            assert (
+                client.put(generic, json={"answer": True, "amount": 2, "unit": unit}).status_code
+                == 422
+            )
+        assert (
+            client.put(generic, json={"answer": True, "amount": 0, "unit": "minutes"}).status_code
+            == 200
+        )
+        client.put(
+            "/api/journal/2024-03-04/habits/2",
+            json={
+                "answer": True,
+                "amount": 1,
+                "unit": "hours",
+            },
+        )
+        assert client.get(root).json()["items"][1]["unit"] == "minutes"
+    with make_client(path) as client:
+        assert client.get(root).json()["items"][0]["amount"] == 4.25
+        assert client.get(root).json()["items"][1]["amount"] == 0
+        for value in (False, None, True):
+            response = client.put(url, json={"answer": value, "amount": None})
+            assert response.json()["items"][0]["amount"] is None
+            assert response.json()["items"][0]["answer"] is value

@@ -426,6 +426,8 @@ properties are allowed. TypeScript equivalents are in `web/src/api/types.ts`.
 | `id` | `integer` | no |  |
 | `name` | `string` | no |  |
 | `answer` | `boolean` | yes |  |
+| `amount` | `number` | yes |  |
+| `unit` | `string` | yes |  |
 | `association` | [`JournalAssociation`](#journalassociation) | no |  |
 
 #### Journal
@@ -513,6 +515,8 @@ Exactly one of days (non-empty) or once_date is set.
 | Field | Type | Null | Description |
 |---|---|---|---|
 | `answer` | `boolean` | yes |  |
+| `amount` | `number` | yes |  |
+| `unit` | `string` | yes |  |
 
 #### Quality
 
@@ -1311,7 +1315,7 @@ Observed stage accounting, separate from binary sleep metrics. Null summary if <
 | `journal_date` | `string` | no | Journal date is wake date D minus one calendar day: the evening before the night. |
 | `habits` | object[] | no | Explicit answers only; unknown habits are omitted. |
 | `excluded_habits` | `string`[] | no | Habits answered yes on this evening; other nights after an evening with any of them are left out of the comparison. |
-| `comparison` | object | no | Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below two comparable nights. Difference = this night minus median; quality inherits the weakest input. |
+| `comparison` | object | no | Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below three comparable nights. Difference = this night minus median; quality inherits the weakest input. |
 
 #### SleepNight
 

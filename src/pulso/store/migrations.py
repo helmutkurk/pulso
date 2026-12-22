@@ -281,6 +281,12 @@ MIGRATIONS: tuple[str, ...] = (
     );
     INSERT INTO alarm_strap (id) VALUES (1);
     """,
+    # 14: optional quantities, with a habit default and an entry unit snapshot.
+    """
+    ALTER TABLE journal_habits ADD COLUMN unit TEXT;
+    ALTER TABLE journal_entries ADD COLUMN amount REAL CHECK (amount >= 0);
+    ALTER TABLE journal_entries ADD COLUMN unit TEXT;
+    """,
 )
 
 SCHEMA_VERSION = len(MIGRATIONS)

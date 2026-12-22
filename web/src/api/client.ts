@@ -156,7 +156,7 @@ export const api = {
   saveSleepDiary: (date: string, bed_ts: number | null, rise_ts: number | null) => request<SleepDiaryData>(`/api/journal/${date}/sleep-diary`, { method: 'PUT', body: { bed_ts, rise_ts } }),
   journal: (date: string, signal?: AbortSignal) => request<Journal>(`/api/journal/${date}`, { signal }),
   createHabit: (date: string, name: string) => request<Journal>(`/api/journal/${date}/habits`, { method: 'POST', body: { name } }),
-  answerHabit: (date: string, id: number, answer: boolean | null) => request<Journal>(`/api/journal/${date}/habits/${id}`, { method: 'PUT', body: { answer } }),
+  answerHabit: (date: string, id: number, answer: boolean | null, amount: number | null = null, unit: string | null = null) => request<Journal>(`/api/journal/${date}/habits/${id}`, { method: 'PUT', body: { answer, amount, unit } }),
   health: (signal?: AbortSignal) => request<Health>('/api/health', { signal }),
   profile: (signal?: AbortSignal) => request<Profile>('/api/profile', { signal }),
   updateProfile: (body: ProfileUpdate) => request<Profile>('/api/profile', { method: 'PUT', body }),

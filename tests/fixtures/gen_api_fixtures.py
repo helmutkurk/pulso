@@ -1169,7 +1169,14 @@ SCHEMAS: dict[str, Schema] = {
         }
     ),
     "JournalHabit": obj(
-        {"id": INT, "name": STR, "answer": null(BOOL), "association": ref("JournalAssociation")}
+        {
+            "id": INT,
+            "name": STR,
+            "answer": null(BOOL),
+            "amount": null(NUM),
+            "unit": null(STR),
+            "association": ref("JournalAssociation"),
+        }
     ),
     "Journal": obj(
         {
@@ -1248,7 +1255,10 @@ SCHEMAS: dict[str, Schema] = {
         }
     ),
     "HabitCreate": obj({"name": STR}),
-    "HabitAnswer": obj({"answer": null(BOOL)}),
+    "HabitAnswer": {
+        **obj({"answer": null(BOOL), "amount": null(NUM), "unit": null(STR)}),
+        "required": ["answer"],
+    },
     "Quality": F(enum(*QUALITY), "Data/method suitability, never medical certainty."),
     "Evidence": F(enum(*EVIDENCE), "Evidence label from docs/science.md section 1."),
     "MetricId": F(enum(*ALL_IDS), "Metric id; equals the section anchor on the Science screen."),
@@ -2049,7 +2059,7 @@ SCHEMAS: dict[str, Schema] = {
                 "Journal date is wake date D minus one calendar day: the evening before the night.",
             ),
             "habits": F(
-                arr(obj({"name": STR, "answer": BOOL})),
+                arr(obj({"name": STR, "answer": BOOL, "amount": null(NUM), "unit": null(STR)})),
                 "Explicit answers only; unknown habits are omitted.",
             ),
             "excluded_habits": F(
@@ -2069,7 +2079,7 @@ SCHEMAS: dict[str, Schema] = {
                         )
                     }
                 ),
-                "Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below two comparable nights. Difference = this night minus median; quality inherits the weakest input.",
+                "Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below three comparable nights. Difference = this night minus median; quality inherits the weakest input.",
             ),
         }
     ),
@@ -4052,7 +4062,7 @@ def sleep_night(day: Day) -> dict[str, Any]:
                     "difference": None,
                     "n": 0,
                     "quality": "insufficient",
-                    "reason": "fewer than 2 comparable nights",
+                    "reason": "fewer than 3 comparable nights",
                 }
                 for key in (
                     "resting_hr_sleep",
@@ -4976,13 +4986,15 @@ def fixtures() -> list[FixtureSpec]:
                             "id": 1,
                             "name": "Evening walk",
                             "answer": None,
+                            "amount": None,
+                            "unit": None,
                             "association": association([], []),
                         }
                     ],
                 },
             ),
             ("habit_create_request", "HabitCreate", {"name": "Evening walk"}),
-            ("habit_answer_request", "HabitAnswer", {"answer": True}),
+            ("habit_answer_request", "HabitAnswer", {"answer": True, "amount": None, "unit": None}),
         ]
     )
     from pulso.store import alarms as alarm_store

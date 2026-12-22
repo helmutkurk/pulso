@@ -579,3 +579,21 @@ Reversal: remove the bounded-gap mask and alternate merge branch, restore the or
 feature-run veto, bump the method version and recompute local metrics after backup.
 Retain unknown-minute accounting regardless of reversal. Independent preregistered
 subject-held-out PSG evidence may justify revising this bound later.
+
+
+## 2026-12-21 — Journal quantities and a future dose-response view
+
+Keep optional amounts beside explicit Yes/No answers. Migration 14 adds nullable
+columns without rewriting answers. Store a habit unit default and each entered
+quantity's unit snapshot; Alcohol always uses 10 g ethanol standard drinks. The helper
+uses the estimate in science.md §16.1. Unknown answers remove the dated entry; No
+clears its amount. Missing quantity stays unknown. Existing binary comparisons stay
+binary, with a three-comparable-night minimum in night context.
+
+Proposal, not implemented: once at least 10 drinking nights with known amounts and
+eligible next-night outcomes exist, pre-register a descriptive personal dose-response
+view before computing it. Plot individual nights and uncertainty, disclose missing
+amounts, weekday/overlapping-habit confounding and serial dependence; use fixed bins
+or a simple prespecified method without tuning on displayed nights. Repeated nights
+from one owner cannot support subject-held-out validation or a population claim;
+a ten-night gate is a display convention, not evidence of reliability or causality.

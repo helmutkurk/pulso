@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from fastapi import BackgroundTasks, Body, Depends, FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
-from pydantic import BaseModel, ConfigDict, StrictBool, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
@@ -88,6 +88,8 @@ class HabitCreate(BaseModel):
 class HabitAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid")
     answer: StrictBool | None
+    amount: float | None = Field(default=None, strict=True, ge=0, allow_inf_nan=False)
+    unit: StrictStr | None = Field(default=None, max_length=80)
 
 
 class AlarmWrite(BaseModel):
@@ -472,7 +474,9 @@ def create_app(
 
     @app.put("/api/journal/{day}/habits/{habit}")
     def answer_habit(day: str, habit: int, body: HabitAnswer, ctx: Ctx) -> Json:
-        return journal.save(ctx, journal.entry_date(ctx, day), habit, body.answer)
+        return journal.save(
+            ctx, journal.entry_date(ctx, day), habit, body.answer, body.amount, body.unit
+        )
 
     def strap_factory(conn: sqlite3.Connection) -> tuple[str | None, TransportFactory | None]:
         """The configured address override and, in tests, a fake transport factory."""
