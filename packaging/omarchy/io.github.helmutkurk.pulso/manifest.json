@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "hks.pulso",
+  "id": "io.github.helmutkurk.pulso",
   "name": "Pulso",
   "version": "1.1.0",
-  "author": "Pulso",
+  "author": "helmutkurk",
   "description": "Stored health estimates, recent heart rate and strap status through the local Pulso API",
   "kinds": [
     "bar-widget"

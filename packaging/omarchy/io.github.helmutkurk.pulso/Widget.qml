@@ -8,7 +8,7 @@ import "Model.js" as Model
 
 Ui.BarWidget {
     id: root
-    moduleName: "hks.pulso"
+    moduleName: "io.github.helmutkurk.pulso"
 
     readonly property string api: "http://127.0.0.1:8765/api/"
     property var live: null

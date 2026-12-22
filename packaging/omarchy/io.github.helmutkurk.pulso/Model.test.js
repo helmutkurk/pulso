@@ -1,4 +1,4 @@
-// Run with: node --test packaging/omarchy/hks.pulso/Model.test.js
+// Run with: node --test packaging/omarchy/io.github.helmutkurk.pulso/Model.test.js
 const test = require("node:test");
 const assert = require("node:assert");
 const m = require("./Model.js");

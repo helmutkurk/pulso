@@ -118,7 +118,7 @@ Live mode uses more strap battery. A missing or old sample shows a reason instea
 
 The status pill and Omarchy bar read watcher state without requesting live streaming.
 State older than 120 seconds shows the watcher as off. Stored battery and sync observations are dated.
-Install or update the optional bar button using the [Omarchy plugin guide](packaging/omarchy/hks.pulso/README.md).
+Install or update the optional bar button using the [Omarchy plugin guide](packaging/omarchy/io.github.helmutkurk.pulso/README.md).
 The button opens a popup; a middle click opens Pulso directly.
 
 ## Pair the strap

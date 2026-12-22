@@ -38,7 +38,7 @@ The popup shows, in order:
 5. Existing battery, sync, overdue and wear/sleep-duration rows and app/sync actions.
 
 A recovery percentage is also shown beside the always-visible logo when available. Disable it
-in the widget settings, or run `omarchy bar set hks.pulso showRecovery false` (default `true`).
+in the widget settings, or run `omarchy bar set io.github.helmutkurk.pulso showRecovery false` (default `true`).
 The manifest declares the boolean setting through Omarchy's `defaults` and `schema`; it is read
 through `BarWidget.setting()`. Values never change the logo opacity.
 
@@ -48,19 +48,22 @@ buttons. Closing the popup leaves passive status and bar recovery polling active
 
 ## Install
 
+Marketplace install (published copy in a standalone repository):
+`omarchy plugin add https://github.com/helmutkurk/omarchy-pulso.git --enable`. From this repository:
+
 Needs the `pulso` command (in `PATH` or `~/.local/bin`). From the repository root:
 
 ```bash
-mkdir -p ~/.config/omarchy/plugins/hks.pulso
-cp packaging/omarchy/hks.pulso/{manifest.json,Model.js,Widget.qml} ~/.config/omarchy/plugins/hks.pulso/
+mkdir -p ~/.config/omarchy/plugins/io.github.helmutkurk.pulso
+cp packaging/omarchy/io.github.helmutkurk.pulso/{manifest.json,Model.js,Widget.qml} ~/.config/omarchy/plugins/io.github.helmutkurk.pulso/
 cp ~/.config/omarchy/shell.json ~/.config/omarchy/shell.json.bak-pulso-$(date +%Y%m%d)
-omarchy plugin enable hks.pulso
+omarchy plugin enable io.github.helmutkurk.pulso
 ```
 
-Move it with `omarchy bar move hks.pulso --section right`. To remove it, run
-`omarchy plugin disable hks.pulso` and delete the plugin folder.
+Move it with `omarchy bar move io.github.helmutkurk.pulso --section right`. To remove it, run
+`omarchy plugin disable io.github.helmutkurk.pulso` and delete the plugin folder.
 
-Tests: `node --test packaging/omarchy/hks.pulso/Model.test.js`
+Tests: `node --test packaging/omarchy/io.github.helmutkurk.pulso/Model.test.js`
 
 Cached API age continues advancing between polls, so the overdue reminder crosses the 24 h
 boundary even without a running watcher. A later complete sync clears it; a partial one does not.
