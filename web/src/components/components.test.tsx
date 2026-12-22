@@ -150,7 +150,7 @@ describe('helpers', () => {
     expect(zoneIndexFor(199, b)).toBe(4)
   })
   it('derives sync states from status and time', () => {
-    const base: SyncStatus = { collection: syncIdle.collection, state: 'idle', progress_pct: null, current: null, last_success_at: 1000, history: [] }
+    const base: SyncStatus = { ...syncIdle, collection: syncIdle.collection, state: 'idle', progress_pct: null, current: null, last_success_at: 1000, history: [] }
     expect(deriveSync(base, 1000 + 240)).toEqual({ kind: 'synced', text: 'Synced 4 min ago' })
     expect(deriveSync(base, 1000 + 2 * 86400).kind).toBe('stale')
     expect(deriveSync({ ...base, state: 'running', progress_pct: 62 }, 5000).text).toBe('Syncing… 62 %')
@@ -184,4 +184,18 @@ describe('population reference in cards and explainer', () => {
     render(<MemoryRouter><ExplainerBody info={catalogue.items[0] as MetricInfo} value={m} /></MemoryRouter>)
     expect(screen.getByText('Set your birth date in Settings to compare with population norms.')).toBeInTheDocument()
   })
+})
+
+it('shows external validation beside original agreement without replacing it', () => {
+  const v = readValidation({ validation: {
+    kappa_4class: 0.36, dataset: 'Original cohort',
+    external_validation: { dataset: 'External test cohort', kappa_4class: 0.18,
+      kappa_4class_ci95: { low: 0.16, high: 0.20 }, n_subjects: 97, accuracy: 0.33,
+      predicted_deep_pct_approx: 35, psg_deep_pct_approx: 3.5,
+      report_url: '/docs/sleep-staging-validation.md', limitation: 'Indirect validation, not WHOOP validation.' },
+  } } as unknown as SleepNight)!
+  render(<ValidationPanel validation={v} />)
+  expect(screen.getByText('0.36')).toBeInTheDocument()
+  expect(screen.getByText(/External test cohort: four-class kappa 0.18/)).toHaveTextContent('35% predicted vs 3.5% PSG')
+  expect(screen.getByRole('link', { name: 'Validation report' })).toHaveAttribute('href', '/docs/sleep-staging-validation.md')
 })

@@ -12,7 +12,7 @@ it('reads contract validation maps and does not invent missing limits of agreeme
   const night = { validation: { kappa_4class: 0.3, kappa_3class: 0.4, accuracy: 0.5, n_subjects: 12, dataset: 'synthetic',
     stages: { rem: { sensitivity: 0.2, specificity: 0.8, ppv: 0.4 } },
     bland_altman: { rem: { unit: 'min', bias: 2, loa_low: null, loa_high: null } } } } as unknown as SleepNight
-  expect(readValidation(night)).toEqual({ kappa4: 0.3, kappa3: 0.4, accuracy: 0.5, subjects: 12, dataset: 'synthetic',
+  expect(readValidation(night)).toEqual({ external: null, kappa4: 0.3, kappa3: 0.4, accuracy: 0.5, subjects: 12, dataset: 'synthetic',
     stages: [{ stage: 'rem', sensitivity: 0.2, specificity: 0.8, ppv: 0.4 }], blandAltman: [] })
 })
 

@@ -112,6 +112,10 @@ so use the status endpoint for passive indicators.
 | `device_name` | string | Local alias of the strap |
 | `battery_pct`, `battery_ms` | int or null | Newest stored battery reading and its time |
 | `last_sync_ms`, `last_sync_outcome` | int / string or null | Latest finished attempt: `complete`, `idle`, `time_limit`, `disconnected`, `interrupted`, `cancelled`, `failed`, ... |
+| `last_complete_sync_ms` | int or null | Latest COMPLETE attempt for the configured strap; partial/no-ack attempts do not advance it |
+| `sync_overdue` | bool | True only when the last COMPLETE attempt is older than 24 h |
+| `hours_since_complete_sync` | number or null | Elapsed hours, unrounded; null when unknown |
+| `sync_freshness_reason` | string or null | `no_complete_sync`, `clock_in_future`, or null when age is available |
 | `next_sync_ms` | int or null | Earliest next automatic sync; null when unknown (strap away) |
 | `failures` | int | Consecutive failed rounds behind the current backoff |
 | `sync` | `{chunks, backlog_pages}` or null | Progress of the watcher's running sync |
@@ -119,6 +123,27 @@ so use the status endpoint for passive indicators.
 | `rr_ms` | int[] | Up to 20 latest live R-R intervals |
 | `message` | string or null | Plain-language reason for the current phase |
 | `stale` | bool | API only; see above |
+
+The freshness fields are additive within schema 1. Older writers omit them; readers default to
+unknown age and false overdue. The API recomputes age from `last_complete_sync_ms`, including for
+stale files. `/api/sync/status` exposes the same three freshness fields both at top level and in
+`collection`, computed from durable `sync_attempts` for the configured strap. The legacy top-level
+`last_success_at` can also include API job successes; it is not the reminder's clock.
+
+`SYNC_OVERDUE_HOURS = 24` is a preventive daily reminder, chosen to leave time to bring the strap
+near the PC. Limited strap history may eventually be overwritten: this buffer risk is an
+inference, not a measured capacity or evidence that 24 h causes data loss. Unknown history is
+not assigned a fictitious age. The watcher/collector sends a Spanish desktop reminder via optional
+`notify-send`, at most once per 12 h, persisted across processes/restarts. Missing notification
+support and ledger errors never stop collection. Clock rollback suppresses duplicates until the
+interval has elapsed. A delivery timeout retains the reservation because the desktop may already
+have received the notification; a missing executable does not consume the interval.
+On observing a new COMPLETE following a gap over 24 h, the watcher sends
+one catch-up notification. The CLI and web sync job use the same persisted notification key for a
+backlog completion, so a manual sync also sends just one notice even with the watcher running or
+stopped; background sync suppresses its generic completion popup. Initial startup only establishes
+the baseline, without replaying old completions. Partial, disconnected and no-ack attempts do not
+clear the warning. The live publisher recomputes age on each heartbeat, including during long syncs.
 
 ## 1. Conventions
 
@@ -200,7 +225,7 @@ confirmation and removes all stored data and computed metrics.
 
 | Method, path | Query / body | Response | Fixture |
 |---|---|---|---|
-| `GET /api/days` | `from`, `to` (dates; default last 30 days incl. today; max 400) | [`DayList`](#daylist) | `days` |
+| `GET /api/days` | `from`, `to` (dates; default last 30 days incl. today; max 400); `latest=true` selects only the latest stored day with data, overriding the range (with no such day the requested or default range is returned, every `has_data` false) | [`DayList`](#daylist) | `days` |
 | `GET /api/days/{date}` | – | [`DaySummary`](#daysummary): all daily metrics, quality, reasons, workouts, zones, insights | `day_2024-01-29` (complete), `day_2024-01-30` (in progress), `day_2024-01-18` (no data), `day_2024-01-12` (short wear) |
 | `GET /api/metrics` | – | [`MetricCatalogue`](#metriccatalogue) | `metrics_catalogue` |
 | `GET /api/metrics/{metric_id}` | – | [`MetricInfo`](#metricinfo) | `metric_readiness_score` |
@@ -426,6 +451,8 @@ properties are allowed. TypeScript equivalents are in `web/src/api/types.ts`.
 | `id` | `integer` | no |  |
 | `name` | `string` | no |  |
 | `answer` | `boolean` | yes |  |
+| `amount` | `number` | yes |  |
+| `unit` | `string` | yes |  |
 | `association` | [`JournalAssociation`](#journalassociation) | no |  |
 
 #### Journal
@@ -513,6 +540,8 @@ Exactly one of days (non-empty) or once_date is set.
 | Field | Type | Null | Description |
 |---|---|---|---|
 | `answer` | `boolean` | yes |  |
+| `amount` | `number` | yes |  |
+| `unit` | `string` | yes |  |
 
 #### Quality
 
@@ -733,6 +762,9 @@ PUT /api/profile body: Profile without updated_at.
 | Field | Type | Null | Description |
 |---|---|---|---|
 | `name` | `string` | no |  |
+| `sync_overdue` | `boolean` | no |  |
+| `hours_since_complete_sync` | `number` | yes |  |
+| `sync_freshness_reason` | `string` | yes |  |
 | `last_success_at` | `integer` | yes |  |
 | `watch_running` | `boolean` | no |  |
 | `watch_reason` | `string` | yes |  |
@@ -755,6 +787,9 @@ PUT /api/profile body: Profile without updated_at.
 | `last_success_at` | `integer` | yes | Unix seconds UTC of the last successful run. |
 | `history` | [`SyncRun`](#syncrun)[] | no | Last 10 runs, newest first. |
 | `collection` | [`CollectionStatus`](#collectionstatus) | no |  |
+| `sync_overdue` | `boolean` | no |  |
+| `hours_since_complete_sync` | `number` | yes |  |
+| `sync_freshness_reason` | `string` | yes |  |
 
 #### SyncRequest
 
@@ -1201,12 +1236,33 @@ Rows are PSG W/L/D/R. Columns W/L/D/R, optionally unknown last after abstention.
 | `mean_probability` | `number` | yes |  |
 | `accuracy` | `number` | yes |  |
 
+#### ExternalStageValidation
+
+Published external aggregate results for the frozen v1; never individual DREAMT data.
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `dataset` | `string` | no |  |
+| `dataset_version` | `string` | no |  |
+| `dataset_doi` | `string` | no |  |
+| `model_version` | `string` | no |  |
+| `n_subjects` | `integer` | no |  |
+| `n_epochs` | `integer` | no |  |
+| `kappa_4class` | `number` | no |  |
+| `kappa_4class_ci95` | object | no |  |
+| `accuracy` | `number` | no |  |
+| `predicted_deep_pct_approx` | `number` | no |  |
+| `psg_deep_pct_approx` | `number` | no |  |
+| `report_url` | `string` | no |  |
+| `limitation` | `string` | no |  |
+
 #### SleepStageValidation
 
 Summary of the frozen held-out model report; not measurements of the user's night. Full local report retains per-subject metrics, plots, exclusions and robustness experiments.
 
 | Field | Type | Null | Description |
 |---|---|---|---|
+| `external_validation` | [`ExternalStageValidation`](#externalstagevalidation) | yes |  |
 | `status` | `"evaluated"` \| `"synthetic"` | no | Synthetic is a fixture demonstration and never evidence for enabling a production model. |
 | `agreement` | `"meets_targets"` \| `"low_agreement"` \| `"not_evaluated"` | no |  |
 | `model_version` | `string` | no |  |
@@ -1293,6 +1349,36 @@ Observed stage accounting, separate from binary sleep metrics. Null summary if <
 | `evidence` | `"convention"` | no |  |
 | `reason` | `string` | no |  |
 
+#### CalibrationMetric
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `id` | `string` | no |  |
+| `total_valid` | `integer` | no |  |
+| `n` | `integer` | no |  |
+| `required` | `integer` | no |  |
+| `status` | `"learning"` \| `"usable"` | no |  |
+| `median` | `number` | yes |  |
+| `q1` | `number` | yes |  |
+| `q3` | `number` | yes |  |
+| `baseline_required` | `integer` | no |  |
+| `recent_n` | `integer` | no |  |
+| `recent_required` | `integer` | no |  |
+| `baseline_status` | `"learning"` \| `"usable"` | no |  |
+| `reason` | `string` | yes |  |
+
+#### PersonalCalibration
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `date` | `string` | no |  |
+| `from` | `string` | no |  |
+| `to` | `string` | no |  |
+| `excluded_habits` | `string`[] | no |  |
+| `excluded_nights` | `integer` | no |  |
+| `unknown_journal_nights` | `integer` | no |  |
+| `items` | [`CalibrationMetric`](#calibrationmetric)[] | no |  |
+
 #### NightComparison
 
 | Field | Type | Null | Description |
@@ -1308,10 +1394,11 @@ Observed stage accounting, separate from binary sleep metrics. Null summary if <
 
 | Field | Type | Null | Description |
 |---|---|---|---|
+| `usual` | [`PersonalCalibration`](#personalcalibration) | no |  |
 | `journal_date` | `string` | no | Journal date is wake date D minus one calendar day: the evening before the night. |
 | `habits` | object[] | no | Explicit answers only; unknown habits are omitted. |
 | `excluded_habits` | `string`[] | no | Habits answered yes on this evening; other nights after an evening with any of them are left out of the comparison. |
-| `comparison` | object | no | Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below two comparable nights. Difference = this night minus median; quality inherits the weakest input. |
+| `comparison` | object | no | Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below three comparable nights. Difference = this night minus median; quality inherits the weakest input. |
 
 #### SleepNight
 
@@ -1705,3 +1792,19 @@ preceding date. Times cannot be future instants; a complete interval must be
 positive and at most 20 elapsed hours. Invalid inputs return 422. Nonoverlapping
 or partially conflicting detected sleep produces a warning in the saved response.
 Saving recomputes that date synchronously before returning the same representation.
+
+### GET `/api/calibration/{day}`
+
+Returns `PersonalCalibration` for the 28 dates preceding the selected local date.
+Counts all prior valid observations separately from eligible window observations;
+includes robust baseline progress, seven-observation usual ranges, and journal exclusions.
+
+### Historical wrist observation
+
+`GET /api/devices/{device}/wrist` accepts a local `device-N` id (404 for an unknown
+device, 422 for a malformed id). It is read-only and returns `device_id`, `state`
+(`on`, `off`, or null), `event_at` (Unix seconds or null), `as_of: "last_sync"`,
+and `reason` (null or an unavailable explanation). Only nontruncated events 9/10
+with timestamps since 2015 and no later than the server clock count. The latest
+event time wins; receive order breaks ties. This reports the last retained wrist
+transition, never current wear or current reachability. It does not contact BLE.

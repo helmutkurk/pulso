@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.helmutkurk.pulso",
+  "name": "Pulso",
+  "version": "1.1.0",
+  "author": "helmutkurk",
+  "description": "Stored health estimates, recent heart rate and strap status through the local Pulso API",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Widget.qml"
+  },
+  "barWidget": {
+    "displayName": "Pulso",
+    "description": "Stored health estimates, recent heart rate and strap status through the local Pulso API",
+    "category": "Status",
+    "allowMultiple": false,
+    "defaults": {
+      "showRecovery": true
+    },
+    "schema": [
+      {
+        "key": "showRecovery",
+        "type": "boolean",
+        "label": "Mostrar recuperaci\u00f3n junto al logo",
+        "defaultValue": true
+      }
+    ]
+  }
+}

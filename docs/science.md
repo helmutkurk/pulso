@@ -729,14 +729,44 @@ Hees method and inherits none of their accuracy figures. Throughout this catalog
 7. Find consecutive epochs with m < threshold, allowing no unknown epochs.
    Keep runs lasting ≥30 min. Merge runs separated by <60 min only if the gap has
    ≥90% known wear/motion and no unknown stretch >5 min. Merging creates a candidate
-   window; the intervening gap is NOT automatically scored as sleep.
+   window; the intervening gap is NOT automatically scored as sleep. The bounded
+   missing-gap exception below also applies.
 8. Discard candidates <3 h or >14 h for the main episode; retain unmerged 30-min–3-h
    rest bouts separately as possible naps. Require candidate HR/motion coverage ≥90%,
-   no unknown stretch >5 min, and median candidate HR ≤ median full-interval HR +5 bpm.
+   no unknown stretch >5 min (except the filter halo below), and median candidate HR
+   ≤ median full-interval HR +5 bpm.
    The HR rule is corroboration only and is a Pulso convention, not a stage classifier.
 9. Select the longest remaining main candidate; ties choose earlier start.
    No candidate -> null. Record candidate boundaries and all quality flags.
 ```
+
+**Short missing-gap continuity (Pulso convention, 2026-12-21).** In step 7, two
+retained quiet runs (each ≥30 min) may also merge across an entirely unknown `m`
+run if it contains **1–300 missing raw motion/wear seconds in total**
+(nonfinite, non-worn or outside the step 1 norm gate). The merge distance remains
+strictly <60 min. Bound the unknown `m` run itself to ≤10 min:
+a raw dropout expands through the adjacent direction difference and centered
+5-min median; this allowance covers that filter halo, not ten minutes of missing
+samples. The same bounded runs are exempt from step 8's >5-min feature-run veto.
+Candidate coverage still uses the original, unfilled `m` (≥90%) and HR (≥90%).
+Other feature gaps retain the original ≤5-min veto. No feature, HR, wear or sleep
+label is imputed. §6.2 still labels insufficiently observed minutes unknown; §6.3
+counts only known sleep in TST and known wake in WASO, adding unknown minutes only
+to their upper bounds. Its ≥90% known-minute / ≤5 consecutive unknown-minute gate
+still applies, so a window can exist while accounting is unavailable.
+
+Rationale: five minutes bounds a brief interruption and matches the existing
+accounting tolerance; quiet evidence is required on both sides rather than assuming
+sleep during loss. This is an engineering convention, **not validated on PSG**.
+DREAMT was already inspected when the failure was found; its earlier results above
+describe the old rule and do not validate this correction. No new PSG comparison or
+threshold fitting is performed. Longer losses and quiet wake remain limitations.
+Before inspecting owner-copy results, fix the comparison: identical source snapshot,
+old versus new implementation, all data days, fixed recompute timestamp; count
+changed/added/lost windows and summarize endpoint/duration deltas only in the executor
+report. This one-person deterministic regression check has no population accuracy
+claim or meaningful subject-bootstrap CI; independent, preregistered subject-held-out
+PSG evaluation is needed for validation.
 
 **Partial-day mode (Pulso convention, 2026-12-18).** The 16 h gate exists because step 6's
 self-scaling threshold and step 8's HR rule assume the interval mixes wake and rest in
@@ -2403,6 +2433,36 @@ Worked tests: 8 Yes outcomes of 70 and 8 No outcomes of 50 give difference +20,
 U=64 and delta=1; tied outcomes of 60 give difference 0, delta 0, p=1;
 7 Yes with 8 No suppresses every statistic. A skipped calendar day never shifts a pair.
 
+### 16.1 Optional habit quantity and estimated standard drinks
+
+Quantities are self-reported, optional, finite and nonnegative; missing is unknown,
+not zero. An amount accompanies Yes only. Generic habits use a free unit label with
+an entry snapshot so later unit edits do not reinterpret earlier quantities.
+Alcohol (case-insensitive) always uses **standard drinks (10 g ethanol)**.
+
+The helper estimates `standard drinks = volume_ml × ABV_fraction × 0.789 / 10`.
+ABV entered as percent is divided by 100; multiply by servings and sum drinks.
+The requested 0.789 g/ml ethanol density is an approximation (temperature and mixture
+vary). Starting, editable examples: beer 330 ml at 4.5% = 1.17 drinks;
+aguardiente shot 30 ml at 29% = 0.69; wine 150 ml at 12% = 1.42.
+Cocktails require volume and effective ABV (or adding alcoholic ingredients separately);
+ice and mixers do not add ethanol. Presets are serving assumptions, not measurements.
+The helper adds rounded estimates to the editable total; only the saved amount and
+unit are stored, not a drink inventory.
+
+Reference: Babor TF, Higgins-Biddle JC, Saunders JB, Monteiro MG (2001),
+*AUDIT: The Alcohol Use Disorders Identification Test*, second edition, WHO,
+Appendix C ([WHO manual](https://iris.who.int/bitstream/handle/10665/67205/WHO_MSD_MSB_01.6a-eng.pdf?sequence=1)).
+No DOI assigned. It defines the AUDIT equivalent as 10 g and illustrates volume ×
+strength × density using 0.79 g/ml. Pulso uses the owner's requested 0.789 approximation.
+This is an estimate with unknown measurement error from pours, strength and recall;
+standard-drink definitions vary by country. It is not a safe intake recommendation.
+
+Quantities do not change the existing Yes/No association or night exclusion rule.
+Night context requires at least three comparable nights per metric (Pulso convention),
+retains stored quality flags and shows an unavailable reason below the gate.
+There is no dose-response estimate or causal interpretation.
+
 ## 17. Manual cycle log and descriptive overlays (PU13)
 
 **Pulso display convention; no physiological model or new metric.** The owner explicitly
@@ -2500,3 +2560,33 @@ evidence: "experimental"}`. A user's sport label is never replaced, and user-mad
   stairs, other sport.
 - **UI:** "Suggested: walking (experimental, 72 %)" with a one-click confirm that saves the label through the
   normal session annotation. It is a guess to confirm, not detection of exercise.
+
+### Personal calibration (pre-registered 2026-12-22)
+
+This is a descriptive Pulso convention, not a validated physiological normal interval or a
+new readiness algorithm. For selected date D use only D-28 through D-1 (calendar slots,
+no backfilling). Reuse §11.1 median/MAD baseline gates: 14 eligible observations and 5 in
+the most recent 7. Show separate progress for the descriptive usual range: median and
+inclusive P25–P75 (§15 quartiles), available with at least 7 eligible observations. This
+middle half is not a confidence interval, target, diagnostic threshold or causal estimate.
+No model is fitted and no evaluation or parameter tuning is performed.
+
+Reuse night-context validity (finite stored values, quality ok/low, has_data). A habit
+answered Yes on some candidate evenings and explicitly No on others excludes nights after
+Yes from this reference, whether or not D has that habit. Daily Yes habits exclude nothing,
+also when some evenings are unanswered. Unknown answers remain unknown and are included,
+never relabelled No (nor used as the contrast that makes a habit varying); report their
+count. Night context uses the same explicit-No contrast for the selected evening's Yes habits. Multiple
+varying habits use the union of exclusions. Night metrics use evening D-1; daytime resting
+HR uses the same previous-evening convention, and only completed days enter its reference.
+Report all stored valid observations separately from eligible observations in the window.
+Readiness retains its separate §9 minimum of 5/7; temperature deviation retains its §5.1
+7/14 raw-temperature gate. Calibration does not change either stored algorithm or score.
+Skin-temperature deviation is included only when supported stored values exist; otherwise
+report unavailable. Source metric inputs, citations and limitations remain those of §3–§9;
+this summary inherits their uncertainty and is descriptive even when marked usable.
+
+The Overview journal prompt uses the profile's local today and asks about yesterday's
+evening, only when that evening has no habit answers. A local browser dismissal persists
+for that calendar day; no notifications or repeated timers. Journal edits stay in the
+existing journal, including its optional quantities and unknown state.

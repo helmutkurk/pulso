@@ -3,6 +3,8 @@
 
 var STALE_MS = 120000;
 var HR_FRESH_MS = 30000;
+// Keep aligned with pulso.sync_freshness: preventive daily reminder, not buffer capacity.
+var SYNC_OVERDUE_HOURS = 24;
 
 var PHASES = {
     live: "Conectada, midiendo en vivo",
@@ -169,15 +171,103 @@ function dayBlock(listing, today) {
     return null;
 }
 
-function tooltip(live, status, now) {
+function overdueNote(live, status, now, statusObservedMs) {
+    // The watcher only knows the clock after its first refresh (or an older watcher never
+    // publishes it): without a timestamp, fall back to the API's database answer.
+    var source = phaseOf(live, now) !== "watcher_off" && typeof live.sync_overdue === "boolean"
+        && num(live.last_complete_sync_ms) !== null ? live : status;
+    // A complete timestamp stays meaningful after the watcher stops. Prefer the
+    // API when available; otherwise age the retained timestamp just as the API does.
+    if (!source && live) source = live;
+    var hours = source ? num(source.hours_since_complete_sync) : null;
+    var overdue = source && source.sync_overdue === true;
+    if (source && source === live && num(live.last_complete_sync_ms) !== null) {
+        hours = (now - live.last_complete_sync_ms) / 3600000;
+        overdue = hours > SYNC_OVERDUE_HOURS;
+    }
+    if (source && source === status && hours !== null && num(statusObservedMs) !== null) {
+        hours += Math.max(0, now - statusObservedMs) / 3600000;
+        overdue = hours > SYNC_OVERDUE_HOURS;
+    }
+    if (!overdue || hours === null || hours < 0)
+        return "";
+    return "La pulsera lleva " + Math.floor(hours)
+        + " h sin sincronizar del todo. Acércala al PC.";
+}
+
+function tooltip(live, status, now, statusObservedMs) {
     var phase = phaseOf(live, now);
     var lines = ["Pulso · " + deviceName(live, status), phaseLabel(phase)];
     connectionRows(live, status, now).forEach(function (row) {
         if (row.label === "Batería" || row.label === "Última sincronización" || row.label === "Pulso")
             lines.push(row.label + ": " + row.value);
     });
+    var overdue = overdueNote(live, status, now, statusObservedMs);
+    if (overdue) lines.push(overdue);
     return lines.join("\n");
 }
 
 if (typeof module !== "undefined")
-    module.exports = { plain, parseLive, phaseOf, phaseLabel, connectionRows, deviceName, dayBlock, tooltip, outcomeNote };
+    module.exports = { latestDay, gauges, recoveryLabel, hrChart, wristLabel, canBuzz, buzzNote,  overdueNote, plain, parseLive, phaseOf, phaseLabel, connectionRows, deviceName, dayBlock, tooltip, outcomeNote };
+
+function latestDay(listing) {
+    var days = listing && Array.isArray(listing.days) ? listing.days : [];
+    return days.filter(function(d) {
+        return d && d.has_data === true && /^\d{4}-\d\d-\d\d$/.test(d.date);
+    }).sort(function(a, b) { return b.date.localeCompare(a.date); })[0] || null;
+}
+
+function gauges(summary) {
+    return [
+        ["Recuperación", "recovery_estimate", 100, " %", "#83c99a"],
+        ["Esfuerzo /21", "day_strain_estimate", 21, "", "#eec372"],
+        ["Sueño", "sleep_performance_estimate", 100, " %", "#93b6ee"]
+    ].map(function(spec) {
+        var metric = summary && summary.metrics ? summary.metrics[spec[1]] : null;
+        var value = metric ? num(metric.value) : null;
+        // API quality vocabulary: ok | low | insufficient | unsupported (no high/medium).
+        if (value !== null && (value < 0 || value > spec[2] || (metric.quality !== "ok" && metric.quality !== "low"))) value = null;
+        return { label: spec[0], value: value, fraction: value === null ? 0 : value / spec[2],
+            text: value === null ? "sin dato" : (spec[2] === 21 ? decimal(value) : Math.round(value)) + spec[3],
+            color: spec[4], quality: value === null ? "sin dato" : metric.quality === "ok" ? "est. buena" : "est. baja" };
+    });
+}
+
+function recoveryLabel(summary, enabled) {
+    return enabled === false || gauges(summary)[0].value === null ? "" : gauges(summary)[0].text;
+}
+
+// Explicit epoch window works across midnight and profile/system timezone differences.
+// Keep gaps: a missing minute must never become an interpolated observation.
+function hrChart(series, now) {
+    var points = series && series.points;
+    var result = [];
+    if (!points || !Array.isArray(points.t) || !Array.isArray(points.bpm)) return result;
+    var end = Math.floor(now / 1000), start = end - 21600;
+    for (var i = 0; i < Math.min(points.t.length, points.bpm.length, 1500); i++) {
+        var t = num(points.t[i]), bpm = num(points.bpm[i]);
+        if (t === null || t < start || t > end) continue;
+        result.push({ x: (t - start) / 21600, y: bpm !== null && bpm >= 20 && bpm <= 250 ? bpm : null });
+    }
+    return result;
+}
+
+function wristLabel(wrist, now) {
+    var at = wrist ? num(wrist.event_at) : null;
+    if (!wrist || ["on", "off"].indexOf(wrist.state) === -1 || at === null || at * 1000 > now)
+        return "Muñeca: sin dato · según la última sincronización";
+    return (wrist.state === "on" ? "En la muñeca" : "Quitada") + " · " + ago(at * 1000, now)
+        + " · según la última sincronización";
+}
+
+function canBuzz(status, now, observedMs) {
+    return !!(status && status.stale === false && num(status.updated_ms) !== null
+        && now - status.updated_ms >= 0 && now - status.updated_ms <= STALE_MS
+        && now - observedMs <= 30000 && ["visible", "live"].indexOf(status.phase) !== -1);
+}
+
+function buzzNote(body, status) {
+    return status === 200 && body && body.ok === true ? "Vibración enviada."
+        : status === 409 ? "Pulsera ocupada o sin configurar. Inténtalo después."
+        : "No se pudo confirmar la vibración. Acerca la pulsera e inténtalo de nuevo.";
+}

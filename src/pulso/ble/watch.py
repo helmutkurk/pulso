@@ -20,6 +20,7 @@ from bleak import BleakScanner
 from bleak.assigned_numbers import AdvertisementDataType
 from bleak.exc import BleakError
 
+from pulso import operations
 from pulso.ble.alarm import reconcile_async
 from pulso.ble.live import capture_live
 from pulso.ble.state import LivePublisher
@@ -40,6 +41,7 @@ from pulso.operations import (
 from pulso.pipeline import recompute
 from pulso.protocol.heart_rate import HeartRateMeasurement
 from pulso.store import connect, get_or_create_device
+from pulso.sync_freshness import SYNC_REMINDER_INTERVAL_S, sync_freshness
 
 log = logging.getLogger(__name__)
 
@@ -229,7 +231,20 @@ class Watcher:
             battery = battery_observation(conn, device_id)
         finally:
             conn.close()
+        previous = self._last_success
+        if (
+            previous is not None
+            and success is not None
+            and success > previous
+            and sync_freshness(previous, success)["sync_overdue"]
+        ):
+            operations.notify(
+                "sync-caught-up",
+                "Pulso: la pulsera ha terminado de sincronizar el historial pendiente.",
+                interval=SYNC_REMINDER_INTERVAL_S,
+            )
         self._last_success = success
+        self.live.state.last_complete_sync_ms = None if success is None else int(success * 1000)
         state = self.live.state
         state.device_name = settings.name
         state.battery_pct = None if battery is None else round(battery[0])

@@ -166,6 +166,14 @@
     "type": "boolean",
     "nullable": true
    },
+   "amount": {
+    "type": "number",
+    "nullable": true
+   },
+   "unit": {
+    "type": "string",
+    "nullable": true
+   },
    "association": {
     "$ref": "JournalAssociation"
    }
@@ -174,6 +182,8 @@
    "id",
    "name",
    "answer",
+   "amount",
+   "unit",
    "association"
   ],
   "description": ""
@@ -470,6 +480,14 @@
   "properties": {
    "answer": {
     "type": "boolean",
+    "nullable": true
+   },
+   "amount": {
+    "type": "number",
+    "nullable": true
+   },
+   "unit": {
+    "type": "string",
     "nullable": true
    }
   },
@@ -1358,6 +1376,17 @@
    "name": {
     "type": "string"
    },
+   "sync_overdue": {
+    "type": "boolean"
+   },
+   "hours_since_complete_sync": {
+    "type": "number",
+    "nullable": true
+   },
+   "sync_freshness_reason": {
+    "type": "string",
+    "nullable": true
+   },
    "last_success_at": {
     "type": "integer",
     "nullable": true
@@ -1417,6 +1446,9 @@
   },
   "required": [
    "name",
+   "sync_overdue",
+   "hours_since_complete_sync",
+   "sync_freshness_reason",
    "last_success_at",
    "watch_running",
    "watch_reason",
@@ -1468,6 +1500,17 @@
    },
    "collection": {
     "$ref": "CollectionStatus"
+   },
+   "sync_overdue": {
+    "type": "boolean"
+   },
+   "hours_since_complete_sync": {
+    "type": "number",
+    "nullable": true
+   },
+   "sync_freshness_reason": {
+    "type": "string",
+    "nullable": true
    }
   },
   "required": [
@@ -1476,7 +1519,10 @@
    "current",
    "last_success_at",
    "history",
-   "collection"
+   "collection",
+   "sync_overdue",
+   "hours_since_complete_sync",
+   "sync_freshness_reason"
   ],
   "description": ""
  },
@@ -3216,9 +3262,90 @@
   ],
   "description": ""
  },
+ "ExternalStageValidation": {
+  "type": "object",
+  "properties": {
+   "dataset": {
+    "type": "string"
+   },
+   "dataset_version": {
+    "type": "string"
+   },
+   "dataset_doi": {
+    "type": "string"
+   },
+   "model_version": {
+    "type": "string"
+   },
+   "n_subjects": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "n_epochs": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "kappa_4class": {
+    "type": "number"
+   },
+   "kappa_4class_ci95": {
+    "type": "object",
+    "properties": {
+     "low": {
+      "type": "number"
+     },
+     "high": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "low",
+     "high"
+    ],
+    "description": ""
+   },
+   "accuracy": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1
+   },
+   "predicted_deep_pct_approx": {
+    "type": "number"
+   },
+   "psg_deep_pct_approx": {
+    "type": "number"
+   },
+   "report_url": {
+    "type": "string"
+   },
+   "limitation": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "dataset",
+   "dataset_version",
+   "dataset_doi",
+   "model_version",
+   "n_subjects",
+   "n_epochs",
+   "kappa_4class",
+   "kappa_4class_ci95",
+   "accuracy",
+   "predicted_deep_pct_approx",
+   "psg_deep_pct_approx",
+   "report_url",
+   "limitation"
+  ],
+  "description": "Published external aggregate results for the frozen v1; never individual DREAMT data."
+ },
  "SleepStageValidation": {
   "type": "object",
   "properties": {
+   "external_validation": {
+    "$ref": "ExternalStageValidation",
+    "nullable": true
+   },
    "status": {
     "type": "string",
     "enum": [
@@ -3456,6 +3583,7 @@
    }
   },
   "required": [
+   "external_validation",
    "status",
    "agreement",
    "model_version",
@@ -3784,6 +3912,128 @@
   ],
   "description": ""
  },
+ "CalibrationMetric": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "total_valid": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "n": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "required": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "status": {
+    "type": "string",
+    "enum": [
+     "learning",
+     "usable"
+    ]
+   },
+   "median": {
+    "type": "number",
+    "nullable": true
+   },
+   "q1": {
+    "type": "number",
+    "nullable": true
+   },
+   "q3": {
+    "type": "number",
+    "nullable": true
+   },
+   "baseline_required": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "recent_n": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "recent_required": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "baseline_status": {
+    "type": "string",
+    "enum": [
+     "learning",
+     "usable"
+    ]
+   },
+   "reason": {
+    "type": "string",
+    "nullable": true
+   }
+  },
+  "required": [
+   "id",
+   "total_valid",
+   "n",
+   "required",
+   "status",
+   "median",
+   "q1",
+   "q3",
+   "baseline_required",
+   "recent_n",
+   "recent_required",
+   "baseline_status",
+   "reason"
+  ],
+  "description": ""
+ },
+ "PersonalCalibration": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "from": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   },
+   "excluded_habits": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "excluded_nights": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "unknown_journal_nights": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "items": {
+    "type": "array",
+    "items": {
+     "$ref": "CalibrationMetric"
+    }
+   }
+  },
+  "required": [
+   "date",
+   "from",
+   "to",
+   "excluded_habits",
+   "excluded_nights",
+   "unknown_journal_nights",
+   "items"
+  ],
+  "description": ""
+ },
  "NightComparison": {
   "type": "object",
   "properties": {
@@ -3824,6 +4074,9 @@
  "NightContext": {
   "type": "object",
   "properties": {
+   "usual": {
+    "$ref": "PersonalCalibration"
+   },
    "journal_date": {
     "type": "string",
     "description": "Journal date is wake date D minus one calendar day: the evening before the night."
@@ -3838,11 +4091,21 @@
       },
       "answer": {
        "type": "boolean"
+      },
+      "amount": {
+       "type": "number",
+       "nullable": true
+      },
+      "unit": {
+       "type": "string",
+       "nullable": true
       }
      },
      "required": [
       "name",
-      "answer"
+      "answer",
+      "amount",
+      "unit"
      ],
      "description": ""
     },
@@ -3881,10 +4144,11 @@
      "wake_after_sleep_onset",
      "respiratory_rate_sleep"
     ],
-    "description": "Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below two comparable nights. Difference = this night minus median; quality inherits the weakest input."
+    "description": "Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below three comparable nights. Difference = this night minus median; quality inherits the weakest input."
    }
   },
   "required": [
+   "usual",
    "journal_date",
    "habits",
    "excluded_habits",

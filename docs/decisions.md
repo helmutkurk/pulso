@@ -552,3 +552,84 @@ mapping and independent WHOOP+PSG confirmation before claiming WHOOP validity.
 Any future search must use training-only nested folds; these outer results
 are no longer untouched model-selection data. No runtime rollback is needed:
 this unit changes offline tools, synthetic tests and aggregate documentation only.
+
+## 2026-12-21 — Bridge short missing gaps between quiet sleep runs (GAPS)
+
+Motivation: the v8 DREAMT missing-block review found that an all-unknown motion gap
+cannot satisfy the ≥90% known intervening-data rule, splitting or erasing the main
+window. Owner authorized the correction on 2026-12-21.
+
+Decision: apply the bounded missing-gap continuity convention in science.md §6.1:
+≤300 missing raw motion/wear seconds, an all-unknown feature gap ≤10 min including
+filter halo, ≥30-min quiet runs on both sides, total merge distance <60 min. Keep
+original candidate HR/feature coverage ≥90% and all minute-accounting gates. Missing
+minutes remain unknown, excluded from both TST and WASO lower bounds. Version the
+method so incremental recomputation invalidates old results.
+
+Alternative rejected: dropping the intervening coverage requirement for every gap
+would join long unobserved intervals; filling unknown labels with sleep would inflate
+TST. A five-minute feature-only cap would reject a five-minute raw dropout because
+of the centered filter. Five minutes is a Pulso engineering convention, not a fitted
+or validated biological threshold. DREAMT was already inspected; the correction is
+NOT validated on PSG and prior DREAMT accuracy numbers apply to the previous rule.
+The owner-copy comparison protocol is fixed in §6.1 before computing results; private
+aggregates stay in the executor report, never the repository.
+
+Reversal: remove the bounded-gap mask and alternate merge branch, restore the original
+feature-run veto, bump the method version and recompute local metrics after backup.
+Retain unknown-minute accounting regardless of reversal. Independent preregistered
+subject-held-out PSG evidence may justify revising this bound later.
+
+
+## 2026-12-21 — Journal quantities and a future dose-response view
+
+Keep optional amounts beside explicit Yes/No answers. Migration 14 adds nullable
+columns without rewriting answers. Store a habit unit default and each entered
+quantity's unit snapshot; Alcohol always uses 10 g ethanol standard drinks. The helper
+uses the estimate in science.md §16.1. Unknown answers remove the dated entry; No
+clears its amount. Missing quantity stays unknown. Existing binary comparisons stay
+binary, with a three-comparable-night minimum in night context.
+Downgrade: older Pulso refuses schema 14 ("newer than this Pulso"). Restore the pre-merge
+backup, or, to keep newer data, set `PRAGMA user_version = 13`: the three added columns are
+nullable and ignored by older code (amounts then go stale if an older build edits answers).
+
+Proposal, not implemented: once at least 10 drinking nights with known amounts and
+eligible next-night outcomes exist, pre-register a descriptive personal dose-response
+view before computing it. Plot individual nights and uncertainty, disclose missing
+amounts, weekday/overlapping-habit confounding and serial dependence; use fixed bins
+or a simple prespecified method without tuning on displayed nights. Repeated nights
+from one owner cannot support subject-held-out validation or a population claim;
+a ten-night gate is a display convention, not evidence of reliability or causality.
+
+## 2026-12-22 — Complete-sync reminders
+
+Use the latest durable `complete` attempt for the configured strap as the reminder
+clock. Keep age unknown when no such attempt exists or its timestamp is in the future;
+partial and no-ack attempts cannot reset it. A preventive 24 h threshold gives the owner
+time to bring the strap near the PC. Possible history-buffer overwrite is an inference,
+not a measured capacity or evidence that 24 h causes data loss.
+
+Publish additive schema-1 freshness fields, recomputing their age on every watcher
+heartbeat and API read. Show a warning in Overview, Data & Sync and the bar; keep the
+web app's English and the bar/desktop notifications' Spanish. The bar uses amber for
+overdue and retains error colour for actual connection errors.
+
+Rate-limit optional desktop reminders across processes/restarts to one per 12 h with
+a locked local ledger, reserving before delivery. Missing notification support or ledger
+failures must not interrupt collection. Send one catch-up notice when the watcher
+observes a new completion after a gap over 24 h; startup establishes a baseline without
+replaying old completions. The CLI and web sync job share the catch-up notification key
+with the watcher so manual completions also send only one notice, including when the
+watcher is stopped. Suppress generic background completion popups to avoid a second notice for
+the same sync. Sync scheduling, strap commands and ACK logic stay as before.
+Reversal: remove the reminders and their display fields; no database migration.
+
+## 2026-12-22 — Separate personal calibration from scores
+
+Expose progress for existing robust 28-day baseline gates and a seven-observation usual
+range in Overview. Night context keeps its existing three-night comparison and adds the
+same prior-only personal reference beside it. Reuse median/MAD and inclusive quartiles;
+never imply that the middle half is a medical normal interval. Varying Yes evening habits
+exclude reference nights globally; unknown answers remain eligible and are disclosed.
+Keep readiness and temperature algorithms unchanged. Prompt gently for yesterday's journal
+only on local today, with a per-day browser dismissal and a link to the existing journal.

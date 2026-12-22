@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from fastapi import BackgroundTasks, Body, Depends, FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
-from pydantic import BaseModel, ConfigDict, StrictBool, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
@@ -21,6 +21,7 @@ from pulso import __version__, pipeline
 from pulso.analytics.catalog import CATALOGUE, DISCLAIMER, METHOD_VERSION
 from pulso.api import (
     alarms,
+    calibration,
     cycle,
     diagnostics,
     history,
@@ -88,6 +89,8 @@ class HabitCreate(BaseModel):
 class HabitAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid")
     answer: StrictBool | None
+    amount: float | None = Field(default=None, strict=True, ge=0, allow_inf_nan=False)
+    unit: StrictStr | None = Field(default=None, max_length=80)
 
 
 class AlarmWrite(BaseModel):
@@ -242,6 +245,10 @@ def create_app(
     def get_devices(ctx: Ctx) -> Json:
         return queries.devices(ctx)
 
+    @app.get("/api/devices/{device}/wrist")
+    def wrist_status(device: str, conn: Db) -> Json:
+        return diagnostics.wrist(conn, device)
+
     @app.get("/api/devices/{device}/research")
     def research(
         device: str,
@@ -314,8 +321,19 @@ def create_app(
         )
 
     @app.get("/api/days")
-    def days(ctx: Ctx, start: From = None, to: str | None = None) -> Json:
+    def days(ctx: Ctx, start: From = None, to: str | None = None, latest: bool = False) -> Json:
+        if latest:
+            last = ctx.conn.execute(
+                "SELECT MAX(date) FROM daily_metrics WHERE family = 'day' "
+                "AND json_extract(metrics, '$.has_data') = 1"
+            ).fetchone()[0]
+            if last is not None:
+                start = to = last
         return queries.day_list(ctx, start, to)
+
+    @app.get("/api/calibration/{day}")
+    def personal_calibration(day: str, ctx: Ctx) -> Json:
+        return calibration.view(ctx.conn, ctx.parse_date(day))
 
     @app.get("/api/days/{day}")
     def day_summary(day: str, ctx: Ctx) -> Json:
@@ -472,7 +490,9 @@ def create_app(
 
     @app.put("/api/journal/{day}/habits/{habit}")
     def answer_habit(day: str, habit: int, body: HabitAnswer, ctx: Ctx) -> Json:
-        return journal.save(ctx, journal.entry_date(ctx, day), habit, body.answer)
+        return journal.save(
+            ctx, journal.entry_date(ctx, day), habit, body.answer, body.amount, body.unit
+        )
 
     def strap_factory(conn: sqlite3.Connection) -> tuple[str | None, TransportFactory | None]:
         """The configured address override and, in tests, a fake transport factory."""
@@ -526,6 +546,13 @@ def create_app(
 
     app.include_router(theme.router)
     app.include_router(live.router)
+
+    @app.get("/docs/sleep-staging-validation.md", include_in_schema=False)
+    def stage_validation_report() -> Response:
+        report = Path(__file__).resolve().parents[3] / "docs" / "sleep-staging-validation.md"
+        if not report.is_file():
+            raise ApiProblem(404, "not_found", "Sleep-stage validation report is unavailable.")
+        return FileResponse(report, media_type="text/plain; charset=utf-8")
 
     @app.get("/{spa_path:path}", include_in_schema=False)
     def web(spa_path: str) -> Response:

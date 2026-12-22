@@ -34,6 +34,7 @@ const TRACES = [
 ] as const
 
 function Night({ night, hypno, day }: { night: SleepNight; hypno: Hypno; day?: DaySummary }) {
+  const StageContainer = hypno.staged ? 'details' : 'div'
   const zone = useTimeZone()
   const { open } = useExplainer()
   const stageLabel = night.flags.includes('experimental_estimate_low_agreement') ? 'Experimental estimate — low agreement' : 'Experimental estimate'
@@ -59,14 +60,20 @@ function Night({ night, hypno, day }: { night: SleepNight; hypno: Hypno; day?: D
       }
     >
       <p className={styles.note}>{hypno.staged ? 'Experimental: trained and tested on Apple Watch laboratory recordings; not validated on this strap against PSG. Quiet wake and sleep stages may be confused. Not a diagnosis.' : 'Sleep and wake estimated from wrist signals; quiet wake can be mistaken for sleep.'}</p>
-      <Hypnogram night={hypno} />
-      {!hypno.staged || night.stage_summary ? <StageSummary night={hypno} summary={night.stage_summary} /> : <p className={styles.note}>Stage totals unavailable: too few classified epochs or too long an unknown interval.</p>}
-      {hypno.staged && night.stage_summary && (
-        <p className={styles.note}>
-          Stage totals cover the whole analysed window, {formatClock(range[0], zone)} to {formatClock(range[1], zone)}, including time awake before and after sleep. They come from a separate experimental model, so they can differ from “Time asleep” above.
-          {night.stage_summary.minutes.rem === 0 && ' No REM was found, which is unusual for a full night: treat these stages with caution.'}
-        </p>
-      )}
+      {hypno.staged && <p className={styles.note}>External validation: kappa 0.18 on DREAMT; deep sleep heavily over-estimated (~35% predicted vs 3.5% PSG). <a href="/docs/sleep-staging-validation.md">Validation report</a>.</p>}
+      <StageContainer className={hypno.staged ? styles.stageDetails : styles.binaryContent}>
+        {hypno.staged && <summary>Experimental stage chart and minutes · low agreement</summary>}
+        <div className={hypno.staged ? styles.mutedStages : styles.binaryContent}>
+          <Hypnogram night={hypno} />
+          {!hypno.staged || night.stage_summary ? <StageSummary night={hypno} summary={night.stage_summary} /> : <p className={styles.note}>Stage totals unavailable: too few classified epochs or too long an unknown interval.</p>}
+          {hypno.staged && night.stage_summary && (
+            <p className={styles.note}>
+              Stage totals cover the whole analysed window, {formatClock(range[0], zone)} to {formatClock(range[1], zone)}, including time awake before and after sleep. They come from a separate experimental model, so they can differ from “Time asleep” above.
+              {night.stage_summary.minutes.rem === 0 && ' No REM was found, which is unusual for a full night: treat these stages with caution.'}
+            </p>
+          )}
+        </div>
+      </StageContainer>
       <details className={styles.method}><summary><Icon name="chart" size={16} />Overnight signals</summary>
       {TRACES.map((t) => {
         const values = night.overnight[t.key]

@@ -1169,7 +1169,14 @@ SCHEMAS: dict[str, Schema] = {
         }
     ),
     "JournalHabit": obj(
-        {"id": INT, "name": STR, "answer": null(BOOL), "association": ref("JournalAssociation")}
+        {
+            "id": INT,
+            "name": STR,
+            "answer": null(BOOL),
+            "amount": null(NUM),
+            "unit": null(STR),
+            "association": ref("JournalAssociation"),
+        }
     ),
     "Journal": obj(
         {
@@ -1248,7 +1255,10 @@ SCHEMAS: dict[str, Schema] = {
         }
     ),
     "HabitCreate": obj({"name": STR}),
-    "HabitAnswer": obj({"answer": null(BOOL)}),
+    "HabitAnswer": {
+        **obj({"answer": null(BOOL), "amount": null(NUM), "unit": null(STR)}),
+        "required": ["answer"],
+    },
     "Quality": F(enum(*QUALITY), "Data/method suitability, never medical certainty."),
     "Evidence": F(enum(*EVIDENCE), "Evidence label from docs/science.md section 1."),
     "MetricId": F(enum(*ALL_IDS), "Metric id; equals the section anchor on the Science screen."),
@@ -1445,6 +1455,9 @@ SCHEMAS: dict[str, Schema] = {
     "CollectionStatus": obj(
         {
             "name": STR,
+            "sync_overdue": BOOL,
+            "hours_since_complete_sync": null(NUM),
+            "sync_freshness_reason": null(STR),
             "last_success_at": null(INT),
             "watch_running": BOOL,
             "watch_reason": null(STR),
@@ -1469,6 +1482,9 @@ SCHEMAS: dict[str, Schema] = {
             "last_success_at": F(null(INT), "Unix seconds UTC of the last successful run."),
             "history": F(arr(ref("SyncRun")), "Last 10 runs, newest first."),
             "collection": ref("CollectionStatus"),
+            "sync_overdue": BOOL,
+            "hours_since_complete_sync": null(NUM),
+            "sync_freshness_reason": null(STR),
         }
     ),
     "SyncRequest": obj(
@@ -1939,8 +1955,27 @@ SCHEMAS: dict[str, Schema] = {
             "accuracy": null(PROB),
         }
     ),
+    "ExternalStageValidation": obj(
+        {
+            "dataset": STR,
+            "dataset_version": STR,
+            "dataset_doi": STR,
+            "model_version": STR,
+            "n_subjects": COUNT,
+            "n_epochs": COUNT,
+            "kappa_4class": NUM,
+            "kappa_4class_ci95": obj({"low": NUM, "high": NUM}),
+            "accuracy": PROB,
+            "predicted_deep_pct_approx": NUM,
+            "psg_deep_pct_approx": NUM,
+            "report_url": STR,
+            "limitation": STR,
+        },
+        "Published external aggregate results for the frozen v1; never individual DREAMT data.",
+    ),
     "SleepStageValidation": obj(
         {
+            "external_validation": null(ref("ExternalStageValidation")),
             "status": F(
                 enum("evaluated", "synthetic"),
                 "Synthetic is a fixture demonstration and never evidence for enabling a production model.",
@@ -2032,6 +2067,34 @@ SCHEMAS: dict[str, Schema] = {
             "reason": STR,
         }
     ),
+    "CalibrationMetric": obj(
+        {
+            "id": STR,
+            "total_valid": COUNT,
+            "n": COUNT,
+            "required": COUNT,
+            "status": enum("learning", "usable"),
+            "median": null(NUM),
+            "q1": null(NUM),
+            "q3": null(NUM),
+            "baseline_required": COUNT,
+            "recent_n": COUNT,
+            "recent_required": COUNT,
+            "baseline_status": enum("learning", "usable"),
+            "reason": null(STR),
+        }
+    ),
+    "PersonalCalibration": obj(
+        {
+            "date": STR,
+            "from": STR,
+            "to": STR,
+            "excluded_habits": arr(STR),
+            "excluded_nights": COUNT,
+            "unknown_journal_nights": COUNT,
+            "items": arr(ref("CalibrationMetric")),
+        }
+    ),
     "NightComparison": obj(
         {
             "value": null(NUM),
@@ -2044,12 +2107,13 @@ SCHEMAS: dict[str, Schema] = {
     ),
     "NightContext": obj(
         {
+            "usual": ref("PersonalCalibration"),
             "journal_date": F(
                 STR,
                 "Journal date is wake date D minus one calendar day: the evening before the night.",
             ),
             "habits": F(
-                arr(obj({"name": STR, "answer": BOOL})),
+                arr(obj({"name": STR, "answer": BOOL, "amount": null(NUM), "unit": null(STR)})),
                 "Explicit answers only; unknown habits are omitted.",
             ),
             "excluded_habits": F(
@@ -2069,7 +2133,7 @@ SCHEMAS: dict[str, Schema] = {
                         )
                     }
                 ),
-                "Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below two comparable nights. Difference = this night minus median; quality inherits the weakest input.",
+                "Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below three comparable nights. Difference = this night minus median; quality inherits the weakest input.",
             ),
         }
     ),
@@ -4042,6 +4106,15 @@ def sleep_night(day: Day) -> dict[str, Any]:
         naps = [{"start_ts": n0, "end_ts": n0 + int(nap * 60), "duration_min": nap}]
     return {
         "context": {
+            "usual": {
+                "date": iso(day.date),
+                "from": iso(day.date - timedelta(days=28)),
+                "to": iso(day.date - timedelta(days=1)),
+                "excluded_habits": [],
+                "excluded_nights": 0,
+                "unknown_journal_nights": 0,
+                "items": [],
+            },
             "journal_date": (day.date - timedelta(days=1)).isoformat(),
             "habits": [],
             "excluded_habits": [],
@@ -4052,7 +4125,7 @@ def sleep_night(day: Day) -> dict[str, Any]:
                     "difference": None,
                     "n": 0,
                     "quality": "insufficient",
-                    "reason": "fewer than 2 comparable nights",
+                    "reason": "fewer than 3 comparable nights",
                 }
                 for key in (
                     "resting_hr_sleep",
@@ -4154,6 +4227,7 @@ def synthetic_stage_validation() -> dict[str, Any]:
         "status": "synthetic",
         "agreement": "not_evaluated",
         "model_version": "synthetic-contract-example-not-a-model",
+        "external_validation": None,
         "model_sha256": None,
         "dataset": "Synthetic example — not validation",
         "dataset_version": "synthetic_v1",
@@ -4699,9 +4773,15 @@ def fixtures() -> list[FixtureSpec]:
         "progress_pct": None,
         "current": None,
         "last_success_at": runs[0]["finished_at"],
+        "sync_overdue": False,
+        "hours_since_complete_sync": None,
+        "sync_freshness_reason": "no_complete_sync",
         "history": runs,
         "collection": {
             "name": "Test strap",
+            "sync_overdue": False,
+            "hours_since_complete_sync": None,
+            "sync_freshness_reason": "no_complete_sync",
             "last_success_at": None,
             "watch_running": False,
             "watch_reason": "Not configured",
@@ -4976,13 +5056,15 @@ def fixtures() -> list[FixtureSpec]:
                             "id": 1,
                             "name": "Evening walk",
                             "answer": None,
+                            "amount": None,
+                            "unit": None,
                             "association": association([], []),
                         }
                     ],
                 },
             ),
             ("habit_create_request", "HabitCreate", {"name": "Evening walk"}),
-            ("habit_answer_request", "HabitAnswer", {"answer": True}),
+            ("habit_answer_request", "HabitAnswer", {"answer": True, "amount": None, "unit": None}),
         ]
     )
     from pulso.store import alarms as alarm_store

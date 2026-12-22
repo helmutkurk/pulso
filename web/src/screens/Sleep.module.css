@@ -16,3 +16,8 @@
   .badges > span { white-space: normal; }
   .why, .method summary { min-height: 44px; }
 }
+
+.stageDetails { color: var(--text-muted); border-top: 1px solid var(--border); padding-top: var(--space-3); }
+.stageDetails summary { cursor: pointer; min-height: 44px; font-size: var(--text-sm); }
+.mutedStages { display: flex; flex-direction: column; gap: var(--space-3); filter: saturate(0.2); padding-top: var(--space-3); }
+.binaryContent { display: contents; }

@@ -284,6 +284,14 @@ quality badge and "Why". Empty dials say why: "Calibrating n of 5 nights" (recov
 vitals, insights and data quality. Mobile: Recovery on its own row, Strain and Sleep side by side;
 bottom bar Overview, Sleep, Recovery, Strain, More.
 
+When the configured strap's last COMPLETE sync is older than 24 h, show a current
+"Sync overdue" banner above the day's content, including on days without data.
+Use `--status-warn`, elapsed whole hours and an "Open Data & Sync" link; ask the
+owner to bring the strap near the PC and keep it nearby until sync finishes.
+This is current collection status, independent of the selected date. Partial or
+running syncs retain the banner; a complete sync clears it. Unknown age does not
+produce a fabricated warning. See `api.md` for the freshness contract and rationale.
+
 Band names are Pulso conventions, not medical categories: Recovery Low 0–33, Moderate 34–66, High
 67–100 (§3.1); Strain Light below 7, Moderate 7 to below 14, High 14 and above; Sleep Short below 70,
 Fair 70 to below 90, Full 90 and above.
@@ -350,6 +358,8 @@ Fair 70 to below 90, Full 90 and above.
   theme; each field with the reason it is needed.
 - **390**: cards stacked; heatmap 13 weeks × 7 rows with 24 px cells; forms single column, 44 px inputs.
 - Destructive actions use `--status-error` text button, a confirmation dialog, and are never primary.
+- The sync card repeats Overview's current "Sync overdue" banner using the same
+  status API fields, warning colour and completion rule.
 
 ### 9.9 Journal (PU10)
 

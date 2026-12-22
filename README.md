@@ -41,12 +41,13 @@ Formulas, citations and limits are in [docs/science.md](docs/science.md).
 | Activity and load | Activity minutes, TRIMP, strain, workload ratio, energy, VO2max estimate | Available, as estimates |
 | HRV and respiration | RMSSD, SDNN, pNN50, respiratory rate | **Unavailable** |
 | Recovery | HRV deviation, readiness, unusual-pattern flag | **Unavailable** (they need HRV) |
-| Sleep stages | Experimental wake/light/deep/REM estimate | **Disabled** |
+| Sleep stages | Experimental wake/light/deep/REM estimate | Low agreement; chart and minutes collapsed by default. DREAMT κ 0.18; deep over-estimated (~35% vs 3.5% PSG). [Validation](docs/sleep-staging-validation.md) |
 
 - Beat-to-beat metrics are implemented but switched off: the stored history did not pass the
   pre-registered beat-continuity check (science.md §1.3).
-- The sleep-stage model reached low agreement in its own evaluation and has never been validated
-  on a WHOOP. See [the validation report](docs/sleep-staging-validation.md).
+- The unchanged sleep-stage model reached κ ~0.36 on its original Apple Watch evaluation and
+  κ 0.18 on external DREAMT recordings (indirect validation, not WHOOP validation). Alcohol changes
+  sleep architecture; stage estimates are least reliable after drinking. See [the validation report](docs/sleep-staging-validation.md).
 - Many metrics need enough wear time, several days of history, or profile values (birth date,
   sex, height, weight, time zone). Set these under **Data & Sync**.
 - Strain, readiness and the sleep score are Pulso's own conventions, not WHOOP's scores.
@@ -117,7 +118,7 @@ Live mode uses more strap battery. A missing or old sample shows a reason instea
 
 The status pill and Omarchy bar read watcher state without requesting live streaming.
 State older than 120 seconds shows the watcher as off. Stored battery and sync observations are dated.
-Install or update the optional bar button using the [Omarchy plugin guide](packaging/omarchy/hks.pulso/README.md).
+Install or update the optional bar button using the [Omarchy plugin guide](packaging/omarchy/io.github.helmutkurk.pulso/README.md).
 The button opens a popup; a middle click opens Pulso directly.
 
 ## Pair the strap

@@ -43,6 +43,8 @@ export interface JournalHabit {
   id: number;
   name: string;
   answer: boolean | null;
+  amount: number | null;
+  unit: string | null;
   association: JournalAssociation;
 }
 
@@ -121,6 +123,8 @@ export interface HabitCreate {
 
 export interface HabitAnswer {
   answer: boolean | null;
+  amount: number | null;
+  unit: string | null;
 }
 
 /** Data/method suitability, never medical certainty. */
@@ -324,6 +328,9 @@ export interface SyncRun {
 
 export interface CollectionStatus {
   name: string;
+  sync_overdue: boolean;
+  hours_since_complete_sync: number | null;
+  sync_freshness_reason: string | null;
   last_success_at: number | null;
   watch_running: boolean;
   watch_reason: string | null;
@@ -349,6 +356,9 @@ export interface SyncStatus {
   /** Last 10 runs, newest first. */
   history: SyncRun[];
   collection: CollectionStatus;
+  sync_overdue: boolean;
+  hours_since_complete_sync: number | null;
+  sync_freshness_reason: string | null;
 }
 
 /** POST /api/sync body. A missing ack is rejected with 422 ack_required. */
@@ -800,8 +810,26 @@ export interface StageReliabilityBin {
   accuracy: number | null;
 }
 
+/** Published external aggregate results for the frozen v1; never individual DREAMT data. */
+export interface ExternalStageValidation {
+  dataset: string;
+  dataset_version: string;
+  dataset_doi: string;
+  model_version: string;
+  n_subjects: number;
+  n_epochs: number;
+  kappa_4class: number;
+  kappa_4class_ci95: { low: number; high: number };
+  accuracy: number;
+  predicted_deep_pct_approx: number;
+  psg_deep_pct_approx: number;
+  report_url: string;
+  limitation: string;
+}
+
 /** Summary of the frozen held-out model report; not measurements of the user's night. Full local report retains per-subject metrics, plots, exclusions and robustness experiments. */
 export interface SleepStageValidation {
+  external_validation: ExternalStageValidation | null;
   /** Synthetic is a fixture demonstration and never evidence for enabling a production model. */
   status: "evaluated" | "synthetic";
   agreement: "meets_targets" | "low_agreement" | "not_evaluated";
@@ -885,6 +913,32 @@ export interface SleepPlan {
   reason: string;
 }
 
+export interface CalibrationMetric {
+  id: string;
+  total_valid: number;
+  n: number;
+  required: number;
+  status: "learning" | "usable";
+  median: number | null;
+  q1: number | null;
+  q3: number | null;
+  baseline_required: number;
+  recent_n: number;
+  recent_required: number;
+  baseline_status: "learning" | "usable";
+  reason: string | null;
+}
+
+export interface PersonalCalibration {
+  date: string;
+  from: string;
+  to: string;
+  excluded_habits: string[];
+  excluded_nights: number;
+  unknown_journal_nights: number;
+  items: CalibrationMetric[];
+}
+
 export interface NightComparison {
   value: number | null;
   median: number | null;
@@ -895,13 +949,14 @@ export interface NightComparison {
 }
 
 export interface NightContext {
+  usual: PersonalCalibration;
   /** Journal date is wake date D minus one calendar day: the evening before the night. */
   journal_date: string;
   /** Explicit answers only; unknown habits are omitted. */
-  habits: ({ name: string; answer: boolean })[];
+  habits: ({ name: string; answer: boolean; amount: number | null; unit: string | null })[];
   /** Habits answered yes on this evening; other nights after an evening with any of them are left out of the comparison. */
   excluded_habits: string[];
-  /** Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below two comparable nights. Difference = this night minus median; quality inherits the weakest input. */
+  /** Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below three comparable nights. Difference = this night minus median; quality inherits the weakest input. */
   comparison: { resting_hr_sleep: NightComparison; rmssd: NightComparison; total_sleep_time: NightComparison; wake_after_sleep_onset: NightComparison; respiratory_rate_sleep: NightComparison };
 }
 

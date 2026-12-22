@@ -13,6 +13,10 @@ class LiveSnapshot:
     battery_ms: int | None = None
     last_sync_ms: int | None = None
     last_sync_outcome: str | None = None
+    last_complete_sync_ms: int | None = None
+    sync_overdue: bool = False
+    hours_since_complete_sync: float | None = None
+    sync_freshness_reason: str | None = "no_complete_sync"
     next_sync_ms: int | None = None
     failures: int = 0
     sync: dict[str, int] | None = None

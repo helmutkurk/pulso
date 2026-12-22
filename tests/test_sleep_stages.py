@@ -402,3 +402,27 @@ def test_window_stored_before_interval_end_gets_stages_afterwards(tmp_path: Path
     late = sleep_night(Context(conn, pipeline.Capabilities(), at("2024-03-05", "13:00")), day)
     assert late["stages_supported"] and "partial_day_interval" in late["flags"]
     conn.close()
+
+
+def test_external_validation_discloses_frozen_dreamt_aggregates() -> None:
+    from pulso.analytics.sleep_stages import load_model, public_validation
+
+    loaded = load_model()
+    assert loaded is not None
+    original = loaded[1]
+    public = public_validation(original)
+    assert public["kappa_4class"] == original["kappa_4class"]
+    external = public["external_validation"]
+    assert external["dataset"] == "DREAMT"
+    assert external["n_subjects"] == 97
+    assert external["n_epochs"] == 77687
+    assert external["kappa_4class"] == 0.18
+    assert external["kappa_4class_ci95"] == {"low": 0.1582, "high": 0.2015}
+    assert external["predicted_deep_pct_approx"] == 35.0
+    assert external["psg_deep_pct_approx"] == 3.5
+    assert "not WHOOP validation" in external["limitation"]
+    assert "external_validation" not in original
+    assert (
+        public_validation({**original, "model_version": "another-model"})["external_validation"]
+        is None
+    )

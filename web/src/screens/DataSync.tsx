@@ -5,6 +5,7 @@ import { Async } from '../components/Async'
 import { DeviceTimeline, DeviceResearch, DeviceLedger } from '../components/DeviceDiagnostics'
 import { Card } from '../components/Card'
 import { ChartFrame } from '../components/ChartFrame'
+import { SyncOverdueBanner } from '../components/SyncOverdue'
 import { SyncChip } from '../components/SyncStatus'
 import { deriveSync } from '../lib/sync'
 import { EmptyState, ErrorState } from '../components/states'
@@ -80,6 +81,7 @@ function SyncCard() {
   const running = status?.state === 'running'
   return (
     <div className={styles.stack}>
+      <SyncOverdueBanner status={status} />
       {status?.collection && <dl className={styles.facts}>
         <dt>Local alias</dt><dd>{status.collection.name}</dd>
         <dt>Last completed sync</dt><dd>{status.collection.last_success_at === null ? 'No completed sync recorded' : formatDateTime(status.collection.last_success_at * 1000)}</dd>
