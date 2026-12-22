@@ -154,6 +154,7 @@ export const api = {
   createAlarm: (body: AlarmWrite) => request<AlarmList>('/api/alarms', { method: 'POST', body }),
   updateAlarm: (id: number, body: AlarmWrite) => request<AlarmList>(`/api/alarms/${id}`, { method: 'PUT', body }),
   deleteAlarm: (id: number) => request<void>(`/api/alarms/${id}`, { method: 'DELETE' }),
+  snoozeAlarm: (id: number) => request<AlarmAction>(`/api/alarms/${id}/snooze`, { method: 'POST' }),
   syncAlarms: () => request<AlarmAction>('/api/alarms/sync', { method: 'POST' }),
   testAlarm: () => request<AlarmAction>('/api/alarms/test', { method: 'POST' }),
   cycle: (date: string, signal?: AbortSignal) => request<CycleLog>(`/api/cycle/${date}`, { signal }),

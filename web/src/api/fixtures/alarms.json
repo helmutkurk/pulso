@@ -1,1 +1,69 @@
-{"timezone":"Europe/Berlin","alarms":[{"id":3,"label":"Flight","time":"05:30","days":[],"once_date":"2024-02-02","enabled":false,"duration_s":30,"next_at":null,"status":"disabled","status_reason":null,"armed_for":null},{"id":1,"label":"Work","time":"06:45","days":["mon","tue","wed","thu","fri"],"once_date":null,"enabled":true,"duration_s":30,"next_at":1706679900,"status":"armed","status_reason":null,"armed_for":1706679900},{"id":2,"label":"","time":"09:30","days":["sat","sun"],"once_date":null,"enabled":true,"duration_s":30,"next_at":1706949000,"status":"waiting","status_reason":"Pulso arms it after the earlier alarm, when the strap is in range.","armed_for":null}],"next":{"alarm_id":1,"at":1706679900,"label":"Work"},"armed":{"alarm_id":1,"at":1706679900},"note":"The strap vibrates at the time even if this PC is off, once the alarm has been armed while the strap was in range. Keep a backup alarm for anything critical."}
+{
+  "timezone": "Europe/Berlin",
+  "alarms": [
+    {
+      "id": 3,
+      "label": "Flight",
+      "time": "05:30",
+      "days": [],
+      "once_date": "2024-02-02",
+      "enabled": false,
+      "duration_s": 30,
+      "next_at": null,
+      "status": "disabled",
+      "status_reason": null,
+      "armed_for": null,
+      "snooze_minutes": 9,
+      "snooze_repeats": 0
+    },
+    {
+      "id": 1,
+      "label": "Work",
+      "time": "06:45",
+      "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri"
+      ],
+      "once_date": null,
+      "enabled": true,
+      "duration_s": 30,
+      "next_at": 1706679900,
+      "status": "armed",
+      "status_reason": null,
+      "armed_for": 1706679900,
+      "snooze_minutes": 9,
+      "snooze_repeats": 0
+    },
+    {
+      "id": 2,
+      "label": "",
+      "time": "09:30",
+      "days": [
+        "sat",
+        "sun"
+      ],
+      "once_date": null,
+      "enabled": true,
+      "duration_s": 30,
+      "next_at": 1706949000,
+      "status": "waiting",
+      "status_reason": "Pulso arms it after the earlier alarm, when the strap is in range.",
+      "armed_for": null,
+      "snooze_minutes": 9,
+      "snooze_repeats": 0
+    }
+  ],
+  "next": {
+    "alarm_id": 1,
+    "at": 1706679900,
+    "label": "Work"
+  },
+  "armed": {
+    "alarm_id": 1,
+    "at": 1706679900
+  },
+  "note": "The strap vibrates at the time even if this PC is off, once the alarm has been armed while the strap was in range. Keep a backup alarm for anything critical."
+}

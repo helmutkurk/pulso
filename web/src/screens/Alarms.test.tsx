@@ -33,7 +33,7 @@ it('adds a weekday alarm, arms it, and says when the strap was away', async () =
   fireEvent.change(screen.getByLabelText('Label (optional)'), { target: { value: 'Run' } })
   fireEvent.click(screen.getByRole('button', { name: 'Add alarm' }))
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Alarm added. Not armed yet: The strap is not in range.'))
-  expect(create).toHaveBeenCalledWith({ time: '06:30', days: ['mon', 'tue', 'wed', 'thu', 'fri'], once_date: null, label: 'Run', duration_s: 30, enabled: true })
+  expect(create).toHaveBeenCalledWith({ time: '06:30', days: ['mon', 'tue', 'wed', 'thu', 'fri'], once_date: null, label: 'Run', duration_s: 30, enabled: true, snooze_minutes: 9, snooze_repeats: 0 })
 })
 
 it('adds a one-off alarm and refuses bad input before any request', async () => {
@@ -50,7 +50,7 @@ it('adds a one-off alarm and refuses bad input before any request', async () => 
   fireEvent.change(screen.getByLabelText('Time (24 h)'), { target: { value: '05:30' } })
   fireEvent.submit(screen.getByRole('form', { name: 'Add alarm' }))
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Armed on the strap.'))
-  expect(create).toHaveBeenCalledWith({ time: '05:30', days: [], once_date: '2024-02-02', label: '', duration_s: 30, enabled: true })
+  expect(create).toHaveBeenCalledWith({ time: '05:30', days: [], once_date: '2024-02-02', label: '', duration_s: 30, enabled: true, snooze_minutes: 9, snooze_repeats: 0 })
 })
 
 it('toggles and deletes through the API and refreshes the list', async () => {
@@ -94,4 +94,33 @@ it('shows the next alarm on the Overview and stays silent when unavailable', asy
   expect(await screen.findByText(/Next alarm:/)).toHaveTextContent(/armed on strap/)
   rerender(<MemoryRouter><NextAlarm key="again" /></MemoryRouter>)
   await waitFor(() => expect(container).toBeEmptyDOMElement())
+})
+
+it('saves the repeat policy and calls the snooze API action', async () => {
+  const create = vi.spyOn(api, 'createAlarm').mockResolvedValue(data())
+  vi.spyOn(api, 'syncAlarms').mockResolvedValue(action())
+  vi.spyOn(api, 'alarms').mockResolvedValue(data())
+  const snooze = vi.spyOn(api, 'snoozeAlarm').mockResolvedValue(action({ ok: false, outcome: 'not_in_range', message: 'The strap is not in range.' }))
+  render(<AlarmsView initial={data()} />)
+  expect(screen.getByText(/Only one alarm slot/)).toHaveTextContent(/PC must stay on/)
+  fireEvent.change(screen.getByLabelText('Snooze minutes (1–60)'), { target: { value: '5' } })
+  fireEvent.change(screen.getByLabelText('Automatic repetitions (0–5)'), { target: { value: '2' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Add alarm' }))
+  await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ snooze_minutes: 5, snooze_repeats: 2 })))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Snooze alarm 06:45 Work' })).toBeEnabled())
+  fireEvent.click(screen.getByRole('button', { name: 'Snooze alarm 06:45 Work' }))
+  await waitFor(() => expect(snooze).toHaveBeenCalledWith(data().alarms.find((a) => a.label === 'Work')!.id))
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('not armed yet'))
+})
+
+it('updates the snooze policy of an existing alarm', async () => {
+  const update = vi.spyOn(api, 'updateAlarm').mockResolvedValue(data())
+  vi.spyOn(api, 'syncAlarms').mockResolvedValue(action())
+  vi.spyOn(api, 'alarms').mockResolvedValue(data())
+  render(<AlarmsView initial={data()} />)
+  fireEvent.change(screen.getByLabelText('Snooze minutes for alarm 06:45'), { target: { value: '10' } })
+  fireEvent.change(screen.getByLabelText('Repetitions for alarm 06:45'), { target: { value: '3' } })
+  fireEvent.submit(screen.getByRole('form', { name: 'Snooze settings 06:45' }))
+  await waitFor(() => expect(update).toHaveBeenCalledWith(1, expect.objectContaining({ snooze_minutes: 10, snooze_repeats: 3 })))
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Snooze settings saved.'))
 })

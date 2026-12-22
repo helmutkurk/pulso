@@ -108,6 +108,8 @@ class AlarmWrite(BaseModel):
     label: str
     duration_s: StrictInt
     enabled: StrictBool
+    snooze_minutes: StrictInt = Field(default=9, ge=1, le=60)
+    snooze_repeats: StrictInt = Field(default=0, ge=0, le=5)
 
 
 class SyncRequest(BaseModel):
@@ -534,7 +536,15 @@ def create_app(
     @app.post("/api/alarms", status_code=201)
     def create_alarm(body: AlarmWrite, conn: Db) -> Json:
         return alarms.create(
-            conn, body.time, body.days, body.once_date, body.label, body.duration_s, body.enabled
+            conn,
+            body.time,
+            body.days,
+            body.once_date,
+            body.label,
+            body.duration_s,
+            body.enabled,
+            body.snooze_minutes,
+            body.snooze_repeats,
         )
 
     @app.put("/api/alarms/{alarm_id}")
@@ -548,7 +558,14 @@ def create_app(
             body.label,
             body.duration_s,
             body.enabled,
+            body.snooze_minutes,
+            body.snooze_repeats,
         )
+
+    @app.post("/api/alarms/{alarm_id}/snooze")
+    def snooze_alarm(alarm_id: int, conn: Db) -> Json:
+        override, factory = strap_factory(conn)
+        return alarms.snooze(conn, alarm_id, override, factory)
 
     @app.delete("/api/alarms/{alarm_id}", status_code=204)
     def delete_alarm(alarm_id: int, conn: Db) -> Response:

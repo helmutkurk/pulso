@@ -266,10 +266,19 @@ class SyncEngine:
     async def run(self) -> SyncResult:
         deadline = self._clock() + self._cfg.max_s
         attempts = 0
+        recovered_tail = False
         while True:
+            recovering = recovered_tail
             self.result.sessions += 1
             try:
-                outcome = await _Session(self, deadline).run()
+                session = _Session(self, deadline)
+                outcome = await session.run()
+                if (
+                    outcome == Outcome.DISCONNECTED
+                    and session.late_history
+                    and not self._cfg.no_ack
+                ):
+                    recovered_tail = True
             except (OSError, TimeoutError, ConnectionError) as err:
                 log.warning("session failed: %s", err)
                 outcome = Outcome.DISCONNECTED
@@ -277,7 +286,11 @@ class SyncEngine:
                 self.result.outcome = Outcome.CANCELLED
                 raise
             self.result.outcome = outcome
-            if outcome != Outcome.DISCONNECTED or attempts >= self._cfg.max_reconnects:
+            if (
+                recovering
+                or outcome != Outcome.DISCONNECTED
+                or attempts >= self._cfg.max_reconnects
+            ):
                 return self.result
             if self._clock() >= deadline:
                 self.result.outcome = Outcome.TIME_LIMIT
@@ -312,6 +325,7 @@ class _Session:
         self._started = False
         self._refused: set[bytes] = set()
         self._attempt_id: int | None = None
+        self.late_history = False
 
     async def _write(self, frame: bytes) -> None:
         if not self._transport.is_connected:
@@ -407,6 +421,8 @@ class _Session:
         finally:
             if not await self._finish():
                 outcome = Outcome.STORAGE_FAILURE
+            elif outcome == Outcome.COMPLETE and self.late_history and not self._cfg.no_ack:
+                outcome = Outcome.DISCONNECTED
             self._e._conn.execute(
                 "UPDATE sync_attempts SET finished_ms = ?, outcome = ?, integrity_errors = ? "
                 "WHERE id = ?",
@@ -460,6 +476,7 @@ class _Session:
             elif isinstance(item, _IntegrityFailure):
                 self._res.integrity_errors += 1
         if self._chunk:
+            self.late_history = _has_history(self._chunk)
             try:
                 self._commit_tail("open tail at session end")
             except _Stop:
@@ -485,6 +502,7 @@ class _Session:
             if isinstance(received, _Received):
                 self._chunk.append(received)
         if self._chunk:
+            self.late_history = self.late_history or _has_history(self._chunk)
             try:
                 self._commit_tail(
                     "unprocessed history at disconnect" if _has_history(self._chunk) else None

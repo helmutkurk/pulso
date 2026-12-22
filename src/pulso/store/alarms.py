@@ -45,6 +45,9 @@ class Alarm:
     duration_s: int
     last_armed_epoch: int | None
     last_result: str | None
+    snooze_minutes: int = 9
+    snooze_repeats: int = 0
+    snoozed_until: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +103,9 @@ def _alarm(row: sqlite3.Row) -> Alarm:
         duration_s=row["duration_s"],
         last_armed_epoch=row["last_armed_epoch"],
         last_result=row["last_result"],
+        snooze_minutes=row["snooze_minutes"],
+        snooze_repeats=row["snooze_repeats"],
+        snoozed_until=row["snoozed_until"],
     )
 
 
@@ -151,16 +157,28 @@ def add(
     duration_s: int = 30,
     enabled: bool = True,
     now: float,
+    snooze_minutes: int = 9,
+    snooze_repeats: int = 0,
 ) -> Alarm:
+    _check_snooze(snooze_minutes, snooze_repeats)
     clock, days, once_date, label = _clean(clock, days, once_date, label, duration_s)
     if conn.execute("SELECT COUNT(*) FROM alarms").fetchone()[0] >= MAX_ALARMS:
         raise AlarmError(f"At most {MAX_ALARMS} alarms are kept.")
     if once_date is not None:
         _check_future(conn, clock, once_date, now)
     cur = conn.execute(
-        "INSERT INTO alarms (label, time, days, once_date, enabled, duration_s)"
-        " VALUES (?, ?, ?, ?, ?, ?)",
-        (label, clock, _mask(days), once_date, int(enabled), duration_s),
+        "INSERT INTO alarms (label, time, days, once_date, enabled, duration_s, "
+        "snooze_minutes, snooze_repeats) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            label,
+            clock,
+            _mask(days),
+            once_date,
+            int(enabled),
+            duration_s,
+            snooze_minutes,
+            snooze_repeats,
+        ),
     )
     created = get(conn, int(cur.lastrowid or 0))
     assert created is not None
@@ -178,16 +196,30 @@ def update(
     duration_s: int,
     enabled: bool,
     now: float,
+    snooze_minutes: int = 9,
+    snooze_repeats: int = 0,
 ) -> Alarm | None:
     if get(conn, alarm_id) is None:
         return None
+    _check_snooze(snooze_minutes, snooze_repeats)
     clock, days, once_date, label = _clean(clock, days, once_date, label, duration_s)
     if once_date is not None and enabled:
         _check_future(conn, clock, once_date, now)
     conn.execute(
         "UPDATE alarms SET label = ?, time = ?, days = ?, once_date = ?, enabled = ?,"
-        " duration_s = ? WHERE id = ?",
-        (label, clock, _mask(days), once_date, int(enabled), duration_s, alarm_id),
+        " duration_s = ?, snooze_minutes = ?, snooze_repeats = ?,"
+        " snoozed_until = NULL WHERE id = ?",
+        (
+            label,
+            clock,
+            _mask(days),
+            once_date,
+            int(enabled),
+            duration_s,
+            snooze_minutes,
+            snooze_repeats,
+            alarm_id,
+        ),
     )
     return get(conn, alarm_id)
 
@@ -216,29 +248,84 @@ def _at(day: date, clock: str, zone: tzinfo) -> float:
     return datetime.combine(day, time(hour, minute), tzinfo=zone).timestamp()
 
 
+def _check_snooze(minutes: int, repeats: int) -> None:
+    if type(minutes) is not int or not 1 <= minutes <= 60:
+        raise AlarmError("Snooze must be 1-60 minutes.")
+    if type(repeats) is not int or not 0 <= repeats <= 5:
+        raise AlarmError("Snooze repetitions must be 0-5.")
+
+
+def snooze(conn: sqlite3.Connection, alarm_id: int, now: float) -> Alarm:
+    alarm = get(conn, alarm_id)
+    if alarm is None:
+        raise AlarmError("No such alarm.")
+    if not alarm.enabled:
+        raise AlarmError("Enable the alarm before snoozing it.")
+    target = int(now) + alarm.snooze_minutes * 60
+    for other in list_alarms(conn):
+        if not other.enabled or other.id == alarm_id:
+            continue
+        epoch = next_occurrence(other, now, zone_of(conn))
+        if epoch is not None and epoch < target:
+            raise AlarmError(
+                "An earlier alarm needs the single strap slot; snooze it after that alarm."
+            )
+    conn.execute("UPDATE alarms SET snoozed_until = ? WHERE id = ?", (target, alarm_id))
+    updated = get(conn, alarm_id)
+    assert updated is not None
+    return updated
+
+
 def next_occurrence(alarm: Alarm, after: float, zone: tzinfo) -> int | None:
-    """Epoch of the first occurrence strictly after `after`; None for a past one-off."""
-    if alarm.once_date is not None:
-        epoch = _at(date.fromisoformat(alarm.once_date), alarm.time, zone)
-        return int(epoch) if epoch > after else None
+    """Next local occurrence, including elapsed-minute repeats and a manual override.
+
+    Repeats are scheduled locally, never assumed to occupy extra firmware slots.
+    Missed occurrences are skipped rather than fired in a burst after reconnect.
+    """
     first = datetime.fromtimestamp(after, zone).date()
-    for offset in range(8):
+    candidates: list[int] = []
+    override_end = 0
+    if alarm.snoozed_until is not None:
+        override_end = alarm.snoozed_until + alarm.snooze_repeats * alarm.snooze_minutes * 60
+        candidates.extend(
+            epoch
+            for r in range(alarm.snooze_repeats + 1)
+            if (epoch := alarm.snoozed_until + r * alarm.snooze_minutes * 60) > after
+        )
+    for offset in range(-1, 9):
         day = first + timedelta(days=offset)
-        if DAY_NAMES[day.weekday()] in alarm.days:
-            epoch = _at(day, alarm.time, zone)
-            if epoch > after:
-                return int(epoch)
-    return None
+        if alarm.once_date is not None:
+            if day.isoformat() != alarm.once_date:
+                continue
+        elif DAY_NAMES[day.weekday()] not in alarm.days:
+            continue
+        base = int(_at(day, alarm.time, zone))
+        for repeat in range(alarm.snooze_repeats + 1):
+            epoch = base + repeat * alarm.snooze_minutes * 60
+            if epoch > after and epoch > override_end:
+                candidates.append(epoch)
+    # One-off dates further away still appear in the list as waiting.
+    if alarm.once_date is not None:
+        base = int(_at(date.fromisoformat(alarm.once_date), alarm.time, zone))
+        candidates.extend(
+            epoch
+            for r in range(alarm.snooze_repeats + 1)
+            if (epoch := base + r * alarm.snooze_minutes * 60) > after and epoch > override_end
+        )
+    return min(candidates, default=None)
 
 
 def next_due(conn: sqlite3.Connection, now: float) -> Due | None:
     """The enabled alarm the strap should hold now: earliest occurrence inside the horizon."""
     zone = zone_of(conn)
     best: Due | None = None
+    held = strap_record(conn)
     for alarm in list_alarms(conn):
         if not alarm.enabled:
             continue
-        epoch = next_occurrence(alarm, now + MIN_LEAD_S, zone)
+        # Keep an already armed occurrence until it fires, even inside the lead window.
+        lead = 0 if held.armed_alarm_id == alarm.id and _armed_live(held, now) else MIN_LEAD_S
+        epoch = next_occurrence(alarm, now + lead, zone)
         if epoch is None or epoch > now + HORIZON_S:
             continue
         if best is None or epoch < best.epoch:
@@ -358,6 +445,8 @@ def view(conn: sqlite3.Connection, now: float) -> Json:
                 "once_date": alarm.once_date,
                 "enabled": alarm.enabled,
                 "duration_s": alarm.duration_s,
+                "snooze_minutes": alarm.snooze_minutes,
+                "snooze_repeats": alarm.snooze_repeats,
                 "next_at": next_occurrence(alarm, now, zone) if alarm.enabled else None,
                 "status": status,
                 "status_reason": reason,

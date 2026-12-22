@@ -27,7 +27,7 @@ export function Alarms() {
 }
 
 const toWrite = (a: AlarmItem): AlarmWrite => ({
-  time: a.time, days: a.days, once_date: a.once_date, label: a.label, duration_s: a.duration_s, enabled: a.enabled,
+  time: a.time, days: a.days, once_date: a.once_date, label: a.label, duration_s: a.duration_s, enabled: a.enabled, snooze_minutes: a.snooze_minutes, snooze_repeats: a.snooze_repeats,
 })
 
 function statusText(a: AlarmItem, zone?: string): string {
@@ -52,8 +52,10 @@ export function AlarmsView({ initial }: { initial: AlarmList }) {
   const [days, setDays] = useState<Weekday[]>([...ALL_WEEKDAYS])
   const [date, setDate] = useState('')
   const [label, setLabel] = useState('')
+  const [snoozeMinutes, setSnoozeMinutes] = useState(9)
+  const [snoozeRepeats, setSnoozeRepeats] = useState(0)
   const duration = 30
-  const ids = { time: useId(), label: useId(), duration: useId(), date: useId() }
+  const ids = { time: useId(), label: useId(), duration: useId(), date: useId(), minutes: useId(), repeats: useId() }
 
   /** Store a change, then ask the strap to hold the next alarm. A strap that is away is not an error. */
   async function change(run: () => Promise<unknown>, done: string): Promise<boolean> {
@@ -93,8 +95,22 @@ export function AlarmsView({ initial }: { initial: AlarmList }) {
     event.preventDefault()
     if (!TIME_PATTERN.test(time)) return setError('Enter the time as HH:MM, 24 hours.')
     if (once ? !date : days.length === 0) return setError(once ? 'Choose the date.' : 'Choose at least one weekday.')
-    const body: AlarmWrite = { time, days: once ? [] : days, once_date: once ? date : null, label: label.trim(), duration_s: duration, enabled: true }
+    const body: AlarmWrite = { time, days: once ? [] : days, once_date: once ? date : null, label: label.trim(), duration_s: duration, enabled: true, snooze_minutes: snoozeMinutes, snooze_repeats: snoozeRepeats }
     if (await change(() => api.createAlarm(body), 'Alarm added.')) setLabel('')
+  }
+
+  async function snooze(a: AlarmItem) {
+    setBusy('Snoozing…')
+    setError('')
+    setMessage('')
+    try {
+      const result = await api.snoozeAlarm(a.id)
+      setMessage(result.ok ? `Snoozed by ${a.snooze_minutes} minutes. ${result.message}` : `Snooze saved locally; not armed yet: ${result.message}`)
+      setData(await api.alarms())
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Could not snooze the alarm.')
+    }
+    setBusy('')
   }
 
   async function test() {
@@ -115,7 +131,7 @@ export function AlarmsView({ initial }: { initial: AlarmList }) {
   return <div className={grid.stack}>
     <Card title="Strap alarms" icon="alarm" eyebrow={data.timezone}>
       <p>{data.note}</p>
-      <p className={styles.muted}>Pulso keeps this list and writes only the next alarm to the strap, when the strap is in range.</p>
+      <p className={styles.muted}>Only one alarm slot is supported. Repetitions are armed one at a time: the PC must stay on, Pulso watch must be running and the strap must be in range between alarms. Pulso cannot receive a snooze action from the strap; use Snooze here to replace its next time.</p>
       {data.alarms.length === 0 && <EmptyNote art="alarm"><p>No alarms yet. Add one below.</p></EmptyNote>}
       <ul className={styles.list} aria-label="Alarms">
         {data.alarms.map((a) => <li key={a.id} className={styles.alarm} data-enabled={a.enabled}>
@@ -127,7 +143,17 @@ export function AlarmsView({ initial }: { initial: AlarmList }) {
             </span>
           </div>
           {a.label && <p className={styles.label}>{a.label}</p>}
-          <p className={styles.status} data-status={a.status}>{statusText(a, zone)} · {a.duration_s} s vibration</p>
+          <p className={styles.status} data-status={a.status}>{statusText(a, zone)} · {a.duration_s} s vibration · Snooze {a.snooze_minutes} min, {a.snooze_repeats} automatic repetitions</p>
+          <form className={styles.controls} aria-label={`Snooze settings ${a.time}`} key={`${a.id}-${a.snooze_minutes}-${a.snooze_repeats}`}
+            onSubmit={(event) => {
+              event.preventDefault()
+              const fields = new FormData(event.currentTarget)
+              void change(() => api.updateAlarm(a.id, { ...toWrite(a), snooze_minutes: Number(fields.get('minutes')), snooze_repeats: Number(fields.get('repeats')) }), 'Snooze settings saved.')
+            }}>
+            <label>Minutes <input className={styles.input} type="number" name="minutes" min={1} max={60} required defaultValue={a.snooze_minutes} disabled={working} aria-label={`Snooze minutes for alarm ${a.time}`} /></label>
+            <label>Repetitions <input className={styles.input} type="number" name="repeats" min={0} max={5} required defaultValue={a.snooze_repeats} disabled={working} aria-label={`Repetitions for alarm ${a.time}`} /></label>
+            <button type="submit" className={styles.button} disabled={working}>Save snooze settings</button>
+          </form>
           <div className={styles.controls}>
             <label className={styles.toggle}>
               <input type="checkbox" role="switch" checked={a.enabled} disabled={working}
@@ -135,6 +161,9 @@ export function AlarmsView({ initial }: { initial: AlarmList }) {
                 onChange={() => void change(() => api.updateAlarm(a.id, { ...toWrite(a), enabled: !a.enabled }), a.enabled ? 'Alarm turned off.' : 'Alarm turned on.')} />
               <span>{a.enabled ? 'On' : 'Off'}</span>
             </label>
+            <button type="button" className={styles.button} disabled={working || !a.enabled}
+              aria-label={`Snooze alarm ${a.time}${a.label ? ` ${a.label}` : ''}`}
+              onClick={() => void snooze(a)}>Snooze +{a.snooze_minutes} min</button>
             <button type="button" className={styles.button} disabled={working}
               aria-label={`Delete alarm ${a.time}${a.label ? ` ${a.label}` : ''}`}
               onClick={() => void change(() => api.deleteAlarm(a.id), 'Alarm deleted.')}>Delete</button>
@@ -180,6 +209,14 @@ export function AlarmsView({ initial }: { initial: AlarmList }) {
         </div>
         <div className={styles.field}>
           <p id={ids.duration} className={styles.status}>Vibration: 30 s (the only length this strap firmware accepts)</p>
+        </div>
+        <div className={styles.field}>
+          <label htmlFor={ids.minutes}>Snooze minutes (1–60)</label>
+          <input id={ids.minutes} className={styles.input} type="number" min={1} max={60} required value={snoozeMinutes} disabled={working} onChange={(e) => setSnoozeMinutes(Number(e.target.value))} />
+        </div>
+        <div className={styles.field}>
+          <label htmlFor={ids.repeats}>Automatic repetitions (0–5)</label>
+          <input id={ids.repeats} className={styles.input} type="number" min={0} max={5} required value={snoozeRepeats} disabled={working} onChange={(e) => setSnoozeRepeats(Number(e.target.value))} />
         </div>
         <div className={styles.controls}>
           <button type="submit" className={styles.primary} disabled={working}>Add alarm</button>
