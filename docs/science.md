@@ -333,8 +333,14 @@ Test: HRrest 60, HRmax 180, boundaries 108, 132, 144, 156, 168, 180; one minute 
 
 Session helper (Pulso heuristic, no clinical validation): a minute is active when ≥54
 accepted HR seconds, median `r≥0.40`, and ≥48 valid motion seconds with mean successive
-5-s angle change >1°. A candidate is ≥10 consecutive active minutes. Unknown minutes
-break runs; no filling. Union overlapping user-entered exercise intervals and candidates
+5-s angle change >1°. A candidate bridges at most two consecutive known inactive minutes between active
+minutes, requires ≥10 active minutes and ≥60% active occupancy, and ends at the last active
+minute. Unknown HR breaks runs. Up to two missing-motion minutes can also bridge when
+observed HR still meets the reserve gate, provided ≥80% of the candidate minutes have
+valid motion. Missing-motion minutes never count as active; no signal filling. Bridged bouts also
+require ≥3 observed active minutes at reserve ≥0.60 or a ≥10-minute continuous active
+core, to limit light household activity while retaining sustained lower-intensity exercise. These interval-training tolerances
+are a Pulso convention (Codex, 2026-12-22), not validated exercise classification. Union overlapping user-entered exercise intervals and candidates
 before summing loads. User intervals may include cycling with still wrists; mark origin.
 Automatic candidates are not proof of exercise and miss brief exercise/strength work.
 A saved **user session absorbs** every automatic candidate it overlaps: the candidate is neither

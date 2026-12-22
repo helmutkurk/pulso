@@ -187,3 +187,38 @@ def test_hr_rest_reference_sleep_fallback() -> None:  # §3.1 fallback chain
     # nothing available -> missing
     assert h.hr_rest_reference(two_days, sleep_resting=np.full(8, nan)).value is None
     assert h.hr_rest_reference(two_days, sleep_resting=None).value is None
+
+
+def test_exercise_rounds_bridge_only_short_known_pauses() -> None:
+    # Five three-minute rounds, one-minute recoveries: no ten-minute continuous run.
+    hr = np.repeat(np.tile([145.0, 145.0, 145.0, 90.0], 5), 60)
+    ang = _tilt(np.where(np.arange(hr.size) // 5 % 2, 30.0, 50.0))
+    assert h.exercise_candidates(hr, ang, 66.75, 192.6) == [(0, 19 * 60)]
+    assert h.exercise_candidates(np.full(hr.size, 90.0), ang, 66.75, 192.6) == []
+    assert h.exercise_candidates(hr, _tilt(np.full(hr.size, 30.0)), 66.75, 192.6) == []
+    hr[3 * 60 : 4 * 60] = np.nan
+    assert h.exercise_candidates(hr, ang, 66.75, 192.6) == [(4 * 60, 19 * 60)]
+    # Isolated effort separated by three-minute pauses cannot accumulate into a session.
+    scattered = np.repeat(np.tile([145.0, 90.0, 90.0, 90.0], 5), 60)
+    assert h.exercise_candidates(scattered, ang, 66.75, 192.6) == []
+
+
+def test_rounds_tolerate_bounded_motion_loss_but_not_unknown_hr() -> None:
+    hr = np.full(32 * 60, 145.0)
+    ang = _tilt(np.where(np.arange(hr.size) // 5 % 2, 30.0, 50.0))
+    ang[9 * 60 : 10 * 60] = np.nan
+    ang[18 * 60 : 19 * 60] = np.nan
+    ang[25 * 60 : 26 * 60] = np.nan
+    assert h.exercise_candidates(hr, ang, 66.75, 192.6) == [(0, 32 * 60)]
+    hr[9 * 60 : 10 * 60] = np.nan
+    assert h.exercise_candidates(hr, ang, 66.75, 192.6) == [(10 * 60, 32 * 60)]
+
+
+def test_intermittent_light_activity_needs_intensity_corroboration() -> None:
+    hr = np.repeat(np.tile([120.0, 120.0, 120.0, 90.0], 5), 60)
+    ang = _tilt(np.where(np.arange(hr.size) // 5 % 2, 30.0, 50.0))
+    assert h.exercise_candidates(hr, ang, 66.75, 192.6) == []
+    hr[:] = 120  # the original ten-minute continuous criterion still works
+    assert h.exercise_candidates(hr, ang, 66.75, 192.6) == [(0, hr.size)]
+    ang[8 * 60 : 12 * 60] = np.nan  # a long motion gap still splits candidates
+    assert h.exercise_candidates(hr, ang, 66.75, 192.6) == []

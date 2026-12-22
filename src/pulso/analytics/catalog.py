@@ -3,6 +3,7 @@
 from typing import Any
 
 METHOD_VERSION = (
+    "intermittent-exercise-v1_"
     "science_v2_history_rr_v1_thermal_c_v1_spo2_v1_stress_v1_whoop_scores_v1"
     "_sleep_target_fallback_v1_sleep_gap_v1"
 )

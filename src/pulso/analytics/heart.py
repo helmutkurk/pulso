@@ -305,33 +305,65 @@ def exercise_candidates(
     """Automatic exercise candidates (§3.3), as ``(start_s, end_s)`` second ranges.
 
     A minute is active with >=54 accepted HR seconds, median reserve >=0.40, >=48 valid
-    motion seconds and mean 5-s angle change >1 deg. A candidate is >=10 consecutive active
-    minutes; unknown minutes break runs.
+    motion seconds and mean 5-s angle change >1 deg. Bridge at most two known inactive
+    minutes; require >=10 active minutes and >=60% active occupancy. At most two missing
+    motion minutes with elevated observed HR may bridge; >=80% motion coverage is required.
+    Bridged bouts require three active minutes at >=0.60 reserve or a ten-minute continuous
+    active core. Unknown HR breaks runs.
     """
     if not valid_references(hr_rest, hr_max):
         return []
     n_min = min(hr.size, angle.shape[0]) // 60
     activity = minute_orientation_activity(angle[: n_min * 60])
     active = np.zeros(n_min, dtype=bool)
+    known = np.zeros(n_min, dtype=bool)
+    bridgeable = np.zeros(n_min, dtype=bool)
+    vigorous = np.zeros(n_min, dtype=bool)
     ok = valid_hr_mask(hr)
     for m in range(n_min):
         seg = slice(m * 60, (m + 1) * 60)
-        if ok[seg].sum() < 54 or not np.isfinite(activity[m]):
+        if ok[seg].sum() < 54:
             continue
+        known[m] = np.isfinite(activity[m])
         med_r = float(np.median(reserve_fraction(hr[seg][ok[seg]], hr_rest, hr_max)))
+        bridgeable[m] = known[m] or med_r >= 0.40
         active[m] = med_r >= 0.40 and activity[m] > 1.0
-    runs: list[tuple[int, int]] = []
-    m = 0
-    while m < n_min:
-        if not active[m]:
-            m += 1
-            continue
-        start = m
-        while m < n_min and active[m]:
-            m += 1
-        if m - start >= 10:
-            runs.append((start * 60, m * 60))
-    return runs
+        vigorous[m] = active[m] and med_r >= 0.60
+
+    def accepted(start: int, end: int, count: int) -> bool:
+        span = end - start + 1
+        return bool(
+            count >= 10
+            and count / span >= 0.6
+            and known[start : end + 1].mean() >= 0.8
+            and (
+                vigorous[start : end + 1].sum() >= 3
+                or (
+                    span >= 10
+                    and np.convolve(active[start : end + 1], np.ones(10), mode="valid").max() == 10
+                )
+            )
+        )
+
+    bouts: list[tuple[int, int]] = []
+    indices = np.flatnonzero(active)
+    if not indices.size:
+        return bouts
+    start = end = int(indices[0])
+    count = 1
+    for index in indices[1:]:
+        minute = int(index)
+        if minute - end <= 3 and bridgeable[end + 1 : minute].all():
+            end = minute
+            count += 1
+        else:
+            if accepted(start, end, count):
+                bouts.append((start * 60, (end + 1) * 60))
+            start = end = minute
+            count = 1
+    if accepted(start, end, count):
+        bouts.append((start * 60, (end + 1) * 60))
+    return bouts
 
 
 def heart_rate_recovery_60s(
