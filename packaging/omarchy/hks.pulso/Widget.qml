@@ -17,12 +17,15 @@ Ui.BarWidget {
 
     property var live: null
     property var syncStatus: null
+    property double syncStatusObservedMs: 0
     property var days: null
     property double now: Date.now()
     property bool popupOpen: false
     property string serverNote: ""
     property string syncNote: ""
 
+    readonly property string overdue: Model.overdueNote(live, syncStatus, now, syncStatusObservedMs)
+    readonly property color warningColor: "#eec372"
     readonly property string phase: Model.phaseOf(live, now)
     readonly property var dayBlock: Model.dayBlock(days, Qt.formatDate(new Date(now), "yyyy-MM-dd"))
     readonly property bool busy: phase === "syncing" || (syncStatus !== null && syncStatus.state === "running")
@@ -47,13 +50,18 @@ Ui.BarWidget {
         request.send();
     }
 
-    function refresh() {
+    function refreshSyncStatus() {
         get("sync/status", function (body, status) {
+            root.syncStatusObservedMs = Date.now();
             root.syncStatus = body;
             root.serverNote = body ? "" : status === 0
                 ? "Pulso no está abierto: sin cifras del día."
                 : "El servidor de Pulso no puede leer los datos (error " + status + ").";
         });
+    }
+
+    function refresh() {
+        refreshSyncStatus();
         get("days", function (body) {
             root.days = body;
         });
@@ -114,10 +122,13 @@ Ui.BarWidget {
 
     Timer {
         interval: root.busy ? 5000 : 30000
-        running: root.popupOpen
+        running: root.popupOpen || root.phase === "watcher_off"
+            || !root.live || typeof root.live.sync_overdue !== "boolean"
         repeat: true
-        onTriggered: root.refresh()
+        onTriggered: root.popupOpen ? root.refresh() : root.refreshSyncStatus()
     }
+
+    Component.onCompleted: refreshSyncStatus()
 
     Ui.BarIconButton {
         id: button
@@ -125,9 +136,10 @@ Ui.BarWidget {
         bar: root.bar
         text: Model.LOGO
         foreground: root.phase === "error" ? (root.bar ? root.bar.urgent : Commons.Color.urgent)
+            : root.overdue !== "" ? root.warningColor
             : root.phase === "live" || root.phase === "syncing" || root.phase === "connecting" ? Commons.Color.accent
             : root.barColor
-        tooltipText: root.popupOpen ? "" : Model.tooltip(root.live, root.syncStatus, root.now)
+        tooltipText: root.popupOpen ? "" : Model.tooltip(root.live, root.syncStatus, root.now, root.syncStatusObservedMs)
         onPressed: function (b) {
             if (b === Qt.MiddleButton)
                 root.openApp();
@@ -198,6 +210,12 @@ Ui.BarWidget {
                 visible: text !== ""
                 opacity: 0.65
                 text: root.phase === "error" && root.live ? Model.plain(root.live.message, 160) : ""
+            }
+
+            Line {
+                visible: root.overdue !== ""
+                text: root.overdue
+                color: root.warningColor
             }
 
             Ui.PanelSeparator {

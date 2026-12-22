@@ -201,6 +201,7 @@ def _sync_locked(args: argparse.Namespace) -> int:
     from pulso.operations import ADDRESS, atomic_json, check_notifications, notify, state_home
     from pulso.pipeline import recompute
     from pulso.store import get_or_create_device
+    from pulso.sync_freshness import SYNC_REMINDER_INTERVAL_S, sync_freshness
 
     if not args.address or not ADDRESS.fullmatch(args.address):
         print("pulso sync: --address must look like AA:BB:CC:DD:EE:FF", file=sys.stderr)
@@ -213,6 +214,11 @@ def _sync_locked(args: argparse.Namespace) -> int:
     conn = connect(args.db)
     try:
         device_id = get_or_create_device(conn, _device_label(args.address))
+        last_complete_s = conn.execute(
+            "SELECT MAX(finished_ms)/1000.0 FROM sync_attempts "
+            "WHERE device_id=? AND outcome='complete'",
+            (device_id,),
+        ).fetchone()[0]
         config = SyncConfig(no_ack=args.no_ack, idle_s=args.idle, max_s=args.max)
         engine = SyncEngine(lambda: BleakTransport(args.address), conn, device_id, config)
 
@@ -250,9 +256,19 @@ def _sync_locked(args: argparse.Namespace) -> int:
         f"new history {c.hr_seconds / 3600:.2f} h; "
         f"{'history drained' if result.outcome == Outcome.COMPLETE else result.outcome}"
     )
-    if complete:
+    if (
+        result.outcome == Outcome.COMPLETE
+        and sync_freshness(last_complete_s, time.time())["sync_overdue"]
+    ):
+        # Share the watcher's key so a manual sync cannot deliver two catch-up notices.
+        notify(
+            "sync-caught-up",
+            "Pulso: la pulsera ha terminado de sincronizar el historial pendiente.",
+            interval=SYNC_REMINDER_INTERVAL_S,
+        )
+    elif complete and not args.background:
         notify("end", f"Sync finished: {c.hr_seconds / 3600:.2f} hours imported.", interval=120)
-    else:
+    elif not complete:
         notify("error", f"History sync ended early: {result.outcome}.")
     return 0 if complete else 1
 

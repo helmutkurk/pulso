@@ -21,6 +21,7 @@ from pulso.ble import BleakTransport, DeviceNotFoundError, Outcome, SyncConfig, 
 from pulso.ble.engine import SyncResult
 from pulso.importers.noop import import_noop
 from pulso.store import connect
+from pulso.sync_freshness import SYNC_REMINDER_INTERVAL_S, sync_freshness
 
 log = logging.getLogger(__name__)
 
@@ -176,6 +177,8 @@ class Jobs:
                 conn.close()
 
     def _sync_locked(self, run_id: int, ack: bool) -> None:
+        from pulso.operations import notify
+
         conn = connect(self.db)
         try:
             target = self._target(conn)
@@ -187,8 +190,22 @@ class Jobs:
                     error="No strap known yet. Run `pulso sync --address <address>` once.",
                 )
                 return
+            last_complete_s = conn.execute(
+                "SELECT MAX(finished_ms)/1000.0 FROM sync_attempts "
+                "WHERE device_id=? AND outcome='complete'",
+                (target[1],),
+            ).fetchone()[0]
             self._engine = self._factory(target[0], conn, target[1], ack)
             result = asyncio.run(self._engine.run())
+            if (
+                result.outcome == Outcome.COMPLETE
+                and sync_freshness(last_complete_s, time.time())["sync_overdue"]
+            ):
+                notify(
+                    "sync-caught-up",
+                    "Pulso: la pulsera ha terminado de sincronizar el historial pendiente.",
+                    interval=SYNC_REMINDER_INTERVAL_S,
+                )
             done = result.outcome in (Outcome.COMPLETE, Outcome.NO_ACK_BOUNDARY)
             outcome = "success" if done else "partial" if result.chunks_committed else "failed"
             self.recompute()
@@ -247,6 +264,9 @@ class Jobs:
         )
         return {
             "collection": collection,
+            "sync_overdue": collection["sync_overdue"],
+            "hours_since_complete_sync": collection["hours_since_complete_sync"],
+            "sync_freshness_reason": collection["sync_freshness_reason"],
             "state": state,
             "progress_pct": None,  # the strap reports no total to measure progress against
             "current": current,

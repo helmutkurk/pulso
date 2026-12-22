@@ -1376,6 +1376,17 @@
    "name": {
     "type": "string"
    },
+   "sync_overdue": {
+    "type": "boolean"
+   },
+   "hours_since_complete_sync": {
+    "type": "number",
+    "nullable": true
+   },
+   "sync_freshness_reason": {
+    "type": "string",
+    "nullable": true
+   },
    "last_success_at": {
     "type": "integer",
     "nullable": true
@@ -1435,6 +1446,9 @@
   },
   "required": [
    "name",
+   "sync_overdue",
+   "hours_since_complete_sync",
+   "sync_freshness_reason",
    "last_success_at",
    "watch_running",
    "watch_reason",
@@ -1486,6 +1500,17 @@
    },
    "collection": {
     "$ref": "CollectionStatus"
+   },
+   "sync_overdue": {
+    "type": "boolean"
+   },
+   "hours_since_complete_sync": {
+    "type": "number",
+    "nullable": true
+   },
+   "sync_freshness_reason": {
+    "type": "string",
+    "nullable": true
    }
   },
   "required": [
@@ -1494,7 +1519,10 @@
    "current",
    "last_success_at",
    "history",
-   "collection"
+   "collection",
+   "sync_overdue",
+   "hours_since_complete_sync",
+   "sync_freshness_reason"
   ],
   "description": ""
  },

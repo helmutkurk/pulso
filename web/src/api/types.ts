@@ -328,6 +328,9 @@ export interface SyncRun {
 
 export interface CollectionStatus {
   name: string;
+  sync_overdue: boolean;
+  hours_since_complete_sync: number | null;
+  sync_freshness_reason: string | null;
   last_success_at: number | null;
   watch_running: boolean;
   watch_reason: string | null;
@@ -353,6 +356,9 @@ export interface SyncStatus {
   /** Last 10 runs, newest first. */
   history: SyncRun[];
   collection: CollectionStatus;
+  sync_overdue: boolean;
+  hours_since_complete_sync: number | null;
+  sync_freshness_reason: string | null;
 }
 
 /** POST /api/sync body. A missing ack is rejected with 422 ack_required. */

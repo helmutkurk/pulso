@@ -11,10 +11,10 @@ import { DataSync } from './DataSync'
 
 afterEach(() => vi.restoreAllMocks())
 
-it('shows local collection observations and honest missing-data reasons', async () => {
+it.each([false, true])('shows collection observations and overdue state (%s)', async (overdue) => {
   vi.spyOn(client, 'nowSeconds').mockResolvedValue(1706627900)
   vi.spyOn(client.api, 'devices').mockResolvedValue({ devices: [] })
-  vi.spyOn(client.api, 'syncStatus').mockResolvedValue(structuredClone(syncFixture) as SyncStatus)
+  vi.spyOn(client.api, 'syncStatus').mockResolvedValue({ ...structuredClone(syncFixture), sync_overdue: overdue, hours_since_complete_sync: overdue ? 49.5 : 1 } as SyncStatus)
   vi.spyOn(client.api, 'data').mockResolvedValue(dataFixture as DataInfo)
   vi.spyOn(client.api, 'profile').mockResolvedValue(profileFixture as Profile)
   vi.spyOn(client.api, 'quality').mockResolvedValue(qualityFixture as QualityReport)
@@ -22,6 +22,8 @@ it('shows local collection observations and honest missing-data reasons', async 
   expect(await screen.findByText('Test strap')).toBeInTheDocument()
   expect(screen.getByText(/Unavailable: no range observation/)).toBeInTheDocument()
   expect(screen.getByText('Last completed sync')).toBeInTheDocument()
+  expect(screen.queryByText('Sync overdue') !== null).toBe(overdue)
+  if (overdue) expect(screen.getByText(/has not completed a sync for 49 h/)).toBeInTheDocument()
   expect(screen.getByText('Next hourly sync')).toBeInTheDocument()
   fireEvent.click(await screen.findByRole('button', { name: 'View data as table' }))
   expect(screen.getByRole('columnheader', { name: 'Hours without data (24 h day)' })).toBeInTheDocument()

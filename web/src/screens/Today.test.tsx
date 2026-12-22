@@ -2,8 +2,9 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
-import type { DailyMetricId, DaySummary, MetricValue, Trend } from '../api/types'
+import type { DailyMetricId, DaySummary, MetricValue, SyncStatus, Trend } from '../api/types'
 import fixture from '../api/fixtures/day_2024-01-29.json'
+import syncFixture from '../api/fixtures/sync_status_idle.json'
 import { ExplainerProvider } from '../components/Explainer'
 import { dial, sleepBand, strainBand } from '../lib/dials'
 import { Today } from './Today'
@@ -101,6 +102,17 @@ describe('dial states', () => {
 })
 
 describe('Overview', () => {
+  it('shows the current overdue warning even on a day without data', async () => {
+    vi.mocked(api.syncStatus).mockResolvedValue({ ...(syncFixture as SyncStatus), state: 'idle',
+      sync_overdue: true, hours_since_complete_sync: 49.5 })
+    const day = dayWith()
+    day.has_data = false
+    show(day)
+    expect(await screen.findByText('Sync overdue')).toBeInTheDocument()
+    expect(screen.getByText(/has not completed a sync for 49 h/)).toBeInTheDocument()
+    expect(await screen.findByText('No data for this day')).toBeInTheDocument()
+  })
+
   it('renders three labelled dials with their baseline difference and why buttons', async () => {
     show(dayWith(HEADLINE))
     expect(await screen.findByRole('img', { name: 'Recovery 72 of 100, Green' })).toBeInTheDocument()

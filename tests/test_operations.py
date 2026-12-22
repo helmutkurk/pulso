@@ -117,15 +117,35 @@ def test_setup_rejects_bad_values_before_writes(monkeypatch: pytest.MonkeyPatch)
     assert not (op.config_home() / "pulso/config.json").exists()
 
 
+@pytest.mark.parametrize("background", [False, True])
+@pytest.mark.parametrize("overdue", [False, True])
 def test_configured_sync_uses_ack_and_recomputes(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    background: bool,
+    overdue: bool,
 ) -> None:
+    from unittest.mock import AsyncMock
+
+    from bleak import BleakScanner
+
     from pulso import ble
+    from pulso.store import get_or_create_device
     from tests import synth
     from tests.test_ble_engine import TOKEN_A, FakeStrap, chunk, complete
 
     path = tmp_path / "synthetic.db"
+    if overdue:
+        conn = connect(path)
+        try:
+            device = get_or_create_device(conn, "ble:AA:BB:CC:DD:EE:FF")
+            conn.execute(
+                "INSERT INTO sync_attempts(device_id, started_ms, finished_ms, outcome) "
+                "VALUES (?, 1, 2, 'complete')",
+                (device,),
+            )
+        finally:
+            conn.close()
     op.atomic_json(
         op.config_home() / "pulso/config.json",
         {
@@ -133,16 +153,25 @@ def test_configured_sync_uses_ack_and_recomputes(
             "name": "Test strap",
         },
     )
+    monkeypatch.setattr(BleakScanner, "find_device_by_address", AsyncMock(return_value=object()))
     strap = FakeStrap([chunk(TOKEN_A, synth.UNIX), [complete()]], path)
     monkeypatch.setattr(ble, "BleakTransport", lambda _: strap)
-    monkeypatch.setattr(op, "notify", Mock(return_value=False))
+    send = Mock(return_value=False)
+    monkeypatch.setattr(op, "notify", send)
     monkeypatch.setattr(op, "systemctl", Mock(side_effect=RuntimeError))
-    assert main(["--db", str(path), "sync", "--idle", "1", "--max", "2"]) == 0
+    args = ["--db", str(path), "sync", "--idle", "1", "--max", "2"]
+    if background:
+        args.append("--background")
+    assert main(args) == 0
+    assert any(call.args[0] == "end" for call in send.call_args_list) is (
+        not background and not overdue
+    )
+    assert sum(call.args[0] == "sync-caught-up" for call in send.call_args_list) == int(overdue)
     assert 23 in strap.commands()
     assert json.loads((op.state_home() / "last-sync.json").read_text())["observed_at"] > 0
 
 
-def test_stale_warning_when_no_success_after_setup(
+def test_missing_complete_sync_does_not_invent_an_age(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -160,7 +189,7 @@ def test_stale_warning_when_no_success_after_setup(
         op.check_notifications(conn)
     finally:
         conn.close()
-    send.assert_called_once_with("stale", "No successful history sync for more than 24 hours.")
+    send.assert_not_called()
 
 
 def test_passive_watcher_uses_valid_patterns(monkeypatch: pytest.MonkeyPatch) -> None:

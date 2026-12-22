@@ -112,6 +112,10 @@ so use the status endpoint for passive indicators.
 | `device_name` | string | Local alias of the strap |
 | `battery_pct`, `battery_ms` | int or null | Newest stored battery reading and its time |
 | `last_sync_ms`, `last_sync_outcome` | int / string or null | Latest finished attempt: `complete`, `idle`, `time_limit`, `disconnected`, `interrupted`, `cancelled`, `failed`, ... |
+| `last_complete_sync_ms` | int or null | Latest COMPLETE attempt for the configured strap; partial/no-ack attempts do not advance it |
+| `sync_overdue` | bool | True only when the last COMPLETE attempt is older than 24 h |
+| `hours_since_complete_sync` | number or null | Elapsed hours, unrounded; null when unknown |
+| `sync_freshness_reason` | string or null | `no_complete_sync`, `clock_in_future`, or null when age is available |
 | `next_sync_ms` | int or null | Earliest next automatic sync; null when unknown (strap away) |
 | `failures` | int | Consecutive failed rounds behind the current backoff |
 | `sync` | `{chunks, backlog_pages}` or null | Progress of the watcher's running sync |
@@ -119,6 +123,27 @@ so use the status endpoint for passive indicators.
 | `rr_ms` | int[] | Up to 20 latest live R-R intervals |
 | `message` | string or null | Plain-language reason for the current phase |
 | `stale` | bool | API only; see above |
+
+The freshness fields are additive within schema 1. Older writers omit them; readers default to
+unknown age and false overdue. The API recomputes age from `last_complete_sync_ms`, including for
+stale files. `/api/sync/status` exposes the same three freshness fields both at top level and in
+`collection`, computed from durable `sync_attempts` for the configured strap. The legacy top-level
+`last_success_at` can also include API job successes; it is not the reminder's clock.
+
+`SYNC_OVERDUE_HOURS = 24` is a preventive daily reminder, chosen to leave time to bring the strap
+near the PC. Limited strap history may eventually be overwritten: this buffer risk is an
+inference, not a measured capacity or evidence that 24 h causes data loss. Unknown history is
+not assigned a fictitious age. The watcher/collector sends a Spanish desktop reminder via optional
+`notify-send`, at most once per 12 h, persisted across processes/restarts. Missing notification
+support and ledger errors never stop collection. Clock rollback suppresses duplicates until the
+interval has elapsed. A delivery timeout retains the reservation because the desktop may already
+have received the notification; a missing executable does not consume the interval.
+On observing a new COMPLETE following a gap over 24 h, the watcher sends
+one catch-up notification. The CLI and web sync job use the same persisted notification key for a
+backlog completion, so a manual sync also sends just one notice even with the watcher running or
+stopped; background sync suppresses its generic completion popup. Initial startup only establishes
+the baseline, without replaying old completions. Partial, disconnected and no-ack attempts do not
+clear the warning. The live publisher recomputes age on each heartbeat, including during long syncs.
 
 ## 1. Conventions
 
@@ -737,6 +762,9 @@ PUT /api/profile body: Profile without updated_at.
 | Field | Type | Null | Description |
 |---|---|---|---|
 | `name` | `string` | no |  |
+| `sync_overdue` | `boolean` | no |  |
+| `hours_since_complete_sync` | `number` | yes |  |
+| `sync_freshness_reason` | `string` | yes |  |
 | `last_success_at` | `integer` | yes |  |
 | `watch_running` | `boolean` | no |  |
 | `watch_reason` | `string` | yes |  |
@@ -759,6 +787,9 @@ PUT /api/profile body: Profile without updated_at.
 | `last_success_at` | `integer` | yes | Unix seconds UTC of the last successful run. |
 | `history` | [`SyncRun`](#syncrun)[] | no | Last 10 runs, newest first. |
 | `collection` | [`CollectionStatus`](#collectionstatus) | no |  |
+| `sync_overdue` | `boolean` | no |  |
+| `hours_since_complete_sync` | `number` | yes |  |
+| `sync_freshness_reason` | `string` | yes |  |
 
 #### SyncRequest
 

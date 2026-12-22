@@ -8,6 +8,7 @@ from dataclasses import asdict
 from pulso.live_state import SCHEMA, LiveSnapshot
 from pulso.operations import atomic_json, live_path
 from pulso.protocol.heart_rate import HeartRateMeasurement
+from pulso.sync_freshness import sync_freshness
 
 log = logging.getLogger(__name__)
 
@@ -22,6 +23,15 @@ class LivePublisher:
 
     def publish(self) -> None:
         """Write atomically; a full or read-only disk must not stop collection."""
+        freshness = sync_freshness(
+            None
+            if self.state.last_complete_sync_ms is None
+            else self.state.last_complete_sync_ms / 1000,
+            time.time(),
+        )
+        self.state.sync_overdue = freshness["sync_overdue"]
+        self.state.hours_since_complete_sync = freshness["hours_since_complete_sync"]
+        self.state.sync_freshness_reason = freshness["sync_freshness_reason"]
         try:
             atomic_json(
                 live_path(),

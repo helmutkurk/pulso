@@ -15,6 +15,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, TextIO
 
+from pulso.sync_freshness import SYNC_REMINDER_INTERVAL_S, sync_freshness
+
 ADDRESS = re.compile(r"[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}")
 _PREEMPT_WAIT_S = 20
 
@@ -292,6 +294,14 @@ def setup(settings: Settings, *, remove: bool = False) -> list[str]:
 
 
 def notify(key: str, message: str, *, interval: float = 21600) -> bool:
+    """Desktop notifications and their local ledger must never interrupt collection."""
+    try:
+        return _notify(key, message, interval=interval)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
+
+
+def _notify(key: str, message: str, *, interval: float) -> bool:
     """Rate limit across processes; never send raw health measurements."""
     folder = state_home()
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -301,8 +311,12 @@ def notify(key: str, message: str, *, interval: float = 21600) -> bool:
         data = json.loads(path.read_text()) if path.exists() else {}
         now = time.time()
         previous = data.get(key)
-        if previous is not None and 0 <= now - previous < interval:
+        if previous is not None and now - previous < interval:
             return False
+        # Reserve durably before delivery: a full disk must not cause repeat popups.
+        existed = path.exists()
+        reserved = {**data, key: now}
+        atomic_json(path, reserved)
         try:
             result = subprocess.run(
                 ["notify-send", "--app-name=Pulso", "--", load_settings().name, message],
@@ -310,13 +324,20 @@ def notify(key: str, message: str, *, interval: float = 21600) -> bool:
                 timeout=5,
                 check=False,
             )
-        except (OSError, subprocess.TimeoutExpired):
+        except subprocess.TimeoutExpired:
+            # Delivery is ambiguous: notify-send may already have posted to D-Bus.
+            # Keep the reservation to preserve the at-most-once reminder policy.
             return False
-        if result.returncode:
-            return False
-        data[key] = now
-        atomic_json(path, data)
-        return True
+        except OSError:
+            delivered = False
+        else:
+            delivered = result.returncode == 0
+        if not delivered:
+            if existed:
+                atomic_json(path, data)
+            else:
+                path.unlink(missing_ok=True)
+        return delivered
 
 
 def battery_observation(conn: sqlite3.Connection, device_id: int) -> tuple[float, float] | None:
@@ -345,10 +366,11 @@ def collection_status(conn: sqlite3.Connection) -> dict[str, Any]:
         (target, target),
     ).fetchone()
     device_id = device[0] if device else -1
-    last = conn.execute(
-        "SELECT MAX(finished_ms)/1000 FROM sync_attempts WHERE outcome='complete' AND device_id=?",
+    last_complete_ms = conn.execute(
+        "SELECT MAX(finished_ms) FROM sync_attempts WHERE outcome='complete' AND device_id=?",
         (device_id,),
     ).fetchone()[0]
+    last = None if last_complete_ms is None else last_complete_ms // 1000
     charge, received = battery_observation(conn, device_id) or (None, None)
     try:
         watch = systemctl("is-active", "pulso-watch.service") == "active"
@@ -375,6 +397,10 @@ def collection_status(conn: sqlite3.Connection) -> dict[str, Any]:
     return {
         "name": settings.name,
         "last_success_at": last,
+        **sync_freshness(
+            None if target is None or last_complete_ms is None else last_complete_ms / 1000,
+            time.time(),
+        ),
         "watch_running": watch,
         "watch_reason": watch_reason,
         "next_sync": next_sync or None,
@@ -394,13 +420,13 @@ def collection_status(conn: sqlite3.Connection) -> dict[str, Any]:
 
 def check_notifications(conn: sqlite3.Connection) -> None:
     status = collection_status(conn)
-    last = status["last_success_at"]
-    configured = config_home() / "pulso/config.json"
-    since = (
-        last if last is not None else configured.stat().st_mtime if configured.exists() else None
-    )
-    if since is not None and time.time() - since > 86400:
-        notify("stale", "No successful history sync for more than 24 hours.")
+    if status["sync_overdue"]:
+        hours = int(status["hours_since_complete_sync"])
+        notify(
+            "stale",
+            f"Pulso: la pulsera lleva {hours} h sin sincronizar del todo. Acércala al PC.",
+            interval=SYNC_REMINDER_INTERVAL_S,
+        )
     if (
         status["battery_pct"] is not None
         and status["battery_pct"] <= 20

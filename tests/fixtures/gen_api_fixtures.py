@@ -1455,6 +1455,9 @@ SCHEMAS: dict[str, Schema] = {
     "CollectionStatus": obj(
         {
             "name": STR,
+            "sync_overdue": BOOL,
+            "hours_since_complete_sync": null(NUM),
+            "sync_freshness_reason": null(STR),
             "last_success_at": null(INT),
             "watch_running": BOOL,
             "watch_reason": null(STR),
@@ -1479,6 +1482,9 @@ SCHEMAS: dict[str, Schema] = {
             "last_success_at": F(null(INT), "Unix seconds UTC of the last successful run."),
             "history": F(arr(ref("SyncRun")), "Last 10 runs, newest first."),
             "collection": ref("CollectionStatus"),
+            "sync_overdue": BOOL,
+            "hours_since_complete_sync": null(NUM),
+            "sync_freshness_reason": null(STR),
         }
     ),
     "SyncRequest": obj(
@@ -4709,9 +4715,15 @@ def fixtures() -> list[FixtureSpec]:
         "progress_pct": None,
         "current": None,
         "last_success_at": runs[0]["finished_at"],
+        "sync_overdue": False,
+        "hours_since_complete_sync": None,
+        "sync_freshness_reason": "no_complete_sync",
         "history": runs,
         "collection": {
             "name": "Test strap",
+            "sync_overdue": False,
+            "hours_since_complete_sync": None,
+            "sync_freshness_reason": "no_complete_sync",
             "last_success_at": None,
             "watch_running": False,
             "watch_reason": "Not configured",

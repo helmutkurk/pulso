@@ -15,6 +15,7 @@ import { Sparkline } from '../components/Sparkline'
 import { StatTile } from '../components/StatTile'
 import { StressStrip } from '../components/StressStrip'
 import { NextAlarm } from '../components/NextAlarm'
+import { SyncOverdue } from '../components/SyncOverdue'
 import { SyncStatus } from '../components/SyncStatus'
 import { useExplainer } from '../components/explainerContext'
 import { EmptyNote, EmptyState } from '../components/states'
@@ -314,6 +315,7 @@ export function Today() {
 
   return (
     <div className={styles.page}>
+      <SyncOverdue />
       <Async state={dayState} retry={retryDay} skeletonHeight={320}>
         {(day) =>
           !day.has_data ? (

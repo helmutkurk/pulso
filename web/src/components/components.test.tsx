@@ -150,7 +150,7 @@ describe('helpers', () => {
     expect(zoneIndexFor(199, b)).toBe(4)
   })
   it('derives sync states from status and time', () => {
-    const base: SyncStatus = { collection: syncIdle.collection, state: 'idle', progress_pct: null, current: null, last_success_at: 1000, history: [] }
+    const base: SyncStatus = { ...syncIdle, collection: syncIdle.collection, state: 'idle', progress_pct: null, current: null, last_success_at: 1000, history: [] }
     expect(deriveSync(base, 1000 + 240)).toEqual({ kind: 'synced', text: 'Synced 4 min ago' })
     expect(deriveSync(base, 1000 + 2 * 86400).kind).toBe('stale')
     expect(deriveSync({ ...base, state: 'running', progress_pct: 62 }, 5000).text).toBe('Syncing… 62 %')

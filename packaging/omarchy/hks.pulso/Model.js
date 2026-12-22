@@ -3,6 +3,8 @@
 
 var STALE_MS = 120000;
 var HR_FRESH_MS = 30000;
+// Keep aligned with pulso.sync_freshness: preventive daily reminder, not buffer capacity.
+var SYNC_OVERDUE_HOURS = 24;
 
 var PHASES = {
     live: "Conectada, midiendo en vivo",
@@ -169,15 +171,38 @@ function dayBlock(listing, today) {
     return null;
 }
 
-function tooltip(live, status, now) {
+function overdueNote(live, status, now, statusObservedMs) {
+    var source = phaseOf(live, now) !== "watcher_off" && typeof live.sync_overdue === "boolean" ? live : status;
+    // A complete timestamp stays meaningful after the watcher stops. Prefer the
+    // API when available; otherwise age the retained timestamp just as the API does.
+    if (!source && live) source = live;
+    var hours = source ? num(source.hours_since_complete_sync) : null;
+    var overdue = source && source.sync_overdue === true;
+    if (source && source === live && num(live.last_complete_sync_ms) !== null) {
+        hours = (now - live.last_complete_sync_ms) / 3600000;
+        overdue = hours > SYNC_OVERDUE_HOURS;
+    }
+    if (source && source === status && hours !== null && num(statusObservedMs) !== null) {
+        hours += Math.max(0, now - statusObservedMs) / 3600000;
+        overdue = hours > SYNC_OVERDUE_HOURS;
+    }
+    if (!overdue || hours === null || hours < 0)
+        return "";
+    return "La pulsera lleva " + Math.floor(hours)
+        + " h sin sincronizar del todo. Acércala al PC.";
+}
+
+function tooltip(live, status, now, statusObservedMs) {
     var phase = phaseOf(live, now);
     var lines = ["Pulso · " + deviceName(live, status), phaseLabel(phase)];
     connectionRows(live, status, now).forEach(function (row) {
         if (row.label === "Batería" || row.label === "Última sincronización" || row.label === "Pulso")
             lines.push(row.label + ": " + row.value);
     });
+    var overdue = overdueNote(live, status, now, statusObservedMs);
+    if (overdue) lines.push(overdue);
     return lines.join("\n");
 }
 
 if (typeof module !== "undefined")
-    module.exports = { plain, parseLive, phaseOf, phaseLabel, connectionRows, deviceName, dayBlock, tooltip, outcomeNote };
+    module.exports = { overdueNote, plain, parseLive, phaseOf, phaseLabel, connectionRows, deviceName, dayBlock, tooltip, outcomeNote };

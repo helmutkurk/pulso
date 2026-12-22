@@ -10,6 +10,8 @@ const value = (rows, label) => rows.find((r) => r.label === label)?.value;
 test("missing, broken or stale state reads as watcher off", () => {
     assert.equal(m.parseLive("not json"), null);
     assert.equal(m.phaseOf(null, NOW), "watcher_off");
+    assert.equal(m.overdueNote(null, null, NOW), "");
+    assert.match(m.tooltip(null, null, NOW), /Sin estado del vigilante/);
     assert.equal(m.phaseOf(live({ updated_ms: NOW - 121_000 }), NOW), "watcher_off");
     assert.equal(m.phaseOf(live(), NOW), "live");
 });
@@ -48,4 +50,46 @@ test("the newest day with data is shown, with unavailable values named", () => {
     assert.equal(block.title, "Último día con datos: 1 ene");
     assert.deepEqual(block.rows.map((r) => r.value), ["no disponible", "7,3", "7 h 11 min", "30 min"]);
     assert.equal(m.dayBlock({ days: [] }, "2030-01-02"), null);
+});
+
+
+test("overdue warning survives partial sync and uses the API when watcher is stale", () => {
+    const overdue = live({sync_overdue: true, hours_since_complete_sync: 48.7, last_sync_outcome: "partial"});
+    assert.match(m.overdueNote(overdue, null, NOW), /48 h/);
+    assert.match(m.tooltip(overdue, null, NOW), /Acércala al PC/);
+    const api = {sync_overdue: true, hours_since_complete_sync: 50};
+    assert.match(m.overdueNote({...overdue, updated_ms: NOW - 121000}, api, NOW), /50 h/);
+    assert.equal(m.overdueNote(live({sync_overdue: false}), api, NOW), "");
+    assert.equal(m.overdueNote(live(), null, NOW), "");
+    assert.equal(m.overdueNote(null, {sync_overdue: false, hours_since_complete_sync: null}, NOW), "");
+});
+
+
+test("retained complete time ages without the API and clears for a newer API completion", () => {
+    const old = live({ updated_ms: NOW - 121000, last_complete_sync_ms: NOW - 49 * 3600000,
+        sync_overdue: false, hours_since_complete_sync: 23 });
+    assert.match(m.overdueNote(old, null, NOW), /49 h/);
+    assert.equal(m.overdueNote(old, {sync_overdue: false, hours_since_complete_sync: 0}, NOW), "");
+    assert.equal(m.overdueNote(live({last_complete_sync_ms: NOW + 1000}), null, NOW), "");
+});
+
+test("only the complete timestamp controls the daily boundary", () => {
+    const snapshot = live({
+        last_complete_sync_ms: NOW - 24 * 3600000,
+        last_sync_ms: NOW,
+        last_sync_outcome: "no_ack_boundary",
+        sync_overdue: false,
+        hours_since_complete_sync: 24
+    });
+    assert.equal(m.overdueNote(snapshot, null, NOW), "");
+    assert.match(m.overdueNote(snapshot, null, NOW + 1000), /24 h/);
+});
+
+
+test("cached API freshness keeps aging after the popup closes", () => {
+    const api = {sync_overdue: false, hours_since_complete_sync: 24};
+    assert.equal(m.overdueNote(null, api, NOW, NOW), "");
+    assert.match(m.overdueNote(null, api, NOW + 3600000, NOW), /25 h/);
+    assert.match(m.tooltip(null, api, NOW + 3600000, NOW), /25 h/);
+    assert.equal(m.overdueNote(null, {sync_overdue: false, hours_since_complete_sync: null}, NOW + 3600000, NOW), "");
 });

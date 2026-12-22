@@ -14,6 +14,7 @@ from pydantic import TypeAdapter
 from pulso.api.errors import ApiProblem
 from pulso.live_state import SCHEMA, LiveSnapshot
 from pulso.operations import live_path, live_wanted_path, touch
+from pulso.sync_freshness import sync_freshness
 
 STALE_AFTER_S = 120
 INTERVAL_S = 1.0
@@ -53,6 +54,8 @@ def status() -> dict[str, Any]:
     if stale:
         merged.update({key: empty[key] for key in _VOLATILE})
         merged.update(phase="watcher_off", message=_OFF_MESSAGE)
+    complete = merged["last_complete_sync_ms"]
+    merged.update(sync_freshness(None if complete is None else complete / 1000, time.time()))
     return {**merged, "stale": stale}
 
 

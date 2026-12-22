@@ -11,6 +11,10 @@ export interface LiveStatus {
   battery_ms: number | null
   last_sync_ms: number | null
   last_sync_outcome: string | null
+  last_complete_sync_ms: number | null
+  sync_overdue: boolean
+  hours_since_complete_sync: number | null
+  sync_freshness_reason: string | null
   next_sync_ms: number | null
   failures: number
   sync: { chunks: number; backlog_pages: number } | null

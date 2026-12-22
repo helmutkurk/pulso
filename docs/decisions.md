@@ -597,3 +597,26 @@ amounts, weekday/overlapping-habit confounding and serial dependence; use fixed 
 or a simple prespecified method without tuning on displayed nights. Repeated nights
 from one owner cannot support subject-held-out validation or a population claim;
 a ten-night gate is a display convention, not evidence of reliability or causality.
+
+## 2026-12-22 — Complete-sync reminders
+
+Use the latest durable `complete` attempt for the configured strap as the reminder
+clock. Keep age unknown when no such attempt exists or its timestamp is in the future;
+partial and no-ack attempts cannot reset it. A preventive 24 h threshold gives the owner
+time to bring the strap near the PC. Possible history-buffer overwrite is an inference,
+not a measured capacity or evidence that 24 h causes data loss.
+
+Publish additive schema-1 freshness fields, recomputing their age on every watcher
+heartbeat and API read. Show a warning in Overview, Data & Sync and the bar; keep the
+web app's English and the bar/desktop notifications' Spanish. The bar uses amber for
+overdue and retains error colour for actual connection errors.
+
+Rate-limit optional desktop reminders across processes/restarts to one per 12 h with
+a locked local ledger, reserving before delivery. Missing notification support or ledger
+failures must not interrupt collection. Send one catch-up notice when the watcher
+observes a new completion after a gap over 24 h; startup establishes a baseline without
+replaying old completions. The CLI and web sync job share the catch-up notification key
+with the watcher so manual completions also send only one notice, including when the
+watcher is stopped. Suppress generic background completion popups to avoid a second notice for
+the same sync. Sync scheduling, strap commands and ACK logic stay as before.
+Reversal: remove the reminders and their display fields; no database migration.
