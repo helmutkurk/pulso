@@ -172,7 +172,10 @@ function dayBlock(listing, today) {
 }
 
 function overdueNote(live, status, now, statusObservedMs) {
-    var source = phaseOf(live, now) !== "watcher_off" && typeof live.sync_overdue === "boolean" ? live : status;
+    // The watcher only knows the clock after its first refresh (or an older watcher never
+    // publishes it): without a timestamp, fall back to the API's database answer.
+    var source = phaseOf(live, now) !== "watcher_off" && typeof live.sync_overdue === "boolean"
+        && num(live.last_complete_sync_ms) !== null ? live : status;
     // A complete timestamp stays meaningful after the watcher stops. Prefer the
     // API when available; otherwise age the retained timestamp just as the API does.
     if (!source && live) source = live;
@@ -222,10 +225,11 @@ function gauges(summary) {
     ].map(function(spec) {
         var metric = summary && summary.metrics ? summary.metrics[spec[1]] : null;
         var value = metric ? num(metric.value) : null;
-        if (value !== null && (value < 0 || value > spec[2] || metric.quality === "insufficient")) value = null;
+        // API quality vocabulary: ok | low | insufficient | unsupported (no high/medium).
+        if (value !== null && (value < 0 || value > spec[2] || (metric.quality !== "ok" && metric.quality !== "low"))) value = null;
         return { label: spec[0], value: value, fraction: value === null ? 0 : value / spec[2],
             text: value === null ? "sin dato" : (spec[2] === 21 ? decimal(value) : Math.round(value)) + spec[3],
-            color: spec[4], quality: value === null ? "sin dato" : metric.quality === "high" ? "alta" : metric.quality === "medium" ? "media" : "baja" };
+            color: spec[4], quality: value === null ? "sin dato" : metric.quality === "ok" ? "buena" : "baja" };
     });
 }
 

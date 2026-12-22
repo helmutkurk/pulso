@@ -311,7 +311,8 @@ def _notify(key: str, message: str, *, interval: float) -> bool:
         data = json.loads(path.read_text()) if path.exists() else {}
         now = time.time()
         previous = data.get(key)
-        if previous is not None and now - previous < interval:
+        # A small clock rollback still suppresses; a far-future entry must not mute forever.
+        if previous is not None and abs(now - previous) < interval:
             return False
         # Reserve durably before delivery: a full disk must not cause repeat popups.
         existed = path.exists()

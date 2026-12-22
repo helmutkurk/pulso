@@ -36,7 +36,8 @@ def view(conn: sqlite3.Connection, day: date) -> dict[str, Any]:
     candidates = {d for d in days if rows.get(d, {}).get("has_data")}
     answers = {d: journal.habits(conn, (d - timedelta(days=1)).isoformat()) for d in candidates}
     yes = {d: {h["name"] for h in habits if h["answer"] is True} for d, habits in answers.items()}
-    varying = varying_yes_habits(list(yes.values()))
+    no = [{h["name"] for h in habits if h["answer"] is False} for habits in answers.values()]
+    varying = varying_yes_habits(list(yes.values()), no)
     excluded = {d for d in candidates if yes[d] & varying}
     unknown = sum(
         not habits or any(h["answer"] is None for h in habits) for habits in answers.values()

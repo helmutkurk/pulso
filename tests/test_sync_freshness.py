@@ -183,6 +183,10 @@ def test_reminder_ledger_survives_restart_and_clock_rollback(
     clock.return_value = 200000 + SYNC_REMINDER_INTERVAL_S
     assert _NOTIFY("stale", "Reminder", interval=SYNC_REMINDER_INTERVAL_S)
     assert send.call_count == 2
+    # A ledger written under a wrong, far-future clock mutes one interval at most.
+    ledger.write_text(json.dumps({"stale": 10**10}))
+    assert _NOTIFY("stale", "Reminder", interval=SYNC_REMINDER_INTERVAL_S)
+    assert send.call_count == 3
 
 
 def test_optional_notification_transport_can_recover(

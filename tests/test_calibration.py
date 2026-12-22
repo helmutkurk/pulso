@@ -98,6 +98,24 @@ def test_api_and_night_use_same_reference(tmp_path: Path) -> None:
 
 
 def test_daily_yes_and_selected_evening_contrast() -> None:
-    assert varying_yes_habits([{"Daily", "Alcohol"}, {"Daily"}]) == {"Alcohol"}
-    assert varying_yes_habits([set(), set()], {"Alcohol"}) == {"Alcohol"}
-    assert varying_yes_habits([], {"Alcohol"}) == set()
+    no_alcohol = [set(), {"Alcohol"}]
+    assert varying_yes_habits([{"Daily", "Alcohol"}, {"Daily"}], no_alcohol) == {"Alcohol"}
+    assert varying_yes_habits([set(), set()], no_alcohol, {"Alcohol"}) == {"Alcohol"}
+    assert varying_yes_habits([], [], {"Alcohol"}) == set()
+    # An unanswered evening is unknown, never a No: a daily habit stays non-varying.
+    assert varying_yes_habits([{"Daily"}, set()], [set(), set()]) == set()
+
+
+def test_missing_journal_evening_does_not_exclude_daily_habit(tmp_path: Path) -> None:
+    conn = connect(tmp_path / "gaps.db")
+    seed(conn, range(1, 15))
+    journal.add(conn, "Daily")
+    for offset in range(1, 15):
+        if offset % 5:
+            journal.answer(conn, (DAY - timedelta(days=offset + 1)).isoformat(), 1, True)
+    data = view(conn, DAY)
+    assert data["excluded_habits"] == []
+    assert data["excluded_nights"] == 0
+    assert data["unknown_journal_nights"] == 2
+    assert data["items"][0]["n"] == 14
+    conn.close()

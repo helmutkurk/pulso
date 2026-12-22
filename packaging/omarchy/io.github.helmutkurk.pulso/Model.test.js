@@ -59,7 +59,9 @@ test("overdue warning survives partial sync and uses the API when watcher is sta
     assert.match(m.tooltip(overdue, null, NOW), /Acércala al PC/);
     const api = {sync_overdue: true, hours_since_complete_sync: 50};
     assert.match(m.overdueNote({...overdue, updated_ms: NOW - 121000}, api, NOW), /50 h/);
-    assert.equal(m.overdueNote(live({sync_overdue: false}), api, NOW), "");
+    assert.equal(m.overdueNote(live({sync_overdue: false, last_complete_sync_ms: NOW - 3600000}), api, NOW), "");
+    // A fresh watcher without a complete-sync timestamp knows nothing: the API decides.
+    assert.match(m.overdueNote(live({sync_overdue: false, last_complete_sync_ms: null}), api, NOW), /50 h/);
     assert.equal(m.overdueNote(live(), null, NOW), "");
     assert.equal(m.overdueNote(null, {sync_overdue: false, hours_since_complete_sync: null}, NOW), "");
 });
@@ -106,6 +108,11 @@ test("rings use estimate metrics only, keep zero and hide invalid values", () =>
     assert.equal(m.recoveryLabel(summary({ readiness_score: 90 }), true), "");
     assert.equal(m.recoveryLabel(summary({ recovery_estimate: 101 }), true), "");
     assert.equal(m.recoveryLabel(summary({ recovery_estimate: NaN }), true), "");
+    assert.deepEqual(m.gauges(day).map(g => g.quality), ["baja", "baja", "baja"]);
+    day.metrics.sleep_performance_estimate.quality = "ok";
+    assert.equal(m.gauges(day)[2].quality, "buena");
+    day.metrics.day_strain_estimate.quality = "unsupported";
+    assert.equal(m.gauges(day)[1].text, "sin dato");
     day.metrics.recovery_estimate.quality = "insufficient";
     assert.equal(m.recoveryLabel(day, true), "");
 });

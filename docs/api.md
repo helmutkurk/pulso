@@ -225,7 +225,7 @@ confirmation and removes all stored data and computed metrics.
 
 | Method, path | Query / body | Response | Fixture |
 |---|---|---|---|
-| `GET /api/days` | `from`, `to` (dates; default last 30 days incl. today; max 400); `latest=true` selects only the latest stored day with data, overriding the range | [`DayList`](#daylist) | `days` |
+| `GET /api/days` | `from`, `to` (dates; default last 30 days incl. today; max 400); `latest=true` selects only the latest stored day with data, overriding the range (with no such day the requested or default range is returned, every `has_data` false) | [`DayList`](#daylist) | `days` |
 | `GET /api/days/{date}` | – | [`DaySummary`](#daysummary): all daily metrics, quality, reasons, workouts, zones, insights | `day_2024-01-29` (complete), `day_2024-01-30` (in progress), `day_2024-01-18` (no data), `day_2024-01-12` (short wear) |
 | `GET /api/metrics` | – | [`MetricCatalogue`](#metriccatalogue) | `metrics_catalogue` |
 | `GET /api/metrics/{metric_id}` | – | [`MetricInfo`](#metricinfo) | `metric_readiness_score` |

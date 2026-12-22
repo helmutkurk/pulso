@@ -30,13 +30,16 @@ def _eligible(metric: dict[str, Any]) -> bool:
 
 
 def varying_yes_habits(
-    yes_by_night: list[set[str]], current_yes: set[str] | None = None
+    yes_by_night: list[set[str]],
+    no_by_night: list[set[str]],
+    current_yes: set[str] | None = None,
 ) -> set[str]:
-    """Yes contrasts; optionally restrict names to the selected evening's Yes answers."""
-    if not yes_by_night:
-        return set()
-    names = set.union(set(), *yes_by_night) if current_yes is None else current_yes
-    return names - set.intersection(*yes_by_night)
+    """Yes habits with an explicit No on some candidate evening; unknown is never a No.
+
+    Optionally restrict names to the selected evening's Yes answers.
+    """
+    names = set().union(*yes_by_night) if current_yes is None else current_yes
+    return {name for name in names if any(name in no for no in no_by_night)}
 
 
 def view(conn: sqlite3.Connection, day: date, today: date) -> dict[str, Any]:
@@ -59,7 +62,7 @@ def view(conn: sqlite3.Connection, day: date, today: date) -> dict[str, Any]:
     ]
     # A "yes" habit that varies between nights splits them: nights after an evening with it
     # are not a comparison. A habit answered yes on every candidate evening (e.g. a daily
-    # habit) gives no contrast and excludes nothing.
+    # habit) gives no contrast and excludes nothing; an unanswered evening is not a "no".
     yes_tonight = {h["name"] for h in habits if h["answer"]}
     candidates = [
         stamp
@@ -68,17 +71,15 @@ def view(conn: sqlite3.Connection, day: date, today: date) -> dict[str, Any]:
         and stamp != day.isoformat()
         and entry.get("has_data")
     ]
-    yes_by_night = {
-        stamp: {
-            h["name"]
-            for h in journal.habits(
-                conn, (date.fromisoformat(stamp) - timedelta(days=1)).isoformat()
-            )
-            if h["answer"]
-        }
+    answers = {
+        stamp: journal.habits(conn, (date.fromisoformat(stamp) - timedelta(days=1)).isoformat())
         for stamp in candidates
     }
-    same = varying_yes_habits(list(yes_by_night.values()), yes_tonight)
+    yes_by_night = {
+        stamp: {h["name"] for h in night if h["answer"] is True} for stamp, night in answers.items()
+    }
+    no_by_night = [{h["name"] for h in night if h["answer"] is False} for night in answers.values()]
+    same = varying_yes_habits(list(yes_by_night.values()), no_by_night, yes_tonight)
     excluded = {stamp for stamp, yes in yes_by_night.items() if yes & same}
     comparison = {}
     for key in METRICS:

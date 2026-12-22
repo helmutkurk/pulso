@@ -589,6 +589,9 @@ quantity's unit snapshot; Alcohol always uses 10 g ethanol standard drinks. The 
 uses the estimate in science.md §16.1. Unknown answers remove the dated entry; No
 clears its amount. Missing quantity stays unknown. Existing binary comparisons stay
 binary, with a three-comparable-night minimum in night context.
+Downgrade: older Pulso refuses schema 14 ("newer than this Pulso"). Restore the pre-merge
+backup, or, to keep newer data, set `PRAGMA user_version = 13`: the three added columns are
+nullable and ignored by older code (amounts then go stale if an older build edits answers).
 
 Proposal, not implemented: once at least 10 drinking nights with known amounts and
 eligible next-night outcomes exist, pre-register a descriptive personal dose-response

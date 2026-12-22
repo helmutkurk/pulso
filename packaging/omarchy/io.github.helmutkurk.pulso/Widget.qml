@@ -157,7 +157,7 @@ Ui.BarWidget {
         request.setRequestHeader("Content-Type", "application/json");
         // Confirm blocks to the strap only if automatic collection, which already does, is on.
         request.send(JSON.stringify({
-            ack: syncStatus.collection.watch_running === true
+            ack: !!(syncStatus && syncStatus.collection && syncStatus.collection.watch_running === true)
         }));
     }
 

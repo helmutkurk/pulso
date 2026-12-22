@@ -2572,9 +2572,11 @@ middle half is not a confidence interval, target, diagnostic threshold or causal
 No model is fitted and no evaluation or parameter tuning is performed.
 
 Reuse night-context validity (finite stored values, quality ok/low, has_data). A habit
-answered Yes on some but not all candidate evenings excludes nights after Yes from this
-reference, whether or not D has that habit. Daily Yes habits exclude nothing. Unknown
-answers remain unknown and are included, never relabelled No; report their count. Multiple
+answered Yes on some candidate evenings and explicitly No on others excludes nights after
+Yes from this reference, whether or not D has that habit. Daily Yes habits exclude nothing,
+also when some evenings are unanswered. Unknown answers remain unknown and are included,
+never relabelled No (nor used as the contrast that makes a habit varying); report their
+count. Night context uses the same explicit-No contrast for the selected evening's Yes habits. Multiple
 varying habits use the union of exclusions. Night metrics use evening D-1; daytime resting
 HR uses the same previous-evening convention, and only completed days enter its reference.
 Report all stored valid observations separately from eligible observations in the window.
