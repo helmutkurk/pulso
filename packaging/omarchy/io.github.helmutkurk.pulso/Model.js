@@ -220,7 +220,7 @@ function latestDay(listing) {
 function gauges(summary) {
     return [
         ["Recuperación", "recovery_estimate", 100, " %", "#83c99a"],
-        ["Esfuerzo", "day_strain_estimate", 21, " / 21", "#eec372"],
+        ["Esfuerzo /21", "day_strain_estimate", 21, "", "#eec372"],
         ["Sueño", "sleep_performance_estimate", 100, " %", "#93b6ee"]
     ].map(function(spec) {
         var metric = summary && summary.metrics ? summary.metrics[spec[1]] : null;
@@ -229,7 +229,7 @@ function gauges(summary) {
         if (value !== null && (value < 0 || value > spec[2] || (metric.quality !== "ok" && metric.quality !== "low"))) value = null;
         return { label: spec[0], value: value, fraction: value === null ? 0 : value / spec[2],
             text: value === null ? "sin dato" : (spec[2] === 21 ? decimal(value) : Math.round(value)) + spec[3],
-            color: spec[4], quality: value === null ? "sin dato" : metric.quality === "ok" ? "buena" : "baja" };
+            color: spec[4], quality: value === null ? "sin dato" : metric.quality === "ok" ? "est. buena" : "est. baja" };
     });
 }
 

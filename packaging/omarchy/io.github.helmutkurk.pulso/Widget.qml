@@ -349,7 +349,7 @@ Ui.BarWidget {
                                 horizontalAlignment: Text.AlignHCenter
                             }
                             Line {
-                                text: "estimación · " + gauge.modelData.quality
+                                text: gauge.modelData.quality
                                 font.pixelSize: Style.font.body * 0.8
                                 horizontalAlignment: Text.AlignHCenter
                             }

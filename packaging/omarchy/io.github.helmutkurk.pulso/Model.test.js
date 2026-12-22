@@ -102,15 +102,15 @@ const summary = (values = {}) => ({ metrics: Object.fromEntries(
 test("rings use estimate metrics only, keep zero and hide invalid values", () => {
     assert.deepEqual(m.gauges(null).map(g => g.text), ["sin dato", "sin dato", "sin dato"]);
     const day = summary({ recovery_estimate: 15, day_strain_estimate: 0, sleep_performance_estimate: 81 });
-    assert.deepEqual(m.gauges(day).map(g => g.text), ["15 %", "0,0 / 21", "81 %"]);
+    assert.deepEqual(m.gauges(day).map(g => g.text), ["15 %", "0,0", "81 %"]);
     assert.equal(m.recoveryLabel(day, true), "15 %");
     assert.equal(m.recoveryLabel(day, false), "");
     assert.equal(m.recoveryLabel(summary({ readiness_score: 90 }), true), "");
     assert.equal(m.recoveryLabel(summary({ recovery_estimate: 101 }), true), "");
     assert.equal(m.recoveryLabel(summary({ recovery_estimate: NaN }), true), "");
-    assert.deepEqual(m.gauges(day).map(g => g.quality), ["baja", "baja", "baja"]);
+    assert.deepEqual(m.gauges(day).map(g => g.quality), ["est. baja", "est. baja", "est. baja"]);
     day.metrics.sleep_performance_estimate.quality = "ok";
-    assert.equal(m.gauges(day)[2].quality, "buena");
+    assert.equal(m.gauges(day)[2].quality, "est. buena");
     day.metrics.day_strain_estimate.quality = "unsupported";
     assert.equal(m.gauges(day)[1].text, "sin dato");
     day.metrics.recovery_estimate.quality = "insufficient";
