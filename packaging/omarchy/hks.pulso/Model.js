@@ -205,4 +205,65 @@ function tooltip(live, status, now, statusObservedMs) {
 }
 
 if (typeof module !== "undefined")
-    module.exports = { overdueNote, plain, parseLive, phaseOf, phaseLabel, connectionRows, deviceName, dayBlock, tooltip, outcomeNote };
+    module.exports = { latestDay, gauges, recoveryLabel, hrChart, wristLabel, canBuzz, buzzNote,  overdueNote, plain, parseLive, phaseOf, phaseLabel, connectionRows, deviceName, dayBlock, tooltip, outcomeNote };
+
+function latestDay(listing) {
+    var days = listing && Array.isArray(listing.days) ? listing.days : [];
+    return days.filter(function(d) {
+        return d && d.has_data === true && /^\d{4}-\d\d-\d\d$/.test(d.date);
+    }).sort(function(a, b) { return b.date.localeCompare(a.date); })[0] || null;
+}
+
+function gauges(summary) {
+    return [
+        ["Recuperación", "recovery_estimate", 100, " %", "#83c99a"],
+        ["Esfuerzo", "day_strain_estimate", 21, " / 21", "#eec372"],
+        ["Sueño", "sleep_performance_estimate", 100, " %", "#93b6ee"]
+    ].map(function(spec) {
+        var metric = summary && summary.metrics ? summary.metrics[spec[1]] : null;
+        var value = metric ? num(metric.value) : null;
+        if (value !== null && (value < 0 || value > spec[2] || metric.quality === "insufficient")) value = null;
+        return { label: spec[0], value: value, fraction: value === null ? 0 : value / spec[2],
+            text: value === null ? "sin dato" : (spec[2] === 21 ? decimal(value) : Math.round(value)) + spec[3],
+            color: spec[4], quality: value === null ? "sin dato" : metric.quality === "high" ? "alta" : metric.quality === "medium" ? "media" : "baja" };
+    });
+}
+
+function recoveryLabel(summary, enabled) {
+    return enabled === false || gauges(summary)[0].value === null ? "" : gauges(summary)[0].text;
+}
+
+// Explicit epoch window works across midnight and profile/system timezone differences.
+// Keep gaps: a missing minute must never become an interpolated observation.
+function hrChart(series, now) {
+    var points = series && series.points;
+    var result = [];
+    if (!points || !Array.isArray(points.t) || !Array.isArray(points.bpm)) return result;
+    var end = Math.floor(now / 1000), start = end - 21600;
+    for (var i = 0; i < Math.min(points.t.length, points.bpm.length, 1500); i++) {
+        var t = num(points.t[i]), bpm = num(points.bpm[i]);
+        if (t === null || t < start || t > end) continue;
+        result.push({ x: (t - start) / 21600, y: bpm !== null && bpm >= 20 && bpm <= 250 ? bpm : null });
+    }
+    return result;
+}
+
+function wristLabel(wrist, now) {
+    var at = wrist ? num(wrist.event_at) : null;
+    if (!wrist || ["on", "off"].indexOf(wrist.state) === -1 || at === null || at * 1000 > now)
+        return "Muñeca: sin dato · según la última sincronización";
+    return (wrist.state === "on" ? "En la muñeca" : "Quitada") + " · " + ago(at * 1000, now)
+        + " · según la última sincronización";
+}
+
+function canBuzz(status, now, observedMs) {
+    return !!(status && status.stale === false && num(status.updated_ms) !== null
+        && now - status.updated_ms >= 0 && now - status.updated_ms <= STALE_MS
+        && now - observedMs <= 30000 && ["visible", "live"].indexOf(status.phase) !== -1);
+}
+
+function buzzNote(body, status) {
+    return status === 200 && body && body.ok === true ? "Vibración enviada."
+        : status === 409 ? "Pulsera ocupada o sin configurar. Inténtalo después."
+        : "No se pudo confirmar la vibración. Acerca la pulsera e inténtalo de nuevo.";
+}

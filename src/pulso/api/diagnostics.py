@@ -165,3 +165,24 @@ def ledger(conn: sqlite3.Connection, device: str) -> dict[str, Any]:
             item["boundaries"].append(entry)
         attempts.append(item)
     return {"attempts": attempts}
+
+
+def wrist(conn: sqlite3.Connection, device: str) -> dict[str, Any]:
+    """Last retained wrist transition, never a claim about current wear."""
+    number = device_number(device)
+    if conn.execute("SELECT 1 FROM devices WHERE id = ?", (number,)).fetchone() is None:
+        raise ApiProblem(404, "not_found", "No such device.")
+    row = conn.execute(
+        "SELECT event_number, unix FROM events WHERE device_id = ? "
+        "AND event_number IN (9, 10) AND truncated = 0 AND unix >= 1420070400 "
+        "AND unix <= CAST(strftime('%s', 'now') AS INTEGER) "
+        "ORDER BY unix DESC, raw_frame_id DESC LIMIT 1",
+        (number,),
+    ).fetchone()
+    return {
+        "device_id": device,
+        "state": None if row is None else "on" if row[0] == 9 else "off",
+        "event_at": None if row is None else row[1],
+        "as_of": "last_sync",
+        "reason": "No retained wrist event." if row is None else None,
+    }

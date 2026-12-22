@@ -11,11 +11,40 @@ The tooltip and popup show elapsed hours and ask to bring the strap near the PC 
 Partial attempts do not clear this warning. Older schema-1 writers remain supported; the local API
 fills freshness when the watcher is stale or absent. Amber is distinct from urgent/error red.
 
-It reads `$XDG_STATE_HOME/pulso/live.json` (written by `pulso watch`) every 5 s, and the local API
-on `127.0.0.1:8765` while the popup is open. It also checks sync status at startup and every 30 s
-when watcher freshness is unavailable. It never asks for live streaming and never talks to
-the strap. «Sincronizar ahora» appears only when the server can read its data; it confirms received
-blocks to the strap (`ack`) only if the automatic watcher, which already does, is running.
+The widget reads only the local API at `127.0.0.1:8765`: passive `live/status`, `sync/status`
+and `days?latest=true` at startup and every 30 s (5 s during sync), plus the latest day's summary.
+The popup also requests stored HR, devices and the selected device's wrist event. No SSE,
+`live-wanted` heartbeat, direct BLE, or live streaming request is made.
+
+The popup shows, in order:
+
+1. Recovery, day strain (0–21) and sleep performance rings from `recovery_estimate`,
+   `day_strain_estimate` and `sleep_performance_estimate` on the latest stored day with data
+   (including days older than 30 days). These are experimental estimates, with quality and `sin dato` states;
+   zero is a valid observation. No readiness score is substituted for recovery. The date is
+   explicit, even when old. The full method, sources, inputs and limits are in the app's metric
+   detail (`docs/science.md` §§6.9, 8.2c, 9.3). Cardio strain can understate strength work.
+2. Stored HR over the last six hours: 60-second means, missing minutes left as gaps, epoch
+   bounds spanning midnight in one `/days/{day}/hr?from=…&to=…&step=60` request. Axes show lpm
+   and the six-hour window; unavailable data is named explicitly.
+3. «Buscar pulsera»: Spanish confirmation before `POST /api/alarms/test`, which sends one
+   existing short haptic pattern (command 19), without changing an alarm. Disabled during the
+   request or sync, and unless passive API status recently reported `visible` or `live`.
+   Reachability is an observation, not a guarantee; failures and busy responses are explained.
+4. Wrist on/off from `GET /api/devices/{device}/wrist`, always qualified as of the last sync.
+   A device matching the configured name is preferred; otherwise the most recently seen is
+   used. Only retained, complete WRIST_ON/OFF events with nonfuture timestamps count. No
+   event means unknown. This is historical state, not a current wear sensor.
+5. Existing battery, sync, overdue and wear/sleep-duration rows and app/sync actions.
+
+A recovery percentage is also shown beside the always-visible logo when available. Disable it
+in the widget settings, or run `omarchy bar set hks.pulso showRecovery false` (default `true`).
+The manifest declares the boolean setting through Omarchy's `defaults` and `schema`; it is read
+through `BarWidget.setting()`. Values never change the logo opacity.
+
+«Sincronizar ahora» confirms received blocks (`ack`) only if the automatic watcher is running.
+The widget itself never runs a hardware action except through the explicitly clicked local API
+buttons. Closing the popup leaves passive status and bar recovery polling active.
 
 ## Install
 
@@ -33,11 +62,8 @@ Move it with `omarchy bar move hks.pulso --section right`. To remove it, run
 
 Tests: `node --test packaging/omarchy/hks.pulso/Model.test.js`
 
-If both the watcher and API are unavailable, the reminder can still age a retained
-`last_complete_sync_ms` timestamp. A responding API takes precedence over stale watcher data;
-old schema-1 files without freshness fields remain readable with an unknown sync age.
+Cached API age continues advancing between polls, so the overdue reminder crosses the 24 h
+boundary even without a running watcher. A later complete sync clears it; a partial one does not.
 
-Cached API age continues advancing after the popup closes, so the warning can cross the
-24 h boundary even without a running watcher. The plugin fetches sync status at startup
-and every 30 s while the watcher is unavailable or lacks freshness fields, even with the
-popup closed. This also clears the warning after a manual completion without a watcher.
+Backend read-only wrist test: `uv run pytest -q tests/test_api.py -k wrist`.
+No agent validation invokes sync or the haptic endpoint on real hardware.

@@ -225,7 +225,7 @@ confirmation and removes all stored data and computed metrics.
 
 | Method, path | Query / body | Response | Fixture |
 |---|---|---|---|
-| `GET /api/days` | `from`, `to` (dates; default last 30 days incl. today; max 400) | [`DayList`](#daylist) | `days` |
+| `GET /api/days` | `from`, `to` (dates; default last 30 days incl. today; max 400); `latest=true` selects only the latest stored day with data, overriding the range | [`DayList`](#daylist) | `days` |
 | `GET /api/days/{date}` | – | [`DaySummary`](#daysummary): all daily metrics, quality, reasons, workouts, zones, insights | `day_2024-01-29` (complete), `day_2024-01-30` (in progress), `day_2024-01-18` (no data), `day_2024-01-12` (short wear) |
 | `GET /api/metrics` | – | [`MetricCatalogue`](#metriccatalogue) | `metrics_catalogue` |
 | `GET /api/metrics/{metric_id}` | – | [`MetricInfo`](#metricinfo) | `metric_readiness_score` |
@@ -1798,3 +1798,13 @@ Saving recomputes that date synchronously before returning the same representati
 Returns `PersonalCalibration` for the 28 dates preceding the selected local date.
 Counts all prior valid observations separately from eligible window observations;
 includes robust baseline progress, seven-observation usual ranges, and journal exclusions.
+
+### Historical wrist observation
+
+`GET /api/devices/{device}/wrist` accepts a local `device-N` id (404 for an unknown
+device, 422 for a malformed id). It is read-only and returns `device_id`, `state`
+(`on`, `off`, or null), `event_at` (Unix seconds or null), `as_of: "last_sync"`,
+and `reason` (null or an unavailable explanation). Only nontruncated events 9/10
+with timestamps since 2015 and no later than the server clock count. The latest
+event time wins; receive order breaks ties. This reports the last retained wrist
+transition, never current wear or current reachability. It does not contact BLE.

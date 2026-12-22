@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "hks.pulso",
   "name": "Pulso",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Pulso",
-  "description": "Strap connection status and a shortcut to the Pulso app",
+  "description": "Stored health estimates, recent heart rate and strap status through the local Pulso API",
   "kinds": [
     "bar-widget"
   ],
@@ -13,8 +13,19 @@
   },
   "barWidget": {
     "displayName": "Pulso",
-    "description": "Strap connection status and a shortcut to the Pulso app",
+    "description": "Stored health estimates, recent heart rate and strap status through the local Pulso API",
     "category": "Status",
-    "allowMultiple": false
+    "allowMultiple": false,
+    "defaults": {
+      "showRecovery": true
+    },
+    "schema": [
+      {
+        "key": "showRecovery",
+        "type": "boolean",
+        "label": "Mostrar recuperaci\u00f3n junto al logo",
+        "defaultValue": true
+      }
+    ]
   }
 }

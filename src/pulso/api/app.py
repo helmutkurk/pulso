@@ -245,6 +245,10 @@ def create_app(
     def get_devices(ctx: Ctx) -> Json:
         return queries.devices(ctx)
 
+    @app.get("/api/devices/{device}/wrist")
+    def wrist_status(device: str, conn: Db) -> Json:
+        return diagnostics.wrist(conn, device)
+
     @app.get("/api/devices/{device}/research")
     def research(
         device: str,
@@ -317,7 +321,14 @@ def create_app(
         )
 
     @app.get("/api/days")
-    def days(ctx: Ctx, start: From = None, to: str | None = None) -> Json:
+    def days(ctx: Ctx, start: From = None, to: str | None = None, latest: bool = False) -> Json:
+        if latest:
+            last = ctx.conn.execute(
+                "SELECT MAX(date) FROM daily_metrics WHERE family = 'day' "
+                "AND json_extract(metrics, '$.has_data') = 1"
+            ).fetchone()[0]
+            if last is not None:
+                start = to = last
         return queries.day_list(ctx, start, to)
 
     @app.get("/api/calibration/{day}")

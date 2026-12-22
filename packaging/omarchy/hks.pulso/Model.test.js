@@ -93,3 +93,54 @@ test("cached API freshness keeps aging after the popup closes", () => {
     assert.match(m.tooltip(null, api, NOW + 3600000, NOW), /25 h/);
     assert.equal(m.overdueNote(null, {sync_overdue: false, hours_since_complete_sync: null}, NOW + 3600000, NOW), "");
 });
+
+const summary = (values = {}) => ({ metrics: Object.fromEntries(
+    Object.entries(values).map(([id, value]) => [id, { value, quality: "low" }])) });
+
+test("rings use estimate metrics only, keep zero and hide invalid values", () => {
+    assert.deepEqual(m.gauges(null).map(g => g.text), ["sin dato", "sin dato", "sin dato"]);
+    const day = summary({ recovery_estimate: 15, day_strain_estimate: 0, sleep_performance_estimate: 81 });
+    assert.deepEqual(m.gauges(day).map(g => g.text), ["15 %", "0,0 / 21", "81 %"]);
+    assert.equal(m.recoveryLabel(day, true), "15 %");
+    assert.equal(m.recoveryLabel(day, false), "");
+    assert.equal(m.recoveryLabel(summary({ readiness_score: 90 }), true), "");
+    assert.equal(m.recoveryLabel(summary({ recovery_estimate: 101 }), true), "");
+    assert.equal(m.recoveryLabel(summary({ recovery_estimate: NaN }), true), "");
+    day.metrics.recovery_estimate.quality = "insufficient";
+    assert.equal(m.recoveryLabel(day, true), "");
+});
+
+test("latest data selection is independent of response ordering", () => {
+    assert.equal(m.latestDay({days: [{date:"2024-02-02",has_data:true}, {date:"2024-02-03",has_data:false},
+        {date:"2024-02-01",has_data:true}, {date:"<img>",has_data:true}]}).date, "2024-02-02");
+    assert.equal(m.latestDay(null), null);
+});
+
+test("HR epoch window includes yesterday, retains missing minutes and rejects future data", () => {
+    const end = NOW/1000;
+    const points = m.hrChart({points: {t:[end-21601,end-21600,end-120,end-60,end,end+1], bpm:[80,60,null,500,90,95]}}, NOW);
+    assert.equal(points.length,4);
+    assert.deepEqual(points.map(p=>p.y),[60,null,null,90]);
+    assert.equal(points[0].x,0);
+    assert.equal(points[3].x,1);
+    assert.deepEqual(m.hrChart(null,NOW),[]);
+});
+
+test("wrist state is always qualified by last sync and has an honest unknown", () => {
+    assert.match(m.wristLabel(null,NOW), /sin dato.*última sincronización/);
+    assert.match(m.wristLabel({state:"on",event_at:NOW/1000-3600},NOW), /En la muñeca · hace 1 h/);
+    assert.match(m.wristLabel({state:"off",event_at:NOW/1000-60},NOW), /Quitada · hace 1 min/);
+    assert.match(m.wristLabel({state:"off",event_at:NOW/1000+60},NOW), /sin dato/);
+});
+
+test("buzz requires recent reachable API status and confirms only successful actions", () => {
+    const status = {phase:"visible",stale:false,updated_ms:NOW};
+    assert.equal(m.canBuzz(status,NOW,NOW),true);
+    for (const phase of ["away","error","watcher_off","syncing","connecting"])
+        assert.equal(m.canBuzz({...status,phase},NOW,NOW),false);
+    assert.equal(m.canBuzz({...status,stale:true},NOW,NOW),false);
+    assert.equal(m.canBuzz(status,NOW+31000,NOW),false);
+    assert.equal(m.canBuzz(null,NOW,NOW),false);
+    assert.equal(m.buzzNote({ok:true},200),"Vibración enviada.");
+    assert.doesNotMatch(m.buzzNote({ok:false,message:'<img src="https://invalid">'},200), /<|Vibración enviada/);
+});

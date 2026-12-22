@@ -383,3 +383,42 @@ def test_sleep_api_includes_external_validation_beside_original(client: TestClie
     assert validation["dataset"] != "DREAMT"
     assert validation["external_validation"]["dataset"] == "DREAMT"
     assert validation["external_validation"]["kappa_4class"] == 0.18
+
+
+def test_wrist_retains_latest_valid_transition_per_device(tmp_path: Path) -> None:
+    from pulso.protocol import parse_frame
+    from pulso.store import get_or_create_device, ingest_frame
+
+    path = tmp_path / "wrist.db"
+    conn = connect(path)
+    device = get_or_create_device(conn, "synthetic-wrist")
+    other = get_or_create_device(conn, "synthetic-other")
+    api = make_client(path)
+    url = f"/api/devices/device-{device}/wrist"
+    assert api.get(url).json()["state"] is None
+    for target, number, unix in [
+        (device, 9, 1700000000),
+        (device, 10, 1700000060),
+        (other, 9, 1700000120),
+        (device, 9, 1699999999),
+    ]:
+        ingest_frame(
+            conn, target, parse_frame(synth.event(number, b"", unix)), unix * 1000, "event"
+        )
+    data = api.get(url).json()
+    assert data == {
+        "device_id": f"device-{device}",
+        "state": "off",
+        "event_at": 1700000060,
+        "as_of": "last_sync",
+        "reason": None,
+    }
+    assert api.get("/api/devices/device-999/wrist").status_code == 404
+    conn.close()
+
+
+def test_latest_day_listing_includes_old_data(client: TestClient) -> None:
+    listing = client.get("/api/days?latest=true").json()
+    assert len(listing["days"]) == 1
+    assert listing["days"][0]["has_data"]
+    assert listing["from"] == listing["to"] == listing["days"][0]["date"]
