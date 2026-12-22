@@ -394,3 +394,98 @@ def test_api_alarm_does_not_preempt_live_capture(tmp_path: Path, route: str) -> 
     assert response.json()["error"]["code"] == "collection_busy"
     assert not live_yield_path().exists()
     assert strap.writes == []
+
+
+def test_repeats_cross_midnight_and_expire(conn: sqlite3.Connection) -> None:
+    alarm = alarms.add(
+        conn, "23:55", once_date="2026-12-21", now=MONDAY, snooze_minutes=9, snooze_repeats=2
+    )
+    base = int(datetime(2026, 12, 21, 23, 55, tzinfo=BERLIN).timestamp())
+    assert alarms.next_occurrence(alarm, base, BERLIN) == base + 540
+    assert alarms.next_occurrence(alarm, base + 540, BERLIN) == base + 1080
+    assert alarms.next_occurrence(alarm, base + 1080, BERLIN) is None
+    assert alarms.next_occurrence(alarm, base + 2000, BERLIN) is None
+
+
+@pytest.mark.parametrize("minutes,repeats", [(0, 1), (61, 1), (9, -1), (9, 6), (True, 1)])
+def test_invalid_snooze_policy(conn: sqlite3.Connection, minutes: int, repeats: int) -> None:
+    with pytest.raises(alarms.AlarmError):
+        alarms.add(
+            conn,
+            "07:00",
+            days=alarms.DAY_NAMES,
+            now=MONDAY,
+            snooze_minutes=minutes,
+            snooze_repeats=repeats,
+        )
+
+
+def test_manual_snooze_replaces_occurrence_and_starts_repeat_chain(
+    conn: sqlite3.Connection,
+) -> None:
+    alarm = alarms.add(
+        conn, "12:01", days=alarms.DAY_NAMES, now=MONDAY, snooze_minutes=5, snooze_repeats=2
+    )
+    updated = alarms.snooze(conn, alarm.id, MONDAY)
+    assert alarms.next_occurrence(updated, MONDAY, BERLIN) == MONDAY + 300
+    assert alarms.next_occurrence(updated, MONDAY + 300, BERLIN) == MONDAY + 600
+    assert alarms.next_occurrence(updated, MONDAY + 600, BERLIN) == MONDAY + 900
+    assert alarms.next_occurrence(updated, MONDAY + 900, BERLIN) == MONDAY + 86400 + 60
+
+
+def test_snooze_refuses_disabled_and_conflicting_alarm(conn: sqlite3.Connection) -> None:
+    a = alarms.add(conn, "12:05", days=alarms.DAY_NAMES, now=MONDAY, snooze_minutes=10)
+    b = alarms.add(conn, "12:01", days=alarms.DAY_NAMES, now=MONDAY)
+    with pytest.raises(alarms.AlarmError, match="earlier alarm"):
+        alarms.snooze(conn, a.id, MONDAY)
+    alarms.set_enabled(conn, b.id, False, MONDAY)
+    with pytest.raises(alarms.AlarmError, match="Enable"):
+        alarms.snooze(conn, b.id, MONDAY)
+
+
+def test_repetition_armed_after_fire_never_before(conn: sqlite3.Connection) -> None:
+    alarms.add(conn, "12:01", days=alarms.DAY_NAMES, now=MONDAY, snooze_minutes=5, snooze_repeats=1)
+    first = alarms.plan(conn, MONDAY)
+    assert first.due is not None
+    alarms.record_armed(conn, first.due, MONDAY)
+    assert alarms.plan(conn, MONDAY + 50).action == "none"
+    repeat = alarms.plan(conn, MONDAY + 61)
+    assert repeat.action == "arm" and repeat.due is not None
+    assert repeat.due.epoch == MONDAY + 360
+
+
+def test_snooze_writes_slot_one_and_reports_failure(
+    conn: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pulso.api import alarms as api_alarms
+    from pulso.api.errors import ApiProblem
+
+    strap = FakeAlarmStrap()
+    now = time.time()
+    monkeypatch.setattr("pulso.api.alarms.time.time", lambda: now)
+    created = api_alarms.create(conn, "06:45", ["mon", "fri"], None, "Run", 30, True, 5, 2)
+    alarm_id = created["alarms"][0]["id"]
+    result = api_alarms.snooze(conn, alarm_id, ADDRESS, factory(strap))
+    assert result["ok"]
+    assert strap.commands() == [145, 147, 66]
+    body = strap.writes[-1][1]
+    assert body[:2] == bytes([4, 1])
+    assert int.from_bytes(body[2:6], "little") == int(now) + 300
+    strap.results[66] = 0
+    monkeypatch.setattr("pulso.api.alarms.time.time", lambda: now + 2)
+    failed = api_alarms.snooze(conn, alarm_id, ADDRESS, factory(strap))
+    assert not failed["ok"] and failed["outcome"] == "rejected"
+    assert api_alarms.view(conn)["alarms"][0]["status"] == "failed"
+    with pytest.raises(ApiProblem):
+        api_alarms.snooze(conn, 999, ADDRESS, factory(strap))
+
+
+def test_repeat_policy_api_validation() -> None:
+    from pydantic import ValidationError
+
+    from pulso.api.app import AlarmWrite
+
+    assert AlarmWrite(**WRITE).snooze_repeats == 0
+    for patch in ({"snooze_minutes": 0}, {"snooze_repeats": 6}, {"snooze_minutes": True}):
+        with pytest.raises(ValidationError):
+            AlarmWrite(**{**WRITE, **patch})

@@ -35,6 +35,8 @@ def create(
     label: str,
     duration_s: int,
     enabled: bool,
+    snooze_minutes: int = 9,
+    snooze_repeats: int = 0,
 ) -> Json:
     try:
         store.add(
@@ -46,6 +48,8 @@ def create(
             duration_s=duration_s,
             enabled=enabled,
             now=time.time(),
+            snooze_minutes=snooze_minutes,
+            snooze_repeats=snooze_repeats,
         )
     except store.AlarmError as err:
         raise _bad(err) from err
@@ -61,6 +65,8 @@ def replace(
     label: str,
     duration_s: int,
     enabled: bool,
+    snooze_minutes: int = 9,
+    snooze_repeats: int = 0,
 ) -> Json:
     try:
         updated = store.update(
@@ -73,6 +79,8 @@ def replace(
             duration_s=duration_s,
             enabled=enabled,
             now=time.time(),
+            snooze_minutes=snooze_minutes,
+            snooze_repeats=snooze_repeats,
         )
     except store.AlarmError as err:
         raise _bad(err) from err
@@ -108,3 +116,13 @@ def sync(conn: sqlite3.Connection, override: str | None, factory: Factory) -> Js
 
 def test(conn: sqlite3.Connection, override: str | None, factory: Factory) -> Json:
     return _action(test_buzz(_address(conn, override), factory=factory), "")
+
+
+def snooze(conn: sqlite3.Connection, alarm_id: int, override: str | None, factory: Factory) -> Json:
+    if store.get(conn, alarm_id) is None:
+        raise ApiProblem(404, "not_found", "No such alarm.")
+    try:
+        store.snooze(conn, alarm_id, time.time())
+    except store.AlarmError as err:
+        raise _bad(err) from err
+    return sync(conn, override, factory)

@@ -1,1 +1,16 @@
-{"time":"06:45","days":["mon","tue","wed","thu","fri"],"once_date":null,"label":"Work","duration_s":30,"enabled":true}
+{
+  "time": "06:45",
+  "days": [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri"
+  ],
+  "once_date": null,
+  "label": "Work",
+  "duration_s": 30,
+  "enabled": true,
+  "snooze_minutes": 9,
+  "snooze_repeats": 0
+}

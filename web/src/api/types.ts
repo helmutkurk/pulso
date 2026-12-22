@@ -70,6 +70,8 @@ export interface AlarmWrite {
   label: string;
   /** Vibration length in seconds. */
   duration_s: number;
+  snooze_minutes: number;
+  snooze_repeats: number;
   enabled: boolean;
 }
 
@@ -81,6 +83,8 @@ export interface AlarmItem {
   once_date: string | null;
   enabled: boolean;
   duration_s: number;
+  snooze_minutes: number;
+  snooze_repeats: number;
   /** Next occurrence (unix seconds); null when disabled or past. */
   next_at: number | null;
   /** armed: the strap holds it. pending: not armed yet (strap not in range). failed: the strap or clock refused it. waiting: a later alarm or more than 7 days ahead. */

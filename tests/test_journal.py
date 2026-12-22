@@ -148,12 +148,12 @@ def test_quantity_migration_preserves_legacy_answers(tmp_path: Path) -> None:
         "INSERT INTO journal_entries(date, habit_id, answer) VALUES (?, 1, ?)",
         [("2024-03-01", 1), ("2024-03-02", 0)],
     )
-    assert migrate(conn) == SCHEMA_VERSION == 14
+    assert migrate(conn) == SCHEMA_VERSION
     assert conn.execute(
         "SELECT date, answer, amount, unit FROM journal_entries ORDER BY date"
     ).fetchall() == [("2024-03-01", 1, None, None), ("2024-03-02", 0, None, None)]
     assert journal.habits(conn, "2024-03-03")[0]["answer"] is None
-    assert migrate(conn) == 14
+    assert migrate(conn) == SCHEMA_VERSION
     conn.close()
 
 

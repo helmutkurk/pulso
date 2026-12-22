@@ -633,3 +633,29 @@ never imply that the middle half is a medical normal interval. Varying Yes eveni
 exclude reference nights globally; unknown answers remain eligible and are disclosed.
 Keep readiness and temperature algorithms unchanged. Prompt gently for yesterday's journal
 only on local today, with a per-day browser dismissal and a link to the existing journal.
+
+## 2026-12-22 — Recover history delivered during sync teardown
+
+Author: Codex, 2026-12-22.
+The engine already commits and acknowledges each valid END boundary incrementally. Notifications
+received while restoring realtime HR were instead saved as an open tail after COMPLETE, leaving
+the result complete and preventing reconnect. An acknowledged sync now retries that condition once,
+within the existing reconnect count and overall deadline. A second late tail reports disconnected.
+The fresh session requests replay and validates START/END again; it never reuses a stored ACK token.
+Open tails, corrupt chunks and no-ACK sessions remain unacknowledged. Synthetic transport tests
+verify durable replay deduplication and the one-recovery bound.
+
+## 2026-12-22 — Local snooze chains on the single supported alarm slot
+
+Author: Codex, 2026-12-22.
+The verified commands expose one supported alarm slot, no snooze command or established device
+snooze event, and no readable alarm state (protocol, Alarms and haptics). Store an interval of
+1–60 elapsed minutes and 0–5 automatic repetitions per alarm. The existing watch reconciler arms
+each successive occurrence after the previous one fires. Missed repeats are skipped. These
+repetitions require watch running, the PC awake and the strap in range; they are not a queue in
+firmware. Keep a live armed occurrence during the minimum-lead window to avoid replacing it early.
+The app's Snooze action persists an override at now + interval, starts its repeat chain, and
+immediately attempts the normal guarded arm session. Failures remain visible as pending/failed,
+not claimed as delivered. Refuse snoozing over another earlier enabled alarm in the single slot.
+Editing the schedule/policy clears the override; ordinary future schedule occurrences resume
+following the override chain. Schema migration 15 preserves existing alarms with repetitions off.

@@ -508,3 +508,53 @@ def test_cancellation_stores_tail_restores_hr_and_disconnects(
 def test_invalid_config_rejected(value: float) -> None:
     with pytest.raises(ValueError):
         SyncConfig(idle_s=value)
+
+
+@pytest.mark.parametrize("repeat_late", [False, True])
+def test_history_during_realtime_restore_reconnects_once_and_deduplicates(
+    db: tuple[Path, sqlite3.Connection],
+    repeat_late: bool,
+) -> None:
+    path, conn = db
+
+    class LateHistoryStrap(FakeStrap):
+        late_deliveries = 0
+
+        async def _write(self, uuid: str, data: bytes) -> None:
+            inner = parse_frame(data).inner
+            await super()._write(uuid, data)
+            if inner[2:4] == bytes([3, 1]) and (repeat_late or self.late_deliveries == 0):
+                self.late_deliveries += 1
+                self._send(DATA_UUID, chunk(TOKEN_A, synth.UNIX))
+                self.served = 0
+
+    strap = LateHistoryStrap([chunk(TOKEN_A, synth.UNIX)], path)
+    result = run_sync(strap, conn)
+    assert result.sessions == 2  # only one recovery, even if cleanup delivers history again
+    assert result.chunks_acked == 2
+    assert result.outcome == (Outcome.DISCONNECTED if repeat_late else Outcome.COMPLETE)
+    assert conn.execute("SELECT COUNT(*) FROM sync_attempts WHERE outcome = 'complete'").fetchone()[
+        0
+    ] == (0 if repeat_late else 1)
+    assert count(conn, "hr_1hz") == 3
+    assert count(conn, "raw_frames") == 6
+
+
+@pytest.mark.parametrize("no_ack,max_reconnects", [(True, 3), (False, 0)])
+def test_late_tail_respects_no_ack_and_reconnect_limit(
+    db: tuple[Path, sqlite3.Connection], no_ack: bool, max_reconnects: int
+) -> None:
+    path, conn = db
+
+    class LateTailStrap(FakeStrap):
+        async def _write(self, uuid: str, data: bytes) -> None:
+            await super()._write(uuid, data)
+            if parse_frame(data).inner[2:4] == bytes([3, 1]):
+                self._send(DATA_UUID, chunk(TOKEN_A, synth.UNIX))
+
+    strap = LateTailStrap([], path)
+    result = run_sync(strap, conn, no_ack=no_ack, max_reconnects=max_reconnects)
+    assert result.sessions == 1
+    assert 23 not in strap.commands()
+    assert count(conn, "hr_1hz") == 3
+    assert result.outcome == (Outcome.COMPLETE if no_ack else Outcome.DISCONNECTED)
