@@ -2,6 +2,7 @@ import { metric } from '../lib/metrics'
 import { GapNote } from '../components/GapNote'
 import { useState } from 'react'
 import { NightContext } from '../components/NightContext'
+import { ManualNaps } from '../components/ManualNaps'
 import { SleepDiary } from '../components/SleepDiary'
 import { StoredResearch } from '../components/DeviceDiagnostics'
 import { useOutletContext } from 'react-router-dom'
@@ -213,6 +214,7 @@ export function Sleep() {
       <details className={styles.method}><summary><Icon name="journal" size={16} />Sleep diary</summary>
         <SleepDiary key={date} date={date} onSaved={() => setRevision((n) => n + 1)} />
       </details>
+      <ManualNaps key={date} date={date} />
       <StoredResearch fields={["aux_temp_raw", "aux_temp_c", "skin_temp_raw", "skin_temp_c", "status_words", "state_byte", "band_state", "band_annotation", "limitation"]} />
     </div>
   )

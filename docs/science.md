@@ -2596,3 +2596,12 @@ The Overview journal prompt uses the profile's local today and asks about yester
 evening, only when that evening has no habit answers. A local browser dismissal persists
 for that calendar day; no notifications or repeated timers. Journal edits stay in the
 existing journal, including its optional quantities and unknown state.
+
+### Manual nap diary (Codex, 2026-12-22)
+
+Owners can record missed naps by local calendar date with start/end instants. These are
+self-reports, stored and shown separately from noon-to-noon automatic nap estimates.
+Immobility and a low waking HR cannot reliably distinguish light sleep from quiet rest;
+no additional automatic threshold is introduced. Manual entries do not alter sensor sleep
+labels, daily sleep totals, stages or sleep-need credit. Overlapping manual entries are
+rejected; the owner can remove an entry. Do not record an already detected nap again.

@@ -27,6 +27,7 @@ from pulso.api import (
     history,
     journal,
     live,
+    naps,
     queries,
     sessions,
     sleep_diary,
@@ -73,6 +74,12 @@ class SessionUpdate(BaseModel):
 class CycleUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     cycle_day: StrictInt
+
+
+class NapUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    start_ts: StrictInt
+    end_ts: StrictInt
 
 
 class SleepDiaryUpdate(BaseModel):
@@ -375,6 +382,14 @@ def create_app(
         if not activity_labels.delete(ctx.conn, parsed.isoformat(), identity):
             raise ApiProblem(404, "not_found", "No saved annotation for this session.")
         return Response(status_code=204)
+
+    @app.get("/api/days/{day}/manual-naps")
+    def get_manual_naps(day: str, ctx: Ctx) -> Json:
+        return naps.view(ctx, ctx.parse_date(day))
+
+    @app.put("/api/days/{day}/manual-naps")
+    def put_manual_naps(day: str, body: list[NapUpdate], ctx: Ctx) -> Json:
+        return naps.save(ctx, ctx.parse_date(day), [(v.start_ts, v.end_ts) for v in body])
 
     @app.get("/api/days/{day}/sleep")
     def day_sleep(day: str, ctx: Ctx) -> Json:

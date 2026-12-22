@@ -287,6 +287,15 @@ MIGRATIONS: tuple[str, ...] = (
     ALTER TABLE journal_entries ADD COLUMN amount REAL CHECK (amount >= 0);
     ALTER TABLE journal_entries ADD COLUMN unit TEXT;
     """,
+    # 15: owner-reported naps, separate from sensor estimates and derived metrics.
+    """
+    CREATE TABLE manual_naps (
+        date TEXT NOT NULL,
+        start_ts INTEGER NOT NULL,
+        end_ts INTEGER NOT NULL CHECK (end_ts > start_ts),
+        PRIMARY KEY (date, start_ts)
+    ) WITHOUT ROWID;
+    """,
 )
 
 SCHEMA_VERSION = len(MIGRATIONS)

@@ -337,6 +337,7 @@ class Jobs:
                 conn.execute("BEGIN IMMEDIATE")
                 for table in (
                     "sleep_diary",
+                    "manual_naps",
                     "cycle_entries",
                     "journal_entries",
                     "journal_habits",

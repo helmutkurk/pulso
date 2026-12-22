@@ -55,6 +55,12 @@ export class ApiRequestError extends Error {
   }
 }
 
+export interface ManualNapsData {
+  date: string
+  timezone: string
+  items: { start_ts: number; end_ts: number; origin: 'user' }[]
+}
+
 export interface SleepDiaryData {
   date: string
   timezone: string
@@ -153,6 +159,8 @@ export const api = {
   cycle: (date: string, signal?: AbortSignal) => request<CycleLog>(`/api/cycle/${date}`, { signal }),
   saveCycle: (date: string, cycle_day: number) => request<CycleLog>(`/api/cycle/${date}`, { method: 'PUT', body: { cycle_day } }),
   deleteCycle: (date: string) => request<void>(`/api/cycle/${date}`, { method: 'DELETE' }),
+  manualNaps: (date: string, signal?: AbortSignal) => request<ManualNapsData>(`/api/days/${date}/manual-naps`, { signal }),
+  saveManualNaps: (date: string, items: { start_ts: number; end_ts: number }[]) => request<ManualNapsData>(`/api/days/${date}/manual-naps`, { method: 'PUT', body: items }),
   sleepDiary: (date: string, signal?: AbortSignal) => request<SleepDiaryData>(`/api/journal/${date}/sleep-diary`, { signal }),
   saveSleepDiary: (date: string, bed_ts: number | null, rise_ts: number | null) => request<SleepDiaryData>(`/api/journal/${date}/sleep-diary`, { method: 'PUT', body: { bed_ts, rise_ts } }),
   calibration: (date: string, signal?: AbortSignal) => request<PersonalCalibration>(`/api/calibration/${date}`, { signal }),
