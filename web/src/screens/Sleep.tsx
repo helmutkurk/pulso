@@ -1,6 +1,7 @@
 import { metric } from '../lib/metrics'
 import { GapNote } from '../components/GapNote'
 import { useState } from 'react'
+import { NightContext } from '../components/NightContext'
 import { SleepDiary } from '../components/SleepDiary'
 import { StoredResearch } from '../components/DeviceDiagnostics'
 import { useOutletContext } from 'react-router-dom'
@@ -162,6 +163,9 @@ export function Sleep() {
 
   return (
     <div className={grid.stack}>
+      <Async state={nightState} retry={retryNight} skeletonHeight={180}>
+        {(night) => <NightContext context={night.context} />}
+      </Async>
       <Async state={dayState} retry={retryDay} skeletonHeight={120}>
         {(day) => <SleepMetrics day={day} />}
       </Async>

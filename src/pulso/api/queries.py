@@ -28,6 +28,7 @@ from pulso.analytics import (
 )
 from pulso.analytics._signal import minute_orientation_activity, orientation_vectors
 from pulso.analytics.catalog import CATALOGUE, DAILY_IDS, METHOD_VERSION
+from pulso.api import night_context
 from pulso.api.errors import ApiProblem
 from pulso.store import SCHEMA_VERSION
 
@@ -343,6 +344,10 @@ def stress_strip(ctx: Context, day: date) -> Json:
 
 
 def sleep_night(ctx: Context, day: date) -> Json:
+    return {**_sleep_night(ctx, day), "context": night_context.view(ctx.conn, day, ctx.today)}
+
+
+def _sleep_night(ctx: Context, day: date) -> Json:
     stored = ctx.stored("night", day, day).get(day.isoformat())
     if stored is not None:
         loaded = sleep_stages.load_model()

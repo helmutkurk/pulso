@@ -1220,7 +1220,10 @@ SCHEMAS: dict[str, Schema] = {
             "timezone": STR,
             "alarms": arr(ref("AlarmItem")),
             "next": null(ref("AlarmNext")),
-            "armed": F(null(ref("AlarmArmed")), "Pulso's own record of what it armed; the strap cannot be read back."),
+            "armed": F(
+                null(ref("AlarmArmed")),
+                "Pulso's own record of what it armed; the strap cannot be read back.",
+            ),
             "note": STR,
         }
     ),
@@ -2029,9 +2032,51 @@ SCHEMAS: dict[str, Schema] = {
             "reason": STR,
         }
     ),
+    "NightComparison": obj(
+        {
+            "value": null(NUM),
+            "median": null(NUM),
+            "difference": null(NUM),
+            "n": COUNT,
+            "quality": ref("Quality"),
+            "reason": null(STR),
+        }
+    ),
+    "NightContext": obj(
+        {
+            "journal_date": F(
+                STR,
+                "Journal date is wake date D minus one calendar day: the evening before the night.",
+            ),
+            "habits": F(
+                arr(obj({"name": STR, "answer": BOOL})),
+                "Explicit answers only; unknown habits are omitted.",
+            ),
+            "excluded_habits": F(
+                arr(STR),
+                "Habits answered yes on this evening; other nights after an evening with any of them are left out of the comparison.",
+            ),
+            "comparison": F(
+                obj(
+                    {
+                        key: ref("NightComparison")
+                        for key in (
+                            "resting_hr_sleep",
+                            "rmssd",
+                            "total_sleep_time",
+                            "wake_after_sleep_onset",
+                            "respiratory_rate_sleep",
+                        )
+                    }
+                ),
+                "Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below two comparable nights. Difference = this night minus median; quality inherits the weakest input.",
+            ),
+        }
+    ),
     "SleepNight": obj(
         {
             "date": F(STR, "Wake-up date the night belongs to."),
+            "context": ref("NightContext"),
             "timezone": STR,
             "window": F(null(ref("SleepRef")), "Null when no main sleep was detected."),
             "bed_time_ts": F(null(INT), "Only from a diary entry; otherwise null."),
@@ -3996,6 +4041,28 @@ def sleep_night(day: Day) -> dict[str, Any]:
         n0 = local_ts(day.date, 14.3)
         naps = [{"start_ts": n0, "end_ts": n0 + int(nap * 60), "duration_min": nap}]
     return {
+        "context": {
+            "journal_date": (day.date - timedelta(days=1)).isoformat(),
+            "habits": [],
+            "excluded_habits": [],
+            "comparison": {
+                key: {
+                    "value": None,
+                    "median": None,
+                    "difference": None,
+                    "n": 0,
+                    "quality": "insufficient",
+                    "reason": "fewer than 2 comparable nights",
+                }
+                for key in (
+                    "resting_hr_sleep",
+                    "rmssd",
+                    "total_sleep_time",
+                    "wake_after_sleep_onset",
+                    "respiratory_rate_sleep",
+                )
+            },
+        },
         "date": iso(day.date),
         "timezone": TZ_NAME,
         "window": sr,
@@ -4359,9 +4426,7 @@ def trend(metric_id: str, days: int = 30) -> dict[str, Any]:
         "from": pts[0]["date"],
         "to": pts[-1]["date"],
         "evidence": row[4],
-        "reference": None
-        if latest[1] is None
-        else reference_for(metric_id, latest[1], AGE, SEX),
+        "reference": None if latest[1] is None else reference_for(metric_id, latest[1], AGE, SEX),
         "quality_latest": pts[-1]["quality"],
         "baseline": {
             "state": "ready" if ready else "calibrating",
@@ -4929,7 +4994,7 @@ def fixtures() -> list[FixtureSpec]:
     alarm_store.add(
         alarm_conn, "06:45", days=("mon", "tue", "wed", "thu", "fri"), label="Work", now=alarm_now
     )
-    alarm_store.add(alarm_conn, "09:30", days=("sat", "sun"), duration_s=20, now=alarm_now)
+    alarm_store.add(alarm_conn, "09:30", days=("sat", "sun"), duration_s=30, now=alarm_now)
     alarm_store.add(
         alarm_conn, "05:30", once_date="2024-02-02", label="Flight", enabled=False, now=alarm_now
     )

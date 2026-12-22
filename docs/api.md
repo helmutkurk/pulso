@@ -1293,11 +1293,32 @@ Observed stage accounting, separate from binary sleep metrics. Null summary if <
 | `evidence` | `"convention"` | no |  |
 | `reason` | `string` | no |  |
 
+#### NightComparison
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `value` | `number` | yes |  |
+| `median` | `number` | yes |  |
+| `difference` | `number` | yes |  |
+| `n` | `integer` | no |  |
+| `quality` | [`Quality`](#quality) | no |  |
+| `reason` | `string` | yes |  |
+
+#### NightContext
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `journal_date` | `string` | no | Journal date is wake date D minus one calendar day: the evening before the night. |
+| `habits` | object[] | no | Explicit answers only; unknown habits are omitted. |
+| `excluded_habits` | `string`[] | no | Habits answered yes on this evening; other nights after an evening with any of them are left out of the comparison. |
+| `comparison` | object | no | Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below two comparable nights. Difference = this night minus median; quality inherits the weakest input. |
+
 #### SleepNight
 
 | Field | Type | Null | Description |
 |---|---|---|---|
 | `date` | `string` | no | Wake-up date the night belongs to. |
+| `context` | [`NightContext`](#nightcontext) | no |  |
 | `timezone` | `string` | no |  |
 | `window` | [`SleepRef`](#sleepref) | yes | Null when no main sleep was detected. |
 | `bed_time_ts` | `integer` | yes | Only from a diary entry; otherwise null. |

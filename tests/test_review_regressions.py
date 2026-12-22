@@ -148,7 +148,13 @@ def test_legacy_cached_epochs_are_recomputed(
         fresh = {"fresh": True}
         monkeypatch.setattr(ctx, "computed", lambda *args: SimpleNamespace(night=fresh))
         monkeypatch.setattr("pulso.api.queries.sleep_stages.load_model", lambda: None)
-        assert queries.sleep_night(ctx, date(2024, 1, 1)) == fresh
+        result = queries.sleep_night(ctx, date(2024, 1, 1))
+        context = result.pop("context")
+        assert result == fresh
+        assert context["journal_date"] == "2023-12-31"
+        assert context["habits"] == []
+        assert context["comparison"]["rmssd"]["n"] == 0
+        assert context["comparison"]["rmssd"]["reason"] == "fewer than 2 comparable nights"
     finally:
         conn.close()
 
