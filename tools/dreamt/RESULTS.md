@@ -65,7 +65,7 @@ resolve it; the 100-Hz interpolation does not restore lost events.
   missing signals, corrupt timestamps/checksums and repository output rejection.
 - `uv run ruff check tools/dreamt tests/test_dreamt_prepare.py`, corresponding
   format check, and `uv run mypy tools/dreamt`: passed.
-- `bash /home/hks/Projects/pulso/.cache/night/v8/gates.sh`: passed after the final
+- the full quality gates (ruff, format, mypy, pytest, web lint, tsc, vitest, build): passed after the final
   code/test changes, including all Python gates and 146 web tests in 27 files.
 
 No product/UI behavior changed. No strap access, live database access, service

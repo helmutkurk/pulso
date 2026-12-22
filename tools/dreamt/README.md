@@ -133,7 +133,7 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run python -m tools.dreamt.validate_
 Registration is exclusive-create and precedes inference. Evaluation verifies hashes of
 its protocol, code, frozen artifact, ingestion manifest and all NPZ caches.
 Registrations key code hashes by absolute path (the night worktree
-`/home/hks/Projects/pulso-v8`) and pin each unit's code. MODEL-V2 later made additive
+the original worktree path recorded in the external registration) and pin each unit's code. MODEL-V2 later made additive
 edits to `tools/sleep_stages/features.py` and science.md §6.6, so IDEA-14 `evaluate`
 refuses at HEAD. To reproduce it, check out commit 4e940ba at the registered path. IDEA-15,
 IDEA-16 and MODEL-V2 also re-evaluate only from the registered path, and only until
