@@ -26,19 +26,22 @@ export function NightContext({ context }: { context?: Context }) {
     {context ? <div className={styles.scroll}>
       <table className={styles.table}>
         <caption>{context.excluded_habits.length ? `This night vs your nights without ${context.excluded_habits.join(", ")}` : "This night vs your other nights"}</caption>
-        <thead><tr><th scope="col">Metric</th><th scope="col">This night</th><th scope="col">Other nights median</th><th scope="col">Difference</th><th scope="col">Other nights (n)</th><th scope="col">Quality</th></tr></thead>
+        <thead><tr><th scope="col">Metric</th><th scope="col">This night</th><th scope="col">Other nights median</th><th scope="col">Your usual range (P25–P75)</th><th scope="col">Difference</th><th scope="col">Other nights (n)</th><th scope="col">Quality</th></tr></thead>
         <tbody>{ROWS.map(([key, label, unit]) => {
           const row = context.comparison[key]
           const delta = row.difference
+          const usual = context.usual.items.find((m) => m.id === key)
           return <tr key={key}>
             <th scope="row">{label} <small>({unit})</small> <button type="button" className={styles.why} onClick={() => open(key)} aria-label={`Why this number: ${label}`}>Why</button></th>
             <td>{number(row.value)}</td><td>{number(row.median)}</td>
+            <td>{usual?.status === 'usable' ? `${number(usual.q1)}–${number(usual.q3)} · median ${number(usual.median)} · n=${usual.n}` : `Learning ${usual?.n ?? 0}/7`}</td>
             <td>{delta === null ? <>Unavailable: {row.reason}</> : <><span aria-hidden="true">{delta > 0 ? '↑' : delta < 0 ? '↓' : '↔'} </span>{delta > 0 ? '+' : ''}{delta.toFixed(1)}<span className={styles.srOnly}>{delta > 0 ? ' higher' : delta < 0 ? ' lower' : ' unchanged'}</span></>}</td>
             <td>{row.n}</td><td><QualityBadge quality={row.quality} title={row.reason ?? 'Quality inherits the weakest included stored metric.'} /></td>
           </tr>
         })}</tbody>
       </table>
     </div> : <p>Personal comparison unavailable.</p>}
+    <p className={styles.note}>Your usual range is the middle half of eligible values in the prior 28 calendar days, excluding this night and nights after varying Yes habits{context?.usual.excluded_habits.length ? ` (${context.usual.excluded_habits.join(", ")})` : ""}. Unknown answers remain eligible. This is a descriptive estimate, not a confidence interval or health target.</p>
     <p className={styles.note}>{`Personal comparison with valid stored nights in the last 30 calendar dates through today; this night is excluded, and so are nights after an evening with the same habit answered yes${context?.excluded_habits.length ? ` (${context.excluded_habits.join(", ")})` : ""}. At least 3 comparable nights per metric are required; with few nights the median is only a rough reference. Estimates retain their limitations. This does not show that a habit caused a change, and is not a baseline or diagnosis.`}</p>
   </Card>
 }

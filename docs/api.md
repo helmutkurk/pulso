@@ -1328,6 +1328,36 @@ Observed stage accounting, separate from binary sleep metrics. Null summary if <
 | `evidence` | `"convention"` | no |  |
 | `reason` | `string` | no |  |
 
+#### CalibrationMetric
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `id` | `string` | no |  |
+| `total_valid` | `integer` | no |  |
+| `n` | `integer` | no |  |
+| `required` | `integer` | no |  |
+| `status` | `"learning"` \| `"usable"` | no |  |
+| `median` | `number` | yes |  |
+| `q1` | `number` | yes |  |
+| `q3` | `number` | yes |  |
+| `baseline_required` | `integer` | no |  |
+| `recent_n` | `integer` | no |  |
+| `recent_required` | `integer` | no |  |
+| `baseline_status` | `"learning"` \| `"usable"` | no |  |
+| `reason` | `string` | yes |  |
+
+#### PersonalCalibration
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `date` | `string` | no |  |
+| `from` | `string` | no |  |
+| `to` | `string` | no |  |
+| `excluded_habits` | `string`[] | no |  |
+| `excluded_nights` | `integer` | no |  |
+| `unknown_journal_nights` | `integer` | no |  |
+| `items` | [`CalibrationMetric`](#calibrationmetric)[] | no |  |
+
 #### NightComparison
 
 | Field | Type | Null | Description |
@@ -1343,6 +1373,7 @@ Observed stage accounting, separate from binary sleep metrics. Null summary if <
 
 | Field | Type | Null | Description |
 |---|---|---|---|
+| `usual` | [`PersonalCalibration`](#personalcalibration) | no |  |
 | `journal_date` | `string` | no | Journal date is wake date D minus one calendar day: the evening before the night. |
 | `habits` | object[] | no | Explicit answers only; unknown habits are omitted. |
 | `excluded_habits` | `string`[] | no | Habits answered yes on this evening; other nights after an evening with any of them are left out of the comparison. |
@@ -1740,3 +1771,9 @@ preceding date. Times cannot be future instants; a complete interval must be
 positive and at most 20 elapsed hours. Invalid inputs return 422. Nonoverlapping
 or partially conflicting detected sleep produces a warning in the saved response.
 Saving recomputes that date synchronously before returning the same representation.
+
+### GET `/api/calibration/{day}`
+
+Returns `PersonalCalibration` for the 28 dates preceding the selected local date.
+Counts all prior valid observations separately from eligible window observations;
+includes robust baseline progress, seven-observation usual ranges, and journal exclusions.

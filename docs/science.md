@@ -2560,3 +2560,31 @@ evidence: "experimental"}`. A user's sport label is never replaced, and user-mad
   stairs, other sport.
 - **UI:** "Suggested: walking (experimental, 72 %)" with a one-click confirm that saves the label through the
   normal session annotation. It is a guess to confirm, not detection of exercise.
+
+### Personal calibration (pre-registered 2026-12-22)
+
+This is a descriptive Pulso convention, not a validated physiological normal interval or a
+new readiness algorithm. For selected date D use only D-28 through D-1 (calendar slots,
+no backfilling). Reuse §11.1 median/MAD baseline gates: 14 eligible observations and 5 in
+the most recent 7. Show separate progress for the descriptive usual range: median and
+inclusive P25–P75 (§15 quartiles), available with at least 7 eligible observations. This
+middle half is not a confidence interval, target, diagnostic threshold or causal estimate.
+No model is fitted and no evaluation or parameter tuning is performed.
+
+Reuse night-context validity (finite stored values, quality ok/low, has_data). A habit
+answered Yes on some but not all candidate evenings excludes nights after Yes from this
+reference, whether or not D has that habit. Daily Yes habits exclude nothing. Unknown
+answers remain unknown and are included, never relabelled No; report their count. Multiple
+varying habits use the union of exclusions. Night metrics use evening D-1; daytime resting
+HR uses the same previous-evening convention, and only completed days enter its reference.
+Report all stored valid observations separately from eligible observations in the window.
+Readiness retains its separate §9 minimum of 5/7; temperature deviation retains its §5.1
+7/14 raw-temperature gate. Calibration does not change either stored algorithm or score.
+Skin-temperature deviation is included only when supported stored values exist; otherwise
+report unavailable. Source metric inputs, citations and limitations remain those of §3–§9;
+this summary inherits their uncertainty and is descriptive even when marked usable.
+
+The Overview journal prompt uses the profile's local today and asks about yesterday's
+evening, only when that evening has no habit answers. A local browser dismissal persists
+for that calendar day; no notifications or repeated timers. Journal edits stay in the
+existing journal, including its optional quantities and unknown state.

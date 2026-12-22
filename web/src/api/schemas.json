@@ -3830,6 +3830,128 @@
   ],
   "description": ""
  },
+ "CalibrationMetric": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "total_valid": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "n": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "required": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "status": {
+    "type": "string",
+    "enum": [
+     "learning",
+     "usable"
+    ]
+   },
+   "median": {
+    "type": "number",
+    "nullable": true
+   },
+   "q1": {
+    "type": "number",
+    "nullable": true
+   },
+   "q3": {
+    "type": "number",
+    "nullable": true
+   },
+   "baseline_required": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "recent_n": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "recent_required": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "baseline_status": {
+    "type": "string",
+    "enum": [
+     "learning",
+     "usable"
+    ]
+   },
+   "reason": {
+    "type": "string",
+    "nullable": true
+   }
+  },
+  "required": [
+   "id",
+   "total_valid",
+   "n",
+   "required",
+   "status",
+   "median",
+   "q1",
+   "q3",
+   "baseline_required",
+   "recent_n",
+   "recent_required",
+   "baseline_status",
+   "reason"
+  ],
+  "description": ""
+ },
+ "PersonalCalibration": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "from": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   },
+   "excluded_habits": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "excluded_nights": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "unknown_journal_nights": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "items": {
+    "type": "array",
+    "items": {
+     "$ref": "CalibrationMetric"
+    }
+   }
+  },
+  "required": [
+   "date",
+   "from",
+   "to",
+   "excluded_habits",
+   "excluded_nights",
+   "unknown_journal_nights",
+   "items"
+  ],
+  "description": ""
+ },
  "NightComparison": {
   "type": "object",
   "properties": {
@@ -3870,6 +3992,9 @@
  "NightContext": {
   "type": "object",
   "properties": {
+   "usual": {
+    "$ref": "PersonalCalibration"
+   },
    "journal_date": {
     "type": "string",
     "description": "Journal date is wake date D minus one calendar day: the evening before the night."
@@ -3941,6 +4066,7 @@
    }
   },
   "required": [
+   "usual",
    "journal_date",
    "habits",
    "excluded_habits",

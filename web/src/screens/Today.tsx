@@ -1,3 +1,5 @@
+import { PersonalCalibration } from '../components/PersonalCalibration'
+import { JournalPrompt } from '../components/JournalPrompt'
 import { GapNote } from '../components/GapNote'
 import { Link, useOutletContext } from 'react-router-dom'
 import { api } from '../api/client'
@@ -305,7 +307,7 @@ function DataQuality({ day }: { day: DaySummary }) {
 }
 
 export function Today() {
-  const { date } = useOutletContext<DayContext>()
+  const { date, today } = useOutletContext<DayContext>()
   const [dayState, retryDay] = useAsync((s) => api.day(date, s), [date])
   const [hrState, retryHr] = useAsync((s) => api.hr(date, 60, s), [date])
   const [stressState, retryStress] = useAsync((s) => api.stress(date, s), [date])
@@ -316,6 +318,7 @@ export function Today() {
   return (
     <div className={styles.page}>
       <SyncOverdue />
+      <JournalPrompt date={date} today={today} />
       <Async state={dayState} retry={retryDay} skeletonHeight={320}>
         {(day) =>
           !day.has_data ? (
@@ -367,6 +370,7 @@ export function Today() {
           )
         }
       </Async>
+      <div className={grid.grid}><PersonalCalibration date={date} /></div>
     </div>
   )
 }

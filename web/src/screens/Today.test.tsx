@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import type { DailyMetricId, DaySummary, MetricValue, SyncStatus, Trend } from '../api/types'
 import fixture from '../api/fixtures/day_2024-01-29.json'
 import syncFixture from '../api/fixtures/sync_status_idle.json'
+import nightFixture from '../api/fixtures/sleep_2024-01-29.json'
 import { ExplainerProvider } from '../components/Explainer'
 import { dial, sleepBand, strainBand } from '../lib/dials'
 import { Today } from './Today'
@@ -54,6 +55,8 @@ function show(day: DaySummary) {
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
+  vi.spyOn(api, 'calibration').mockResolvedValue(nightFixture.context.usual)
+  vi.spyOn(api, 'journal').mockReturnValue(new Promise(() => {}))
   vi.spyOn(api, 'hr').mockReturnValue(new Promise(() => {}))
   vi.spyOn(api, 'stress').mockReturnValue(new Promise(() => {}))
   vi.spyOn(api, 'syncStatus').mockReturnValue(new Promise(() => {}))
@@ -141,12 +144,14 @@ describe('Overview', () => {
     expect(screen.getByText('Worn less than 20 h.')).toBeInTheDocument()
   })
 
-  it('matches the empty state', async () => {
+  it('keeps calibration available beside the empty day state', async () => {
     const day = dayWith()
     day.has_data = false
-    const { container } = show(day)
-    await screen.findByText('No data for this day')
-    expect(container.textContent).toMatchInlineSnapshot(`"No data for this dayNo heart-rate history was found for 2024-01-29. Sync your strap or import a local export.Open Data & Sync"`)
+    show(day)
+    expect(await screen.findByText('No data for this day')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Personal calibration' })).toBeInTheDocument()
+    expect(await screen.findByText(/Learning your own reference from/)).toBeInTheDocument()
+    expect(api.calibration).toHaveBeenCalledWith(DATE, expect.any(AbortSignal))
   })
 })
 

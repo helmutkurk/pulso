@@ -895,6 +895,32 @@ export interface SleepPlan {
   reason: string;
 }
 
+export interface CalibrationMetric {
+  id: string;
+  total_valid: number;
+  n: number;
+  required: number;
+  status: "learning" | "usable";
+  median: number | null;
+  q1: number | null;
+  q3: number | null;
+  baseline_required: number;
+  recent_n: number;
+  recent_required: number;
+  baseline_status: "learning" | "usable";
+  reason: string | null;
+}
+
+export interface PersonalCalibration {
+  date: string;
+  from: string;
+  to: string;
+  excluded_habits: string[];
+  excluded_nights: number;
+  unknown_journal_nights: number;
+  items: CalibrationMetric[];
+}
+
 export interface NightComparison {
   value: number | null;
   median: number | null;
@@ -905,6 +931,7 @@ export interface NightComparison {
 }
 
 export interface NightContext {
+  usual: PersonalCalibration;
   /** Journal date is wake date D minus one calendar day: the evening before the night. */
   journal_date: string;
   /** Explicit answers only; unknown habits are omitted. */

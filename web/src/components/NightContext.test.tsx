@@ -36,6 +36,16 @@ describe('Night context', () => {
     expect(screen.queryByText('0.0')).not.toBeInTheDocument()
   })
 
+  it('shows the eligible usual interval and median beside the comparison', () => {
+    const context = structuredClone(fixture.context) as Context
+    context.usual.items = [{ id: 'rmssd', total_valid: 9, n: 7, required: 7,
+      status: 'usable', median: 40, q1: 35, q3: 45, baseline_required: 14,
+      recent_n: 3, recent_required: 5, baseline_status: 'learning', reason: null }]
+    show(context)
+    expect(screen.getByText('35.0–45.0 · median 40.0 · n=7')).toBeInTheDocument()
+    expect(screen.getAllByText('Learning 0/7')).toHaveLength(4)
+  })
+
   it('handles context unavailable', () => {
     show()
     expect(screen.getByText('Personal comparison unavailable.')).toBeInTheDocument()

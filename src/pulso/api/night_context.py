@@ -29,6 +29,16 @@ def _eligible(metric: dict[str, Any]) -> bool:
     )
 
 
+def varying_yes_habits(
+    yes_by_night: list[set[str]], current_yes: set[str] | None = None
+) -> set[str]:
+    """Yes contrasts; optionally restrict names to the selected evening's Yes answers."""
+    if not yes_by_night:
+        return set()
+    names = set.union(set(), *yes_by_night) if current_yes is None else current_yes
+    return names - set.intersection(*yes_by_night)
+
+
 def view(conn: sqlite3.Connection, day: date, today: date) -> dict[str, Any]:
     """D is the wake date; evening habits belong to D-1, even across DST/year boundaries."""
     evening = (day - timedelta(days=1)).isoformat()
@@ -68,7 +78,7 @@ def view(conn: sqlite3.Connection, day: date, today: date) -> dict[str, Any]:
         }
         for stamp in candidates
     }
-    same = {name for name in yes_tonight if not all(name in yes for yes in yes_by_night.values())}
+    same = varying_yes_habits(list(yes_by_night.values()), yes_tonight)
     excluded = {stamp for stamp, yes in yes_by_night.items() if yes & same}
     comparison = {}
     for key in METRICS:

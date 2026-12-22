@@ -2048,6 +2048,34 @@ SCHEMAS: dict[str, Schema] = {
             "reason": STR,
         }
     ),
+    "CalibrationMetric": obj(
+        {
+            "id": STR,
+            "total_valid": COUNT,
+            "n": COUNT,
+            "required": COUNT,
+            "status": enum("learning", "usable"),
+            "median": null(NUM),
+            "q1": null(NUM),
+            "q3": null(NUM),
+            "baseline_required": COUNT,
+            "recent_n": COUNT,
+            "recent_required": COUNT,
+            "baseline_status": enum("learning", "usable"),
+            "reason": null(STR),
+        }
+    ),
+    "PersonalCalibration": obj(
+        {
+            "date": STR,
+            "from": STR,
+            "to": STR,
+            "excluded_habits": arr(STR),
+            "excluded_nights": COUNT,
+            "unknown_journal_nights": COUNT,
+            "items": arr(ref("CalibrationMetric")),
+        }
+    ),
     "NightComparison": obj(
         {
             "value": null(NUM),
@@ -2060,6 +2088,7 @@ SCHEMAS: dict[str, Schema] = {
     ),
     "NightContext": obj(
         {
+            "usual": ref("PersonalCalibration"),
             "journal_date": F(
                 STR,
                 "Journal date is wake date D minus one calendar day: the evening before the night.",
@@ -4058,6 +4087,15 @@ def sleep_night(day: Day) -> dict[str, Any]:
         naps = [{"start_ts": n0, "end_ts": n0 + int(nap * 60), "duration_min": nap}]
     return {
         "context": {
+            "usual": {
+                "date": iso(day.date),
+                "from": iso(day.date - timedelta(days=28)),
+                "to": iso(day.date - timedelta(days=1)),
+                "excluded_habits": [],
+                "excluded_nights": 0,
+                "unknown_journal_nights": 0,
+                "items": [],
+            },
             "journal_date": (day.date - timedelta(days=1)).isoformat(),
             "habits": [],
             "excluded_habits": [],

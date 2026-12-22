@@ -21,6 +21,7 @@ from pulso import __version__, pipeline
 from pulso.analytics.catalog import CATALOGUE, DISCLAIMER, METHOD_VERSION
 from pulso.api import (
     alarms,
+    calibration,
     cycle,
     diagnostics,
     history,
@@ -318,6 +319,10 @@ def create_app(
     @app.get("/api/days")
     def days(ctx: Ctx, start: From = None, to: str | None = None) -> Json:
         return queries.day_list(ctx, start, to)
+
+    @app.get("/api/calibration/{day}")
+    def personal_calibration(day: str, ctx: Ctx) -> Json:
+        return calibration.view(ctx.conn, ctx.parse_date(day))
 
     @app.get("/api/days/{day}")
     def day_summary(day: str, ctx: Ctx) -> Json:

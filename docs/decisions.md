@@ -620,3 +620,13 @@ with the watcher so manual completions also send only one notice, including when
 watcher is stopped. Suppress generic background completion popups to avoid a second notice for
 the same sync. Sync scheduling, strap commands and ACK logic stay as before.
 Reversal: remove the reminders and their display fields; no database migration.
+
+## 2026-12-22 — Separate personal calibration from scores
+
+Expose progress for existing robust 28-day baseline gates and a seven-observation usual
+range in Overview. Night context keeps its existing three-night comparison and adds the
+same prior-only personal reference beside it. Reuse median/MAD and inclusive quartiles;
+never imply that the middle half is a medical normal interval. Varying Yes evening habits
+exclude reference nights globally; unknown answers remain eligible and are disclosed.
+Keep readiness and temperature algorithms unchanged. Prompt gently for yesterday's journal
+only on local today, with a per-day browser dismissal and a link to the existing journal.
