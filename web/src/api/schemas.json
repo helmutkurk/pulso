@@ -3784,12 +3784,123 @@
   ],
   "description": ""
  },
+ "NightComparison": {
+  "type": "object",
+  "properties": {
+   "value": {
+    "type": "number",
+    "nullable": true
+   },
+   "median": {
+    "type": "number",
+    "nullable": true
+   },
+   "difference": {
+    "type": "number",
+    "nullable": true
+   },
+   "n": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "quality": {
+    "$ref": "Quality"
+   },
+   "reason": {
+    "type": "string",
+    "nullable": true
+   }
+  },
+  "required": [
+   "value",
+   "median",
+   "difference",
+   "n",
+   "quality",
+   "reason"
+  ],
+  "description": ""
+ },
+ "NightContext": {
+  "type": "object",
+  "properties": {
+   "journal_date": {
+    "type": "string",
+    "description": "Journal date is wake date D minus one calendar day: the evening before the night."
+   },
+   "habits": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "answer": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "name",
+      "answer"
+     ],
+     "description": ""
+    },
+    "description": "Explicit answers only; unknown habits are omitted."
+   },
+   "excluded_habits": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "description": "Habits answered yes on this evening; other nights after an evening with any of them are left out of the comparison."
+   },
+   "comparison": {
+    "type": "object",
+    "properties": {
+     "resting_hr_sleep": {
+      "$ref": "NightComparison"
+     },
+     "rmssd": {
+      "$ref": "NightComparison"
+     },
+     "total_sleep_time": {
+      "$ref": "NightComparison"
+     },
+     "wake_after_sleep_onset": {
+      "$ref": "NightComparison"
+     },
+     "respiratory_rate_sleep": {
+      "$ref": "NightComparison"
+     }
+    },
+    "required": [
+     "resting_hr_sleep",
+     "rmssd",
+     "total_sleep_time",
+     "wake_after_sleep_onset",
+     "respiratory_rate_sleep"
+    ],
+    "description": "Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below two comparable nights. Difference = this night minus median; quality inherits the weakest input."
+   }
+  },
+  "required": [
+   "journal_date",
+   "habits",
+   "excluded_habits",
+   "comparison"
+  ],
+  "description": ""
+ },
  "SleepNight": {
   "type": "object",
   "properties": {
    "date": {
     "type": "string",
     "description": "Wake-up date the night belongs to."
+   },
+   "context": {
+    "$ref": "NightContext"
    },
    "timezone": {
     "type": "string"
@@ -3851,6 +3962,7 @@
   },
   "required": [
    "date",
+   "context",
    "timezone",
    "window",
    "bed_time_ts",

@@ -885,9 +885,30 @@ export interface SleepPlan {
   reason: string;
 }
 
+export interface NightComparison {
+  value: number | null;
+  median: number | null;
+  difference: number | null;
+  n: number;
+  quality: Quality;
+  reason: string | null;
+}
+
+export interface NightContext {
+  /** Journal date is wake date D minus one calendar day: the evening before the night. */
+  journal_date: string;
+  /** Explicit answers only; unknown habits are omitted. */
+  habits: ({ name: string; answer: boolean })[];
+  /** Habits answered yes on this evening; other nights after an evening with any of them are left out of the comparison. */
+  excluded_habits: string[];
+  /** Personal comparison, not a baseline or diagnosis. Stored daily metrics from the last 30 calendar dates through today, excluding D and nights after an evening with any of excluded_habits (including later stored nights when viewing history); per-metric valid (ok/low, finite) count; all values null below two comparable nights. Difference = this night minus median; quality inherits the weakest input. */
+  comparison: { resting_hr_sleep: NightComparison; rmssd: NightComparison; total_sleep_time: NightComparison; wake_after_sleep_onset: NightComparison; respiratory_rate_sleep: NightComparison };
+}
+
 export interface SleepNight {
   /** Wake-up date the night belongs to. */
   date: string;
+  context: NightContext;
   timezone: string;
   /** Null when no main sleep was detected. */
   window: SleepRef | null;
