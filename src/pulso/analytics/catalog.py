@@ -4,7 +4,7 @@ from typing import Any
 
 METHOD_VERSION = (
     "science_v2_history_rr_v1_thermal_c_v1_spo2_v1_stress_v1_whoop_scores_v1"
-    "_sleep_target_fallback_v1"
+    "_sleep_target_fallback_v1_sleep_gap_v1"
 )
 DISCLAIMER = "Pulso is not a medical device. Metrics are wellness estimates, not diagnoses."
 
@@ -597,7 +597,8 @@ _ROWS: tuple[tuple[Any, ...], ...] = (
         (
             "Onset and final awakening of the main sleep period estimated from wrist "
             "orientation change (axis-free adaptation of the van Hees angle method) and HR "
-            "corroboration."
+            "corroboration. Quiet runs may bridge up to 5 min of missing raw motion/wear "
+            "with a bounded filter halo (Pulso convention); unknown time is not sleep."
         ),
         (
             "accel",
@@ -611,6 +612,7 @@ _ROWS: tuple[tuple[Any, ...], ...] = (
         (
             "No bed-time diary: time in bed is unknown.",
             "Quiet wake can be classified as sleep.",
+            "Short missing-gap continuity is a Pulso convention, not validated on PSG.",
             "Adapted method: uses the angle between successive gravity directions because the "
             "strap's axis orientation is unknown; published accuracy figures do not transfer.",
         ),

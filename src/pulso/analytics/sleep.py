@@ -146,10 +146,11 @@ def find_sleep_window(
     """``sleep_window``: main sleep-period estimate over one noon-to-noon interval.
 
     Implements adapted §6.1: axis-free orientation-change feature, threshold
-    ``max(0.1, 15*P10)``, runs ≥30 min, merge across <60 min only with ≥90% known data,
-    main candidate 3-14 h with HR and coverage corroboration; the longest wins (ties:
-    earliest). An interval with <16 h but ≥6 h wear uses the partial-day mode: fixed 5°
-    threshold, HR compared with the observed span, flag ``partial_day_interval``.
+    ``max(0.1, 15*P10)``, runs ≥30 min, merge across <60 min with ≥90% known data
+    or a bounded missing gap; main candidate 3-14 h with HR and coverage corroboration.
+    The longest wins (ties: earliest). An interval with <16 h but ≥6 h wear uses
+    partial-day mode: fixed 5° threshold, HR compared with the observed span,
+    flag ``partial_day_interval``.
     Quality is at best low. Callers must only pass vectors whose gravity/g semantics are
     established; the sensor axis mapping is not needed.
     """
@@ -175,12 +176,24 @@ def find_sleep_window(
     with np.errstate(invalid="ignore"):
         quiet = m < threshold
 
+    # Window continuity only: never fill m, orientation changes, or minute labels.
+    # A 5-min raw dropout expands through adjacent differences and the 5-min filter.
+    norm = np.sqrt(x * x + y * y + z * z)
+    raw_motion_ok = motion_ok & (norm >= 0.5) & (norm <= 1.5)
+    short_missing = np.zeros(m.size, dtype=bool)
+    for a, b in runs(~known_m):
+        missing_s = int((~raw_motion_ok[a * EPOCH_S : b * EPOCH_S]).sum())
+        if (b - a) * EPOCH_S <= 600 and 0 < missing_s <= 300:
+            short_missing[a:b] = True
+
     merged: list[tuple[int, int]] = []
     for s, e in (r for r in runs(quiet) if r[1] - r[0] >= MIN_EPOCHS_30MIN):
         if merged:
             ps, pe = merged[-1]
             gap = known_m[pe:s]
-            if s - pe < 720 and gap.mean() >= 0.9 and max_run(~gap) <= 60:
+            observed_gap = gap.mean() >= 0.9 and max_run(~gap) <= 60
+            missing_gap = not gap.any() and short_missing[pe:s].all()
+            if s - pe < 720 and (observed_gap or missing_gap):
                 merged[-1] = (ps, e)
                 continue
         merged.append((s, e))
@@ -190,7 +203,11 @@ def find_sleep_window(
     def accepted(s: int, e: int) -> bool:
         seg_hr = hr[s * EPOCH_S : e * EPOCH_S]
         seg_ok = hr_ok[s * EPOCH_S : e * EPOCH_S]
-        if seg_ok.mean() < 0.9 or known_m[s:e].mean() < 0.9 or max_run(~known_m[s:e]) > 60:
+        if (
+            seg_ok.mean() < 0.9
+            or known_m[s:e].mean() < 0.9
+            or max_run(~(known_m[s:e] | short_missing[s:e])) > 60
+        ):
             return False
         return float(np.median(seg_hr[seg_ok])) <= hr_all + 5
 

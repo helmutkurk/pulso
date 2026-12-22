@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 from scipy.spatial.transform import Rotation  # type: ignore[import-untyped]
 
 from pulso.analytics import sleep as sl
@@ -340,3 +341,73 @@ def test_window_efficiency_includes_wake_outside_the_sleep_period() -> None:
     assert full.value == 56.25
     assert full.extra["window_min"] == 640
     assert period.value is not None and np.isclose(period.value, 100 * 360 / 420)
+
+
+@pytest.mark.parametrize("gap_s", [30, 300])
+def test_short_missing_gap_preserves_window_and_unknown_accounting(gap_s: int) -> None:
+    baseline = sl.find_sleep_window(*build_day(), 0)
+    x, y, z, hr, wear = build_day(unknown=(14 * H, 14 * H + gap_s))
+    result = sl.find_sleep_window(x, y, z, hr, wear, 0)
+    assert result.window == baseline.window
+    assert result.window is not None
+    labels = _labels_for(x, y, z, hr, wear, [result.window]).labels
+    assert labels is not None
+    assert np.all(labels[14 * 60 : 14 * 60 + (gap_s + 59) // 60] == sl.UNKNOWN)
+    a, b = (t // 60 for t in result.window)
+    segment = labels[a:b]
+    unknown = int((segment == sl.UNKNOWN).sum())
+    sleep_min = int((segment == sl.SLEEP).sum())
+    wake_min = int((segment == sl.WAKE).sum())
+    assert unknown == (gap_s + 59) // 60
+    accounting = sl.account_sleep(labels, 0, result.window)
+    assert accounting.total_sleep_time.value == sleep_min
+    inner = segment[
+        np.flatnonzero(segment == sl.SLEEP)[0] : np.flatnonzero(segment == sl.SLEEP)[-1] + 1
+    ]
+    inner_wake = int((inner == sl.WAKE).sum())
+    assert accounting.wake_after_sleep_onset.value == inner_wake
+    assert sleep_min + wake_min + unknown == segment.size
+    assert accounting.total_sleep_time.extra == {"lower": sleep_min, "upper": sleep_min + unknown}
+    assert accounting.wake_after_sleep_onset.extra == {
+        "lower": inner_wake,
+        "upper": inner_wake + unknown,
+    }
+    daily = sl.sleep_duration_24h(labels, 0, (0, DAY), has_candidate=True)
+    assert daily.value == int((labels == sl.SLEEP).sum())
+
+
+@pytest.mark.parametrize("gap_s", [305, 1200])
+def test_long_missing_gap_does_not_bridge(gap_s: int) -> None:
+    result = sl.find_sleep_window(*build_day(unknown=(14 * H, 14 * H + gap_s)), 0)
+    assert result.window is not None
+    assert not (result.window[0] < 14 * H < 14 * H + gap_s < result.window[1])
+
+
+def test_many_short_gaps_still_require_whole_window_coverage() -> None:
+    x, y, z, hr, wear = build_day()
+    for hour in range(11, 18):
+        x[hour * H : hour * H + 300] = np.nan
+        y[hour * H : hour * H + 300] = np.nan
+        z[hour * H : hour * H + 300] = np.nan
+    result = sl.find_sleep_window(x, y, z, hr, wear, 0)
+    assert result.window is None  # filter-expanded missing coverage exceeds 10%
+
+
+def test_short_gap_does_not_erase_four_hour_night() -> None:
+    baseline = sl.find_sleep_window(*build_day((12 * H, 16 * H)), 0)
+    result = sl.find_sleep_window(*build_day((12 * H, 16 * H), unknown=(14 * H, 14 * H + 30)), 0)
+    assert baseline.window is not None and result.window == baseline.window
+
+
+@pytest.mark.parametrize("gap_s, bridged", [(300, True), (1200, False)])
+def test_invalid_gravity_counts_as_unknown_for_bridge_bound(gap_s: int, bridged: bool) -> None:
+    x, y, z, hr, wear = build_day()
+    x[14 * H : 14 * H + gap_s] = 0
+    y[14 * H : 14 * H + gap_s] = 0
+    z[14 * H : 14 * H + gap_s] = 0
+    # A single NaN must not disguise a longer run of invalid finite vectors.
+    x[14 * H] = np.nan
+    result = sl.find_sleep_window(x, y, z, hr, wear, 0)
+    assert result.window is not None
+    spans_gap = result.window[0] < 14 * H < 14 * H + gap_s < result.window[1]
+    assert spans_gap == bridged

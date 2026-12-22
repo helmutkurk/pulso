@@ -552,3 +552,30 @@ mapping and independent WHOOP+PSG confirmation before claiming WHOOP validity.
 Any future search must use training-only nested folds; these outer results
 are no longer untouched model-selection data. No runtime rollback is needed:
 this unit changes offline tools, synthetic tests and aggregate documentation only.
+
+## 2026-12-21 — Bridge short missing gaps between quiet sleep runs (GAPS)
+
+Motivation: the v8 DREAMT missing-block review found that an all-unknown motion gap
+cannot satisfy the ≥90% known intervening-data rule, splitting or erasing the main
+window. Owner authorized the correction on 2026-12-21.
+
+Decision: apply the bounded missing-gap continuity convention in science.md §6.1:
+≤300 missing raw motion/wear seconds, an all-unknown feature gap ≤10 min including
+filter halo, ≥30-min quiet runs on both sides, total merge distance <60 min. Keep
+original candidate HR/feature coverage ≥90% and all minute-accounting gates. Missing
+minutes remain unknown, excluded from both TST and WASO lower bounds. Version the
+method so incremental recomputation invalidates old results.
+
+Alternative rejected: dropping the intervening coverage requirement for every gap
+would join long unobserved intervals; filling unknown labels with sleep would inflate
+TST. A five-minute feature-only cap would reject a five-minute raw dropout because
+of the centered filter. Five minutes is a Pulso engineering convention, not a fitted
+or validated biological threshold. DREAMT was already inspected; the correction is
+NOT validated on PSG and prior DREAMT accuracy numbers apply to the previous rule.
+The owner-copy comparison protocol is fixed in §6.1 before computing results; private
+aggregates stay in the executor report, never the repository.
+
+Reversal: remove the bounded-gap mask and alternate merge branch, restore the original
+feature-run veto, bump the method version and recompute local metrics after backup.
+Retain unknown-minute accounting regardless of reversal. Independent preregistered
+subject-held-out PSG evidence may justify revising this bound later.

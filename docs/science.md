@@ -729,14 +729,44 @@ Hees method and inherits none of their accuracy figures. Throughout this catalog
 7. Find consecutive epochs with m < threshold, allowing no unknown epochs.
    Keep runs lasting ≥30 min. Merge runs separated by <60 min only if the gap has
    ≥90% known wear/motion and no unknown stretch >5 min. Merging creates a candidate
-   window; the intervening gap is NOT automatically scored as sleep.
+   window; the intervening gap is NOT automatically scored as sleep. The bounded
+   missing-gap exception below also applies.
 8. Discard candidates <3 h or >14 h for the main episode; retain unmerged 30-min–3-h
    rest bouts separately as possible naps. Require candidate HR/motion coverage ≥90%,
-   no unknown stretch >5 min, and median candidate HR ≤ median full-interval HR +5 bpm.
+   no unknown stretch >5 min (except the filter halo below), and median candidate HR
+   ≤ median full-interval HR +5 bpm.
    The HR rule is corroboration only and is a Pulso convention, not a stage classifier.
 9. Select the longest remaining main candidate; ties choose earlier start.
    No candidate -> null. Record candidate boundaries and all quality flags.
 ```
+
+**Short missing-gap continuity (Pulso convention, 2026-12-21).** In step 7, two
+retained quiet runs (each ≥30 min) may also merge across an entirely unknown `m`
+run if it contains **1–300 missing raw motion/wear seconds in total**
+(nonfinite, non-worn or outside the step 1 norm gate). The merge distance remains
+strictly <60 min. Bound the unknown `m` run itself to ≤10 min:
+a raw dropout expands through the adjacent direction difference and centered
+5-min median; this allowance covers that filter halo, not ten minutes of missing
+samples. The same bounded runs are exempt from step 8's >5-min feature-run veto.
+Candidate coverage still uses the original, unfilled `m` (≥90%) and HR (≥90%).
+Other feature gaps retain the original ≤5-min veto. No feature, HR, wear or sleep
+label is imputed. §6.2 still labels insufficiently observed minutes unknown; §6.3
+counts only known sleep in TST and known wake in WASO, adding unknown minutes only
+to their upper bounds. Its ≥90% known-minute / ≤5 consecutive unknown-minute gate
+still applies, so a window can exist while accounting is unavailable.
+
+Rationale: five minutes bounds a brief interruption and matches the existing
+accounting tolerance; quiet evidence is required on both sides rather than assuming
+sleep during loss. This is an engineering convention, **not validated on PSG**.
+DREAMT was already inspected when the failure was found; its earlier results above
+describe the old rule and do not validate this correction. No new PSG comparison or
+threshold fitting is performed. Longer losses and quiet wake remain limitations.
+Before inspecting owner-copy results, fix the comparison: identical source snapshot,
+old versus new implementation, all data days, fixed recompute timestamp; count
+changed/added/lost windows and summarize endpoint/duration deltas only in the executor
+report. This one-person deterministic regression check has no population accuracy
+claim or meaningful subject-bootstrap CI; independent, preregistered subject-held-out
+PSG evaluation is needed for validation.
 
 **Partial-day mode (Pulso convention, 2026-12-18).** The 16 h gate exists because step 6's
 self-scaling threshold and step 8's HR rule assume the interval mixes wake and rest in
