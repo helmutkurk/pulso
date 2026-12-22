@@ -294,6 +294,7 @@ MIGRATIONS: tuple[str, ...] = (
     ALTER TABLE alarms ADD COLUMN snooze_repeats INTEGER NOT NULL DEFAULT 0
         CHECK (snooze_repeats BETWEEN 0 AND 5);
     ALTER TABLE alarms ADD COLUMN snoozed_until INTEGER;
+    """,
     # 16: owner-reported naps, separate from sensor estimates and derived metrics.
     """
     CREATE TABLE manual_naps (
