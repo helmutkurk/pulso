@@ -810,8 +810,26 @@ export interface StageReliabilityBin {
   accuracy: number | null;
 }
 
+/** Published external aggregate results for the frozen v1; never individual DREAMT data. */
+export interface ExternalStageValidation {
+  dataset: string;
+  dataset_version: string;
+  dataset_doi: string;
+  model_version: string;
+  n_subjects: number;
+  n_epochs: number;
+  kappa_4class: number;
+  kappa_4class_ci95: { low: number; high: number };
+  accuracy: number;
+  predicted_deep_pct_approx: number;
+  psg_deep_pct_approx: number;
+  report_url: string;
+  limitation: string;
+}
+
 /** Summary of the frozen held-out model report; not measurements of the user's night. Full local report retains per-subject metrics, plots, exclusions and robustness experiments. */
 export interface SleepStageValidation {
+  external_validation: ExternalStageValidation | null;
   /** Synthetic is a fixture demonstration and never evidence for enabling a production model. */
   status: "evaluated" | "synthetic";
   agreement: "meets_targets" | "low_agreement" | "not_evaluated";

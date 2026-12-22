@@ -1955,8 +1955,27 @@ SCHEMAS: dict[str, Schema] = {
             "accuracy": null(PROB),
         }
     ),
+    "ExternalStageValidation": obj(
+        {
+            "dataset": STR,
+            "dataset_version": STR,
+            "dataset_doi": STR,
+            "model_version": STR,
+            "n_subjects": COUNT,
+            "n_epochs": COUNT,
+            "kappa_4class": NUM,
+            "kappa_4class_ci95": obj({"low": NUM, "high": NUM}),
+            "accuracy": PROB,
+            "predicted_deep_pct_approx": NUM,
+            "psg_deep_pct_approx": NUM,
+            "report_url": STR,
+            "limitation": STR,
+        },
+        "Published external aggregate results for the frozen v1; never individual DREAMT data.",
+    ),
     "SleepStageValidation": obj(
         {
+            "external_validation": null(ref("ExternalStageValidation")),
             "status": F(
                 enum("evaluated", "synthetic"),
                 "Synthetic is a fixture demonstration and never evidence for enabling a production model.",
@@ -4208,6 +4227,7 @@ def synthetic_stage_validation() -> dict[str, Any]:
         "status": "synthetic",
         "agreement": "not_evaluated",
         "model_version": "synthetic-contract-example-not-a-model",
+        "external_validation": None,
         "model_sha256": None,
         "dataset": "Synthetic example — not validation",
         "dataset_version": "synthetic_v1",

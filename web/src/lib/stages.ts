@@ -6,7 +6,7 @@
  * (null for unavailable epochs) and the night may carry a `validation` object measured against
  * polysomnography. Everything is read defensively: a missing number is "not reported", never 0.
  */
-import type { SleepNight } from '../api/types'
+import type { ExternalStageValidation, SleepNight } from '../api/types'
 
 export type Stage = 'wake' | 'rem' | 'light' | 'deep' | 'sleep' | 'unknown'
 
@@ -47,6 +47,7 @@ export interface BlandAltman {
 }
 
 export interface Validation {
+  external?: ExternalStageValidation | null
   kappa4: number | null
   kappa3: number | null
   accuracy: number | null
@@ -88,6 +89,7 @@ export function readValidation(night: SleepNight): Validation | null {
   const v = rec(rec(night).validation)
   if (Object.keys(v).length === 0) return null
   return {
+    external: night.validation?.external_validation ?? null,
     kappa4: num(v.kappa_4class ?? v.kappa),
     kappa3: num(v.kappa_3class),
     accuracy: num(v.accuracy),

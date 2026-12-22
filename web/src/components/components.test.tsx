@@ -185,3 +185,17 @@ describe('population reference in cards and explainer', () => {
     expect(screen.getByText('Set your birth date in Settings to compare with population norms.')).toBeInTheDocument()
   })
 })
+
+it('shows external validation beside original agreement without replacing it', () => {
+  const v = readValidation({ validation: {
+    kappa_4class: 0.36, dataset: 'Original cohort',
+    external_validation: { dataset: 'External test cohort', kappa_4class: 0.18,
+      kappa_4class_ci95: { low: 0.16, high: 0.20 }, n_subjects: 97, accuracy: 0.33,
+      predicted_deep_pct_approx: 35, psg_deep_pct_approx: 3.5,
+      report_url: '/docs/sleep-staging-validation.md', limitation: 'Indirect validation, not WHOOP validation.' },
+  } } as unknown as SleepNight)!
+  render(<ValidationPanel validation={v} />)
+  expect(screen.getByText('0.36')).toBeInTheDocument()
+  expect(screen.getByText(/External test cohort: four-class kappa 0.18/)).toHaveTextContent('35% predicted vs 3.5% PSG')
+  expect(screen.getByRole('link', { name: 'Validation report' })).toHaveAttribute('href', '/docs/sleep-staging-validation.md')
+})

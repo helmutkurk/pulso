@@ -3262,9 +3262,90 @@
   ],
   "description": ""
  },
+ "ExternalStageValidation": {
+  "type": "object",
+  "properties": {
+   "dataset": {
+    "type": "string"
+   },
+   "dataset_version": {
+    "type": "string"
+   },
+   "dataset_doi": {
+    "type": "string"
+   },
+   "model_version": {
+    "type": "string"
+   },
+   "n_subjects": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "n_epochs": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "kappa_4class": {
+    "type": "number"
+   },
+   "kappa_4class_ci95": {
+    "type": "object",
+    "properties": {
+     "low": {
+      "type": "number"
+     },
+     "high": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "low",
+     "high"
+    ],
+    "description": ""
+   },
+   "accuracy": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1
+   },
+   "predicted_deep_pct_approx": {
+    "type": "number"
+   },
+   "psg_deep_pct_approx": {
+    "type": "number"
+   },
+   "report_url": {
+    "type": "string"
+   },
+   "limitation": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "dataset",
+   "dataset_version",
+   "dataset_doi",
+   "model_version",
+   "n_subjects",
+   "n_epochs",
+   "kappa_4class",
+   "kappa_4class_ci95",
+   "accuracy",
+   "predicted_deep_pct_approx",
+   "psg_deep_pct_approx",
+   "report_url",
+   "limitation"
+  ],
+  "description": "Published external aggregate results for the frozen v1; never individual DREAMT data."
+ },
  "SleepStageValidation": {
   "type": "object",
   "properties": {
+   "external_validation": {
+    "$ref": "ExternalStageValidation",
+    "nullable": true
+   },
    "status": {
     "type": "string",
     "enum": [
@@ -3502,6 +3583,7 @@
    }
   },
   "required": [
+   "external_validation",
    "status",
    "agreement",
    "model_version",

@@ -119,6 +119,30 @@ def public_validation(validation: Json) -> Json:
             row["loa_unavailable_reason"] = LOA_UNAVAILABLE
         agreement[endpoint] = row
     out["bland_altman"] = agreement
+    # Published aggregate results only: docs/sleep-staging-validation.md,
+    # "External validation: DREAMT" (primary pre-abstention epoch-pooled analysis).
+    external = {
+        "dataset": "DREAMT",
+        "dataset_version": "2.2.0",
+        "dataset_doi": "10.13026/3f7y-2d80",
+        "model_version": "sleep_stage_lr_hmm_v1",
+        "n_subjects": 97,
+        "n_epochs": 77687,
+        "kappa_4class": 0.1800,
+        "kappa_4class_ci95": {"low": 0.1582, "high": 0.2015},
+        "accuracy": 0.3337,
+        "predicted_deep_pct_approx": 35.0,
+        "psg_deep_pct_approx": 3.5,
+        "report_url": "/docs/sleep-staging-validation.md",
+        "limitation": (
+            "Frozen v1, primary pre-abstention epoch-pooled agreement, external subjects, "
+            "E4 wrist signals against PSG; indirect validation, "
+            "not WHOOP validation. Deep sleep heavily over-estimated. Percentages are rounded "
+            "shares of all primary scored epochs, including wake. CI: 95% subject bootstrap, "
+            "2000 draws, seed 20261220."
+        ),
+    }
+    out["external_validation"] = external if validation.get("model_version") == METHOD else None
     return out
 
 

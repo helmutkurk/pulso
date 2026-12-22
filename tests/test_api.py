@@ -364,3 +364,22 @@ def test_old_method_refreshes_sleep_fallback(computed: Path, tmp_path: Path) -> 
         metrics = api.get(f"/api/days/{DAY}").json()["metrics"]
         assert metrics["sleep_need"]["value"] == 480
         assert "debt_not_yet_available" in {r["code"] for r in metrics["sleep_need"]["reasons"]}
+
+
+def test_sleep_stage_validation_report_is_local(tmp_path: Path) -> None:
+    with TestClient(create_app(tmp_path / "report.db"), base_url="http://127.0.0.1") as client:
+        response = client.get("/docs/sleep-staging-validation.md")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/plain")
+    assert "## External validation: DREAMT" in response.text
+    assert "0.1800 [0.1582, 0.2015]" in response.text
+
+
+def test_sleep_api_includes_external_validation_beside_original(client: TestClient) -> None:
+    response = client.get(f"/api/days/{DAY}/sleep")
+    assert response.status_code == 200
+    validation = response.json()["validation"]
+    assert validation is not None
+    assert validation["dataset"] != "DREAMT"
+    assert validation["external_validation"]["dataset"] == "DREAMT"
+    assert validation["external_validation"]["kappa_4class"] == 0.18

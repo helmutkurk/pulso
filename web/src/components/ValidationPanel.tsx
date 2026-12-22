@@ -34,6 +34,14 @@ export function ValidationPanel({ validation: v }: { validation: Validation }) {
         Polysomnography is the overnight laboratory recording with brain waves that defines sleep stages. These figures describe
         how often the model agreed with it{v.subjects === null ? '' : ` across ${v.subjects} people`}; they are not the accuracy of your night.
       </p>
+      <p className={styles.note}>Original evaluation: {v.dataset ?? 'dataset not reported'} (subject mean).</p>
+      {v.external && <p className={styles.note}>
+        External {v.external.dataset}: four-class kappa {formatNumber(v.external.kappa_4class, 2)}
+        {' '}[95% CI {formatNumber(v.external.kappa_4class_ci95.low, 2)}, {formatNumber(v.external.kappa_4class_ci95.high, 2)}],
+        {' '}{v.external.n_subjects} subjects; accuracy {pct(v.external.accuracy)}.
+        {' '}Deep sleep over-estimated: ~{v.external.predicted_deep_pct_approx}% predicted vs {v.external.psg_deep_pct_approx}% PSG.
+        {' '}{v.external.limitation} <a href={v.external.report_url}>Validation report</a>.
+      </p>}
       <dl className={styles.headline}>
         <div>
           <dt>Cohen’s kappa, 4 stages</dt>

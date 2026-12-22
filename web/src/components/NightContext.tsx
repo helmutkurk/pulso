@@ -23,6 +23,8 @@ export function NightContext({ context }: { context?: Context }) {
         <Icon name="journal" size={16} /><strong>{habit.name} · {habit.answer ? 'yes' : 'no'}{habit.amount !== null ? ` · ${habit.amount} ${habit.unit ?? ''}` : ''}</strong>
       </li>)}
     </ul> : <p>{context ? 'No journal answers recorded for the evening before this night.' : 'Evening journal answers unavailable.'}</p>}
+    {context?.habits.some((habit) => habit.name.toLowerCase() === 'alcohol' && habit.answer === true) &&
+      <p className={styles.note}>Alcohol changes sleep architecture; stage estimates are least reliable on nights after drinking. These estimates cannot measure alcohol’s effect on your sleep stages.</p>}
     {context ? <div className={styles.scroll}>
       <table className={styles.table}>
         <caption>{context.excluded_habits.length ? `This night vs your nights without ${context.excluded_habits.join(", ")}` : "This night vs your other nights"}</caption>

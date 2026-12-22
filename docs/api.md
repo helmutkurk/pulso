@@ -1236,12 +1236,33 @@ Rows are PSG W/L/D/R. Columns W/L/D/R, optionally unknown last after abstention.
 | `mean_probability` | `number` | yes |  |
 | `accuracy` | `number` | yes |  |
 
+#### ExternalStageValidation
+
+Published external aggregate results for the frozen v1; never individual DREAMT data.
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `dataset` | `string` | no |  |
+| `dataset_version` | `string` | no |  |
+| `dataset_doi` | `string` | no |  |
+| `model_version` | `string` | no |  |
+| `n_subjects` | `integer` | no |  |
+| `n_epochs` | `integer` | no |  |
+| `kappa_4class` | `number` | no |  |
+| `kappa_4class_ci95` | object | no |  |
+| `accuracy` | `number` | no |  |
+| `predicted_deep_pct_approx` | `number` | no |  |
+| `psg_deep_pct_approx` | `number` | no |  |
+| `report_url` | `string` | no |  |
+| `limitation` | `string` | no |  |
+
 #### SleepStageValidation
 
 Summary of the frozen held-out model report; not measurements of the user's night. Full local report retains per-subject metrics, plots, exclusions and robustness experiments.
 
 | Field | Type | Null | Description |
 |---|---|---|---|
+| `external_validation` | [`ExternalStageValidation`](#externalstagevalidation) | yes |  |
 | `status` | `"evaluated"` \| `"synthetic"` | no | Synthetic is a fixture demonstration and never evidence for enabling a production model. |
 | `agreement` | `"meets_targets"` \| `"low_agreement"` \| `"not_evaluated"` | no |  |
 | `model_version` | `string` | no |  |

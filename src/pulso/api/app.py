@@ -536,6 +536,13 @@ def create_app(
     app.include_router(theme.router)
     app.include_router(live.router)
 
+    @app.get("/docs/sleep-staging-validation.md", include_in_schema=False)
+    def stage_validation_report() -> Response:
+        report = Path(__file__).resolve().parents[3] / "docs" / "sleep-staging-validation.md"
+        if not report.is_file():
+            raise ApiProblem(404, "not_found", "Sleep-stage validation report is unavailable.")
+        return FileResponse(report, media_type="text/plain; charset=utf-8")
+
     @app.get("/{spa_path:path}", include_in_schema=False)
     def web(spa_path: str) -> Response:
         """Files of the built web app; any other non-API path gets index.html."""

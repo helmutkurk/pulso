@@ -19,6 +19,7 @@ describe('Night context', () => {
     expect(screen.getByRole('heading', { name: 'Night context' })).toBeInTheDocument()
     expect(screen.getByText('Alcohol · yes · 4.5 standard drinks (10 g ethanol)')).toBeInTheDocument()
     expect(screen.getByText('Walk · no')).toBeInTheDocument()
+    expect(screen.getByText(/Alcohol changes sleep architecture; stage estimates are least reliable/)).toBeVisible()
     expect(screen.getByText(/Evening before this night · 2024-01-28/)).toBeInTheDocument()
     const table = screen.getByRole('table', { name: 'This night vs your other nights' })
     const row = within(table).getByRole('rowheader', { name: 'RMSSD (ms) Why' }).closest('tr')!
@@ -50,4 +51,11 @@ describe('Night context', () => {
     show()
     expect(screen.getByText('Personal comparison unavailable.')).toBeInTheDocument()
   })
+})
+
+it.each([false, null])('omits the alcohol warning for answer %s', (answer) => {
+  const context = structuredClone(fixture.context) as Context
+  context.habits = answer === null ? [] : [{ name: 'Alcohol', answer, amount: null, unit: null }]
+  show(context)
+  expect(screen.queryByText(/Alcohol changes sleep architecture/)).not.toBeInTheDocument()
 })
