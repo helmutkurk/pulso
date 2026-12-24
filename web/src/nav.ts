@@ -25,6 +25,7 @@ export const NAV: NavItem[] = [
   { path: '/trends', title: 'Trends', short: 'Trends', icon: 'trends', domain: 'hrv', dated: false, group: 'Over time' },
   { path: '/history', title: 'History', short: 'History', icon: 'history', domain: 'strain', dated: false, group: 'Over time' },
   { path: '/journal', title: 'Journal', short: 'Journal', icon: 'journal', domain: 'recovery', dated: true, group: 'Log' },
+  { path: '/health-record', title: 'Health record', short: 'Record', icon: 'book', domain: 'heart', dated: false, group: 'Log' },
   { path: '/alarms', title: 'Alarms', short: 'Alarms', icon: 'alarm', domain: 'activity', dated: false, group: 'Setup' },
   { path: '/reports', title: 'Reports', short: 'Reports', icon: 'report', domain: 'sleep', dated: false, group: 'Over time' },
   { path: '/science', title: 'Science', short: 'Science', icon: 'science', domain: 'strain', dated: false, group: 'Setup' },

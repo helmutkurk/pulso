@@ -43,3 +43,13 @@ export const currencyDigits = (currency: string) =>
   new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2
 
 export const formatMoney = (minor: number, currency: string) => `${(minor / 10 ** currencyDigits(currency)).toFixed(currencyDigits(currency))} ${currency}`
+
+/** "12.5" in a two-digit currency is 1250; anything else is rejected rather than rounded. */
+export function toMinor(text: string, currency: string): number | null {
+  const value = text.trim().replace(',', '.')
+  if (!value) return null
+  const digits = currencyDigits(currency)
+  const match = /^(\d+)(?:\.(\d*))?$/.exec(value)
+  if (!match || (match[2] ?? '').length > digits) throw new Error(`Enter amounts like 12${digits ? `.${'5'.padEnd(digits, '0')}` : ''}.`)
+  return Number(match[1] + (match[2] ?? '').padEnd(digits, '0'))
+}

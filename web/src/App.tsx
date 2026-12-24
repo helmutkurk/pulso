@@ -3,6 +3,7 @@ import { AppShell } from './components/AppShell'
 import { Alarms } from './screens/Alarms'
 import { Activity } from './screens/Activity'
 import { DataSync } from './screens/DataSync'
+import { HealthRecord } from './screens/HealthRecord'
 import { Heart } from './screens/Heart'
 import { History } from './screens/History'
 import { Journal } from './screens/Journal'
@@ -28,6 +29,7 @@ export default function App() {
         <Route path="trends" element={<Trends />} />
         <Route path="history" element={<History />} />
         <Route path="journal" element={<Journal />} />
+        <Route path="health-record" element={<HealthRecord />} />
         <Route path="alarms" element={<Alarms />} />
         <Route path="reports" element={<Reports />} />
         <Route path="science" element={<Science />} />
