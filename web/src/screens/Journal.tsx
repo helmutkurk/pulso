@@ -7,6 +7,7 @@ import type { DayContext } from '../components/AppShell'
 import { Card } from '../components/Card'
 import { SleepDiary } from '../components/SleepDiary'
 import { CycleLog } from '../components/CycleLog'
+import { DayEvents, type Habit } from '../components/DayEvents'
 import { QualityBadge } from '../components/QualityBadge'
 import grid from '../components/grid.module.css'
 import { useAsync } from '../lib/useAsync'
@@ -16,14 +17,18 @@ import { HabitQuantity } from '../components/HabitQuantity'
 import { Icon } from '../components/Icon'
 
 export function Journal() {
-  const { date } = useOutletContext<DayContext>()
+  const { date, today } = useOutletContext<DayContext>()
   const [state, retry] = useAsync((signal) => api.journal(date, signal), [date])
-  return <div className={grid.stack}><Async state={state} retry={retry} skeletonHeight={300}>
-    {(data) => <JournalEntries key={date} initial={data} />}
+  // Habits added below appear among the event buttons without a reload.
+  const [added, setAdded] = useState<JournalData | null>(null)
+  const journal = added?.date === date ? added : state.status === 'ready' ? state.data : null
+  const habits: Habit[] = journal?.items ?? []
+  return <div className={grid.stack}><DayEvents key={`events-${date}`} date={date} today={today} habits={habits} /><Async state={state} retry={retry} skeletonHeight={300}>
+    {(data) => <JournalEntries key={date} initial={data} onChange={setAdded} />}
   </Async><SleepDiary key={`diary-${date}`} date={date} /><CycleLog key={date} date={date} /></div>
 }
 
-export function JournalEntries({ initial }: { initial: JournalData }) {
+export function JournalEntries({ initial, onChange }: { initial: JournalData; onChange?: (data: JournalData) => void }) {
   const [data, setData] = useState(initial)
   const [name, setName] = useState('')
   const [pending, setPending] = useState(false)
@@ -35,7 +40,9 @@ export function JournalEntries({ initial }: { initial: JournalData }) {
     setError('')
     setMessage('')
     try {
-      setData(await run())
+      const next = await run()
+      setData(next)
+      onChange?.(next)
       if (created) setName('')
       setMessage(success)
     } catch (e: unknown) {

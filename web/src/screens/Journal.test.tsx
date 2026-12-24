@@ -1,11 +1,12 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
-import type { Journal } from '../api/types'
+import type { Journal as JournalData } from '../api/types'
 import fixture from '../api/fixtures/journal.json'
-import { JournalEntries } from './Journal'
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom'
+import { Journal, JournalEntries } from './Journal'
 
-const data = (): Journal => structuredClone(fixture) as Journal
+const data = (): JournalData => structuredClone(fixture) as JournalData
 afterEach(() => vi.restoreAllMocks())
 
 it('saves an explicit Yes, No and cleared answer in one tap and announces success', async () => {
@@ -100,4 +101,16 @@ it('saves a generic amount with its free unit and retains draft on failure', asy
   expect(screen.getByLabelText('Amount (optional)')).toHaveValue(25)
   fireEvent.click(screen.getByRole('button', { name: 'No' }))
   await waitFor(() => expect(save).toHaveBeenLastCalledWith(initial.date, 1, false, null, null))
+})
+
+it('orders events, habits, associations, sleep diary and cycle log', async () => {
+  vi.spyOn(api, 'journal').mockResolvedValue(data())
+  vi.spyOn(api, 'dayEvents').mockResolvedValue({ date: data().date, timezone: 'UTC', items: [] })
+  vi.spyOn(api, 'manualNaps').mockResolvedValue({ date: data().date, timezone: 'UTC', items: [] })
+  vi.spyOn(api, 'sleepDiary').mockReturnValue(new Promise(() => {}))
+  vi.spyOn(api, 'cycle').mockReturnValue(new Promise(() => {}))
+  render(<MemoryRouter><Routes><Route element={<Outlet context={{ date: data().date, today: data().date }} />}><Route index element={<Journal />} /></Route></Routes></MemoryRouter>)
+  await screen.findByRole('button', { name: 'Evening walk' })
+  await screen.findByRole('group', { name: 'Evening walk' })
+  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Day events', 'Daily habits', 'Next-day associations'])
 })
