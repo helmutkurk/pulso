@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useOutletContext } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
@@ -14,7 +14,7 @@ function Day() {
   return <output>{date}/{today}</output>
 }
 
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); localStorage.clear() })
 
 it.each(['/', '/?date=2024-01-10'])('refreshes at midnight and on resume while retaining explicit dates: %s', async (path) => {
   vi.useFakeTimers()
@@ -29,4 +29,29 @@ it.each(['/', '/?date=2024-01-10'])('refreshes at midnight and on resume while r
   await act(async () => { window.dispatchEvent(new Event('focus')) })
   expect(screen.getByRole('status')).toHaveTextContent(`${path === '/' ? '2024-01-31' : '2024-01-10'}/2024-01-31`)
   expect(api.profile).toHaveBeenCalledTimes(1)
+})
+
+function Private() {
+  return <form aria-label="Synthetic form"><input defaultValue="Synthetic private text" /><div role="dialog">Synthetic dialog</div></form>
+}
+
+it('unmounts all content in discreet mode and stores only the flag', async () => {
+  vi.spyOn(api, 'profile').mockResolvedValue({ timezone: 'UTC' } as Awaited<ReturnType<typeof api.profile>>)
+  const app = () => <MemoryRouter initialEntries={['/journal']}><Routes><Route element={<AppShell />}><Route path="/journal" element={<Private />} /></Route></Routes></MemoryRouter>
+  const { unmount } = render(app())
+  await screen.findByRole('form')
+  expect(document.title).toBe('Journal · Pulso')
+  fireEvent.click(screen.getByRole('button', { name: 'Discreet' }))
+  const button = screen.getByRole('button', { name: 'Discreet' })
+  expect(button).toHaveAttribute('aria-pressed', 'true')
+  expect(button).toHaveFocus()
+  expect(document.body.innerHTML).not.toContain('Synthetic')
+  expect(document.body).not.toHaveTextContent('Journal')
+  expect(document.title).toBe('Pulso')
+  expect({ ...localStorage }).toEqual({ 'pulso-discreet': '1' })
+  unmount()
+  render(app())
+  expect(screen.getByRole('heading', { name: 'Content hidden' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Discreet' }))
+  expect(await screen.findByRole('form')).toBeInTheDocument()
 })

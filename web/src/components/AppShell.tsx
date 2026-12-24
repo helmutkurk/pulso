@@ -19,6 +19,36 @@ export interface DayContext {
   today: string
 }
 
+/** Only this flag is ever stored by discreet mode. */
+const DISCREET_KEY = 'pulso-discreet'
+
+function readDiscreet(): boolean {
+  try {
+    return localStorage.getItem(DISCREET_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function useDiscreet() {
+  const [on, setOn] = useState(readDiscreet)
+  // Another tab of the app hides or shows with this one.
+  useEffect(() => {
+    const sync = () => setOn(readDiscreet())
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
+  const set = (next: boolean) => {
+    setOn(next)
+    try {
+      localStorage.setItem(DISCREET_KEY, next ? '1' : '0')
+    } catch {
+      // Without storage the choice lasts as long as the tab.
+    }
+  }
+  return [on, set] as const
+}
+
 function Wordmark() {
   return (
     <span className={styles.wordmark}>
@@ -33,6 +63,19 @@ export function AppShell() {
   const [params, setParams] = useSearchParams()
   const [moreOpen, setMoreOpen] = useState(false)
   const moreId = useId()
+  const [discreet, setDiscreet] = useDiscreet()
+  const toggle = useRef<HTMLButtonElement>(null)
+  // The toggle is a new element after switching; keep the keyboard on it.
+  const toggled = useRef(false)
+  useEffect(() => {
+    if (toggled.current) toggle.current?.focus()
+    toggled.current = false
+  }, [discreet])
+  function switchDiscreet() {
+    toggled.current = true
+    setMoreOpen(false)
+    setDiscreet(!discreet)
+  }
   const mainRef = useRef<HTMLElement>(null)
   // The profile zone defines local days; the data screen announces changes with `pulso-profile`.
   const [profileRev, setProfileRev] = useState(0)
@@ -93,8 +136,8 @@ export function AppShell() {
 
   const current = NAV.find((n) => n.path === location.pathname) ?? NAV[0]
   useEffect(() => {
-    document.title = `${current.title} · Pulso`
-  }, [current.title])
+    document.title = discreet ? 'Pulso' : `${current.title} · Pulso`
+  }, [current.title, discreet])
   const date = params.get('date') ?? today
   const isToday = date === today
 
@@ -116,6 +159,25 @@ export function AppShell() {
   const more = NAV.filter((n) => !TAB_PATHS.includes(n.path))
   const search = params.get('date') ? `?date=${params.get('date')}` : ''
   const linkTo = (n: NavItem) => ({ pathname: n.path, search: n.dated ? search : '' })
+
+  const discreetToggle = (
+    <button ref={toggle} type="button" className={styles.discreet} aria-pressed={discreet} onClick={switchDiscreet}>
+      <Icon name={discreet ? 'off' : 'shield'} size={18} />
+      Discreet
+    </button>
+  )
+
+  // Nothing private stays mounted: no screen, form, chart, dialog or status, not even hidden.
+  if (discreet) {
+    return (
+      <main className={styles.cover}>
+        <span role="img" aria-label="Pulso" className={styles.logo} />
+        <h1 className={styles.title}>Content hidden</h1>
+        <p>Discreet mode is on. Press the button again to show the app.</p>
+        {discreetToggle}
+      </main>
+    )
+  }
 
   return (
     <TimeZoneContext.Provider value={zone}>
@@ -166,6 +228,7 @@ export function AppShell() {
                   )}
                 </div>
               )}
+              {discreetToggle}
               <div className={styles.theme}><ThemeToggle /></div>
             </div>
           </header>
