@@ -109,10 +109,15 @@ function Records({ today, initial }: { today: string; initial: Entry[] }) {
   const changed = () => setRevision((n) => n + 1)
   const reload = () => allRecords().then(setRecords, () => {})
 
-  function focusBack() {
-    const back = opener.current?.isConnected ? opener.current : root.current
-    queueMicrotask(() => back?.focus())
-  }
+  // A row's buttons are replaced while its form or confirmation is open, so focus them once they are back.
+  const returnTo = useRef<string | null>(null)
+  useEffect(() => {
+    if (returnTo.current === null) return
+    const row = root.current?.querySelector<HTMLElement>(returnTo.current)
+    const back = row ?? (opener.current?.isConnected ? opener.current : root.current)
+    returnTo.current = null
+    back?.focus()
+  })
   const remember = () => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
   }
@@ -124,12 +129,12 @@ function Records({ today, initial }: { today: string; initial: Entry[] }) {
     setError('')
   }
   function close() {
+    returnTo.current = editing?.record ? `[data-edit="${editing.record.id}"]` : ':not(*)'
     setEditing(null)
-    focusBack()
   }
   function cancelDelete() {
+    returnTo.current = `[data-delete="${confirming}"]`
     setConfirming(null)
-    focusBack()
   }
 
   async function remove(record: Entry) {
@@ -213,8 +218,8 @@ function Records({ today, initial }: { today: string; initial: Entry[] }) {
                       </div>
                     ) : (
                       <div className={styles.actions}>
-                        <button type="button" className={styles.button} aria-label={`Edit ${r.name}`} onClick={() => open(kind, r)}>Edit</button>
-                        <button type="button" className={styles.button} aria-label={`Delete ${r.name}`} onClick={() => { remember(); setEditing(null); setConfirming(r.id) }}>Delete</button>
+                        <button type="button" className={styles.button} data-edit={r.id} aria-label={`Edit ${r.name}`} onClick={() => open(kind, r)}>Edit</button>
+                        <button type="button" className={styles.button} data-delete={r.id} aria-label={`Delete ${r.name}`} onClick={() => { remember(); setEditing(null); setConfirming(r.id) }}>Delete</button>
                       </div>
                     )}
                   </li>

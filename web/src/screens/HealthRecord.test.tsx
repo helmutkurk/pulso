@@ -89,6 +89,7 @@ it('keeps the draft on a conflict and resends with the reloaded revision', async
   expect(screen.getByLabelText('Note')).toHaveValue('Synthetic note')
   await click('Save')
   expect(update).toHaveBeenLastCalledWith(records()[0].id, expect.objectContaining({ revision: 2, note: 'Synthetic note', vaccine_status: 'pending' }))
+  expect(screen.getByRole('button', { name: 'Edit Example vaccine' })).toHaveFocus()
 })
 
 it('deletes only after confirming, and Escape keeps the entry', async () => {
@@ -98,6 +99,7 @@ it('deletes only after confirming, and Escape keeps the entry', async () => {
   expect(screen.getByRole('button', { name: 'Keep' })).toHaveFocus()
   fireEvent.keyDown(screen.getByRole('group', { name: 'Delete Example vaccine?' }), { key: 'Escape' })
   expect(remove).not.toHaveBeenCalled()
+  expect(screen.getByRole('button', { name: 'Delete Example vaccine' })).toHaveFocus()
   await click('Delete Example vaccine')
   await click('Delete')
   expect(remove).toHaveBeenCalledWith(records()[0].id, 1)
