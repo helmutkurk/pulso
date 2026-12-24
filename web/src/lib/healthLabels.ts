@@ -1,0 +1,45 @@
+import type { EventKind, HealthKind, VaccineStatus, Verification } from '../api/types'
+import type { IconName } from '../components/Icon'
+import { formatClock, formatDateLong } from './format'
+import { diaryLocalParts } from './sleepDiary'
+
+export const EVENT_LABEL: Record<EventKind, string> = { sleep: 'Sleep', sex: 'Sex', car: 'Car', company: 'Company', habit: 'Habit' }
+export const EVENT_ICON: Record<EventKind, IconName> = { sleep: 'sleep', sex: 'heart', car: 'car', company: 'company', habit: 'check' }
+
+export const HEALTH_SECTION: Record<HealthKind, { title: string; one: string }> = {
+  vaccine: { title: 'Vaccines', one: 'vaccine' },
+  condition: { title: 'Conditions', one: 'condition' },
+  exposure: { title: 'Exposures', one: 'exposure' },
+  test: { title: 'Tests', one: 'test' },
+  medication: { title: 'Medication', one: 'medication' },
+  allergy: { title: 'Allergies', one: 'allergy' },
+  visit: { title: 'Visits', one: 'visit' },
+  question: { title: 'Questions', one: 'question' },
+}
+
+export const VERIFICATION_LABEL: Record<Verification, string> = {
+  documented: 'Documented',
+  self_reported: 'Self-reported',
+  unverified: 'Unverified',
+}
+
+export const VACCINE_STATUS_LABEL: Record<VaccineStatus, string> = { given: 'Given', pending: 'Pending', unknown: 'Unknown' }
+
+export const eventLabel = (event: { kind: EventKind; habit_id: number | null }, habits: { id: number; name: string }[] = []) =>
+  (event.kind === 'habit' && habits.find((h) => h.id === event.habit_id)?.name) || EVENT_LABEL[event.kind]
+
+/** Clock time in the profile zone; the date is added when it is not the selected day. */
+export function momentLabel(ts: number, zone: string | undefined, day: string): string {
+  const date = zone ? diaryLocalParts(ts, zone).slice(0, 10) : day
+  return date === day ? formatClock(ts, zone) : `${formatDateLong(date)} ${formatClock(ts, zone)}`
+}
+
+export function timeRange(start: number, end: number | null, zone: string | undefined, day: string): string {
+  return end === null ? momentLabel(start, zone, day) : `${momentLabel(start, zone, day)}–${momentLabel(end, zone, day)}`
+}
+
+/** Decimal places of a currency's minor unit (2 for EUR, 0 for JPY). */
+export const currencyDigits = (currency: string) =>
+  new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2
+
+export const formatMoney = (minor: number, currency: string) => `${(minor / 10 ** currencyDigits(currency)).toFixed(currencyDigits(currency))} ${currency}`

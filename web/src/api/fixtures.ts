@@ -38,10 +38,27 @@ export function fixtureResponse(method: string, path: string, query: URLSearchPa
   if (method === 'PUT' && path === '/api/profile') return get('profile')
   if (method === 'POST' && path === '/api/import') return get('import_result')
   if (method === 'DELETE') return null
+  if (method === 'POST' || method === 'PUT') {
+    if (path.startsWith('/api/day-events')) return get<{ items: unknown[] }>('day_events').items[0]
+    if (path.startsWith('/api/health-records')) return get<{ items: unknown[] }>('health_records').items[0]
+  }
   if (method !== 'GET') throw new FixtureError(405, 'bad_request', 'Unsupported fixture method')
 
   if (/^\/api\/days\/\d{4}-\d{2}-\d{2}\/sleep-plan$/.test(path)) return get('sleep_plan_2024-01-29')
   if (path === '/api/alarms') return get('alarms')
+  if (path === '/api/health-records') {
+    const list = get<{ items: { kind: string }[]; total: number }>('health_records')
+    const kind = query.get('kind')
+    const items = list.items.filter((r) => !kind || r.kind === kind)
+    const offset = Number(query.get('offset') ?? 0)
+    return { items: items.slice(offset, offset + Number(query.get('limit') ?? 100)), total: items.length }
+  }
+  if (path === '/api/health-records/agenda') return get('health_agenda')
+  const events = /^\/api\/journal\/(\d{4}-\d{2}-\d{2})\/events$/.exec(path)
+  if (events) {
+    const day = get<{ date: string; items: unknown[] }>('day_events')
+    return events[1] === day.date ? day : { ...day, date: events[1], items: [] }
+  }
   if (path === '/api/health') return get('health')
   if (path === '/api/profile') return get('profile')
   if (/^\/api\/devices\/device-\d+\/timeline$/.test(path)) return get('device_timeline')
