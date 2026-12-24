@@ -1,3 +1,4 @@
+import { DayEvents } from '../components/DayEvents'
 import { PersonalCalibration } from '../components/PersonalCalibration'
 import { JournalPrompt } from '../components/JournalPrompt'
 import { GapNote } from '../components/GapNote'
@@ -24,7 +25,9 @@ import { EmptyNote, EmptyState } from '../components/states'
 import { IconChip } from '../components/IconChip'
 import { metricLook, type Domain } from '../lib/domain'
 import { CALIBRATION_NIGHTS, dial, type Dial, type DialId } from '../lib/dials'
-import { formatClock, formatDelta, formatDuration, formatNumber } from '../lib/format'
+import { formatClock, formatDateLong, formatDelta, formatDuration, formatNumber } from '../lib/format'
+import { momentLabel } from '../lib/healthLabels'
+import { diaryLocalParts } from '../lib/sleepDiary'
 import { daySentence, metric, reasonOf } from '../lib/metrics'
 import { useAsync } from '../lib/useAsync'
 import { useMediaQuery } from '../lib/useMediaQuery'
@@ -306,6 +309,74 @@ function DataQuality({ day }: { day: DaySummary }) {
   )
 }
 
+function ConfirmedSessions({ date }: { date: string }) {
+  const zone = useTimeZone()
+  const [state, retry] = useAsync((s) => api.sessions(date, s), [date])
+  return (
+    <Card title="Confirmed sessions" icon="steps" domain="activity" span={2}>
+      <Async state={state} retry={retry} skeletonHeight={80}>
+        {({ items }) => {
+          const confirmed = items.filter((s) => s.confirmed)
+          return confirmed.length === 0 ? (
+            <p className={styles.sub}>No confirmed session on this day.</p>
+          ) : (
+            <ul>
+              {confirmed.map((s) => (
+                <li key={s.id}>
+                  <Link to={`/activity?date=${date}`} className={styles.more}>
+                    {s.sport ?? 'Unlabelled activity'} · {formatClock(s.start_ts, zone)}–{formatClock(s.end_ts, zone)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )
+        }}
+      </Async>
+      <Link to={`/activity?date=${date}`} className={styles.more}>Activity details<Icon name="next" size={16} /></Link>
+    </Card>
+  )
+}
+
+/** Pending vaccines and the next visit, as recorded; only shown for today. */
+function Agenda() {
+  const zone = useTimeZone()
+  const [state, retry] = useAsync((s) => api.healthAgenda(s), [])
+  return (
+    <Card title="Health agenda" icon="book" domain="heart" span={2}>
+      <Async state={state} retry={retry} skeletonHeight={80}>
+        {({ pending_vaccines, next_visits }) => {
+          const visit = next_visits[0]
+          const day = visit?.visit_ts != null && zone ? diaryLocalParts(visit.visit_ts, zone).slice(0, 10) : null
+          return (
+            <>
+              <p>Pending vaccines: <strong>{pending_vaccines}</strong></p>
+              <p className={styles.wrap}>
+                {visit?.visit_ts == null
+                  ? 'No upcoming visit recorded.'
+                  : `Next visit: ${visit.name}, ${day ? `${formatDateLong(day)} ${momentLabel(visit.visit_ts, zone, day)}` : formatClock(visit.visit_ts, zone)}`}
+              </p>
+            </>
+          )
+        }}
+      </Async>
+      <Link to="/health-record" className={styles.more}>Health record<Icon name="next" size={16} /></Link>
+    </Card>
+  )
+}
+
+/** Owner-entered blocks: they need no sensor data. */
+function Logged({ date, today }: { date: string; today: string }) {
+  const [state] = useAsync((s) => api.journal(date, s), [date])
+  const habits = state.status === 'ready' ? state.data.items : []
+  return (
+    <div className={grid.grid}>
+      <DayEvents key={date} date={date} today={today} habits={habits} limit={3} />
+      <ConfirmedSessions date={date} />
+      {date === today && <Agenda />}
+    </div>
+  )
+}
+
 export function Today() {
   const { date, today } = useOutletContext<DayContext>()
   const [dayState, retryDay] = useAsync((s) => api.day(date, s), [date])
@@ -370,6 +441,7 @@ export function Today() {
           )
         }
       </Async>
+      <Logged date={date} today={today} />
       <div className={grid.grid}><PersonalCalibration date={date} /></div>
     </div>
   )

@@ -40,3 +40,4 @@
 .compactDial p { margin: 4px 0; }
 .compactDial .link { align-self: center; min-height: var(--target-min); }
 
+.wrap { overflow-wrap: anywhere; }

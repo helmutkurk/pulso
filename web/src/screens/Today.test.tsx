@@ -2,9 +2,11 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
-import type { DailyMetricId, DaySummary, MetricValue, SyncStatus, Trend } from '../api/types'
+import type { ActivitySessions, HealthAgenda, DailyMetricId, DaySummary, MetricValue, SyncStatus, Trend } from '../api/types'
 import fixture from '../api/fixtures/day_2024-01-29.json'
 import syncFixture from '../api/fixtures/sync_status_idle.json'
+import sessionsFixture from '../api/fixtures/sessions_day.json'
+import agendaFixture from '../api/fixtures/health_agenda.json'
 import nightFixture from '../api/fixtures/sleep_2024-01-29.json'
 import { ExplainerProvider } from '../components/Explainer'
 import { dial, sleepBand, strainBand } from '../lib/dials'
@@ -55,6 +57,10 @@ function show(day: DaySummary) {
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
+  vi.spyOn(api, 'dayEvents').mockResolvedValue({ date: DATE, timezone: 'UTC', items: [] })
+  vi.spyOn(api, 'manualNaps').mockResolvedValue({ date: DATE, timezone: 'UTC', items: [] })
+  vi.spyOn(api, 'sessions').mockResolvedValue({ date: DATE, reasons: [], items: [] })
+  vi.spyOn(api, 'healthAgenda').mockResolvedValue({ pending_vaccines: 0, next_visits: [] })
   vi.spyOn(api, 'calibration').mockResolvedValue(nightFixture.context.usual)
   vi.spyOn(api, 'journal').mockReturnValue(new Promise(() => {}))
   vi.spyOn(api, 'hr').mockReturnValue(new Promise(() => {}))
@@ -105,6 +111,21 @@ describe('dial states', () => {
 })
 
 describe('Overview', () => {
+  it('keeps the quick log, confirmed sessions and agenda without sensor data', async () => {
+    vi.mocked(api.sessions).mockResolvedValue({ date: DATE, reasons: [], items: [
+      { ...sessionsFixture.items[0], confirmed: true, sport: 'Synthetic walk' } as ActivitySessions['items'][number],
+      { ...sessionsFixture.items[0], id: 'other', confirmed: false, sport: 'Synthetic candidate' } as ActivitySessions['items'][number],
+    ] })
+    vi.mocked(api.healthAgenda).mockResolvedValue(agendaFixture as HealthAgenda)
+    const day = dayWith()
+    day.has_data = false
+    show(day)
+    expect(await screen.findByRole('link', { name: /Synthetic walk/ })).toHaveAttribute('href', `/activity?date=${DATE}`)
+    expect(screen.queryByText(/Synthetic candidate/)).not.toBeInTheDocument()
+    expect(await screen.findByRole('group', { name: 'Log an event' })).toBeInTheDocument()
+    expect(await screen.findByText(/Next visit: Example check-up/)).toBeInTheDocument()
+  })
+
   it('shows the current overdue warning even on a day without data', async () => {
     vi.mocked(api.syncStatus).mockResolvedValue({ ...(syncFixture as SyncStatus), state: 'idle',
       sync_overdue: true, hours_since_complete_sync: 49.5 })
