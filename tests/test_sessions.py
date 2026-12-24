@@ -96,3 +96,36 @@ def test_constant_reserve_worked_example() -> None:
         "hr_gap_over_60s_observed_only"
         in session_strain(load, ("hr_gap_over_60s_observed_only",)).reasons
     )
+
+
+def test_sex_or_car_overlap_asks_for_review_without_touching_labels(tmp_path: Path) -> None:
+    path = tmp_path / "context.db"
+    conn = connect(path)
+    synth_db.set_profile(conn)
+    start = synth_db.at(DAY, "17:00")
+    synth_db.add_seconds(conn, start, start + 1800, hr=150)
+    conn.close()
+    client = make_client(path)
+    url = f"/api/days/{DAY}/sessions"
+    before = client.get(url).json()["items"][0]
+    assert before["context_conflict"] is False
+
+    def add(kind: str, first: int, last: int | None) -> dict[str, object]:
+        body = dict(kind=kind, habit_id=None, start_ts=first, end_ts=last, note=None)
+        response = client.post("/api/day-events", json=body)
+        assert response.status_code == 201
+        return dict(response.json())
+
+    add("car", start + 60, None)  # unknown duration
+    add("car", start - 600, before["start_ts"])  # only touches the start
+    add("company", start, start + 600)
+    assert client.get(url).json()["items"][0]["context_conflict"] is False
+    add("sex", start + 60, start + 600)
+    after = client.get(url).json()["items"][0]
+    check(after, SCHEMAS["ActivitySession"])
+    assert after["context_conflict"] is True and after["suggested_sport"] is None
+    unchanged = ("id", "start_ts", "end_ts", "confirmed", "sport", "load", "strain", "zones")
+    assert {k: after[k] for k in unchanged} == {k: before[k] for k in unchanged}
+    body = dict(start_ts=after["start_ts"], end_ts=after["end_ts"], sport=None, confirmed=False)
+    saved = client.put(f"{url}/{after['id']}", json=body).json()["items"][0]
+    assert saved["context_conflict"] is False

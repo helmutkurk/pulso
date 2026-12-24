@@ -2215,6 +2215,10 @@
     "type": "string",
     "nullable": true
    },
+   "context_conflict": {
+    "type": "boolean",
+    "description": "Unreviewed automatic candidate overlapping a sex or car event; review it."
+   },
    "suggested_sport": {
     "$ref": "SportSuggestion",
     "nullable": true,
@@ -2251,6 +2255,7 @@
    "origin",
    "confirmed",
    "sport",
+   "context_conflict",
    "suggested_sport",
    "strain",
    "strain_estimate",
@@ -5572,6 +5577,622 @@
    "to",
    "timezone",
    "days"
+  ],
+  "description": ""
+ },
+ "EventKind": {
+  "type": "string",
+  "enum": [
+   "sleep",
+   "sex",
+   "car",
+   "company",
+   "habit"
+  ]
+ },
+ "DayEvent": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "kind": {
+    "$ref": "EventKind"
+   },
+   "habit_id": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Journal habit id; required for habit events, else null."
+   },
+   "start_ts": {
+    "type": "integer"
+   },
+   "end_ts": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Exclusive end, later than the start; null is an instant."
+   },
+   "note": {
+    "type": "string",
+    "nullable": true,
+    "description": "At most 2000 characters."
+   },
+   "revision": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "id",
+   "kind",
+   "habit_id",
+   "start_ts",
+   "end_ts",
+   "note",
+   "revision"
+  ],
+  "description": ""
+ },
+ "DayEventCreate": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string",
+    "description": "UUID; generated when omitted."
+   },
+   "kind": {
+    "$ref": "EventKind"
+   },
+   "habit_id": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Journal habit id; required for habit events, else null."
+   },
+   "start_ts": {
+    "type": "integer",
+    "description": "Now when omitted."
+   },
+   "end_ts": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Exclusive end, later than the start; null is an instant."
+   },
+   "note": {
+    "type": "string",
+    "nullable": true,
+    "description": "At most 2000 characters."
+   },
+   "revision": {
+    "type": "integer",
+    "description": "1 when omitted; send it to restore a deleted item."
+   }
+  },
+  "required": [
+   "kind",
+   "habit_id",
+   "end_ts",
+   "note"
+  ],
+  "description": "",
+  "optional": [
+   "id",
+   "start_ts",
+   "revision"
+  ]
+ },
+ "DayEventUpdate": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "kind": {
+    "$ref": "EventKind"
+   },
+   "habit_id": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Journal habit id; required for habit events, else null."
+   },
+   "start_ts": {
+    "type": "integer"
+   },
+   "end_ts": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Exclusive end, later than the start; null is an instant."
+   },
+   "note": {
+    "type": "string",
+    "nullable": true,
+    "description": "At most 2000 characters."
+   },
+   "revision": {
+    "type": "integer",
+    "description": "The revision that was read."
+   }
+  },
+  "required": [
+   "kind",
+   "habit_id",
+   "start_ts",
+   "end_ts",
+   "note",
+   "revision"
+  ],
+  "description": "",
+  "optional": [
+   "id"
+  ]
+ },
+ "DayEvents": {
+  "type": "object",
+  "properties": {
+   "date": {
+    "type": "string"
+   },
+   "timezone": {
+    "type": "string"
+   },
+   "items": {
+    "type": "array",
+    "items": {
+     "$ref": "DayEvent"
+    }
+   }
+  },
+  "required": [
+   "date",
+   "timezone",
+   "items"
+  ],
+  "description": ""
+ },
+ "HealthKind": {
+  "type": "string",
+  "enum": [
+   "vaccine",
+   "condition",
+   "exposure",
+   "test",
+   "medication",
+   "allergy",
+   "visit",
+   "question"
+  ]
+ },
+ "Verification": {
+  "type": "string",
+  "enum": [
+   "documented",
+   "self_reported",
+   "unverified"
+  ]
+ },
+ "VaccineStatus": {
+  "type": "string",
+  "enum": [
+   "given",
+   "pending",
+   "unknown"
+  ]
+ },
+ "HealthRecord": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "kind": {
+    "$ref": "HealthKind"
+   },
+   "name": {
+    "type": "string",
+    "description": "1-200 characters."
+   },
+   "source": {
+    "type": "string",
+    "description": "Where the information comes from, 1-200 characters."
+   },
+   "information_date": {
+    "type": "string",
+    "description": "YYYY-MM-DD, not after today."
+   },
+   "verification": {
+    "$ref": "Verification"
+   },
+   "event_date": {
+    "type": "string",
+    "nullable": true
+   },
+   "end_date": {
+    "type": "string",
+    "nullable": true,
+    "description": "Not before event_date."
+   },
+   "note": {
+    "type": "string",
+    "nullable": true,
+    "description": "At most 4000 characters."
+   },
+   "vaccine_status": {
+    "$ref": "VaccineStatus",
+    "nullable": true,
+    "description": "Required for vaccines only."
+   },
+   "next_dose_date": {
+    "type": "string",
+    "nullable": true,
+    "description": "Vaccines only."
+   },
+   "place": {
+    "type": "string",
+    "nullable": true,
+    "description": "At most 200 characters."
+   },
+   "cost_minor": {
+    "type": "integer",
+    "minimum": 0,
+    "nullable": true,
+    "description": "Minor units of currency."
+   },
+   "refund_minor": {
+    "type": "integer",
+    "minimum": 0,
+    "nullable": true,
+    "description": "Minor units of currency."
+   },
+   "currency": {
+    "type": "string",
+    "nullable": true,
+    "description": "Three capital letters; required with an amount."
+   },
+   "result": {
+    "type": "string",
+    "nullable": true,
+    "description": "Tests only."
+   },
+   "dosage": {
+    "type": "string",
+    "nullable": true,
+    "description": "Medication only."
+   },
+   "reaction": {
+    "type": "string",
+    "nullable": true,
+    "description": "Allergies only."
+   },
+   "visit_ts": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Visits only; may be in the future."
+   },
+   "resolved": {
+    "type": "boolean",
+    "nullable": true,
+    "description": "Questions only."
+   },
+   "revision": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "id",
+   "kind",
+   "name",
+   "source",
+   "information_date",
+   "verification",
+   "event_date",
+   "end_date",
+   "note",
+   "vaccine_status",
+   "next_dose_date",
+   "place",
+   "cost_minor",
+   "refund_minor",
+   "currency",
+   "result",
+   "dosage",
+   "reaction",
+   "visit_ts",
+   "resolved",
+   "revision"
+  ],
+  "description": ""
+ },
+ "HealthRecordCreate": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string",
+    "description": "UUID; generated when omitted."
+   },
+   "kind": {
+    "$ref": "HealthKind"
+   },
+   "name": {
+    "type": "string",
+    "description": "1-200 characters."
+   },
+   "source": {
+    "type": "string",
+    "description": "Where the information comes from, 1-200 characters."
+   },
+   "information_date": {
+    "type": "string",
+    "description": "YYYY-MM-DD, not after today."
+   },
+   "verification": {
+    "$ref": "Verification"
+   },
+   "event_date": {
+    "type": "string",
+    "nullable": true
+   },
+   "end_date": {
+    "type": "string",
+    "nullable": true,
+    "description": "Not before event_date."
+   },
+   "note": {
+    "type": "string",
+    "nullable": true,
+    "description": "At most 4000 characters."
+   },
+   "vaccine_status": {
+    "$ref": "VaccineStatus",
+    "nullable": true,
+    "description": "Required for vaccines only."
+   },
+   "next_dose_date": {
+    "type": "string",
+    "nullable": true,
+    "description": "Vaccines only."
+   },
+   "place": {
+    "type": "string",
+    "nullable": true,
+    "description": "At most 200 characters."
+   },
+   "cost_minor": {
+    "type": "integer",
+    "minimum": 0,
+    "nullable": true,
+    "description": "Minor units of currency."
+   },
+   "refund_minor": {
+    "type": "integer",
+    "minimum": 0,
+    "nullable": true,
+    "description": "Minor units of currency."
+   },
+   "currency": {
+    "type": "string",
+    "nullable": true,
+    "description": "Three capital letters; required with an amount."
+   },
+   "result": {
+    "type": "string",
+    "nullable": true,
+    "description": "Tests only."
+   },
+   "dosage": {
+    "type": "string",
+    "nullable": true,
+    "description": "Medication only."
+   },
+   "reaction": {
+    "type": "string",
+    "nullable": true,
+    "description": "Allergies only."
+   },
+   "visit_ts": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Visits only; may be in the future."
+   },
+   "resolved": {
+    "type": "boolean",
+    "nullable": true,
+    "description": "Questions only."
+   },
+   "revision": {
+    "type": "integer",
+    "description": "1 when omitted; send it to restore a deleted item."
+   }
+  },
+  "required": [
+   "kind",
+   "name",
+   "source",
+   "information_date",
+   "verification",
+   "event_date",
+   "end_date",
+   "note",
+   "vaccine_status",
+   "next_dose_date",
+   "place",
+   "cost_minor",
+   "refund_minor",
+   "currency",
+   "result",
+   "dosage",
+   "reaction",
+   "visit_ts",
+   "resolved"
+  ],
+  "description": "",
+  "optional": [
+   "id",
+   "revision"
+  ]
+ },
+ "HealthRecordUpdate": {
+  "type": "object",
+  "properties": {
+   "id": {
+    "type": "string"
+   },
+   "kind": {
+    "$ref": "HealthKind"
+   },
+   "name": {
+    "type": "string",
+    "description": "1-200 characters."
+   },
+   "source": {
+    "type": "string",
+    "description": "Where the information comes from, 1-200 characters."
+   },
+   "information_date": {
+    "type": "string",
+    "description": "YYYY-MM-DD, not after today."
+   },
+   "verification": {
+    "$ref": "Verification"
+   },
+   "event_date": {
+    "type": "string",
+    "nullable": true
+   },
+   "end_date": {
+    "type": "string",
+    "nullable": true,
+    "description": "Not before event_date."
+   },
+   "note": {
+    "type": "string",
+    "nullable": true,
+    "description": "At most 4000 characters."
+   },
+   "vaccine_status": {
+    "$ref": "VaccineStatus",
+    "nullable": true,
+    "description": "Required for vaccines only."
+   },
+   "next_dose_date": {
+    "type": "string",
+    "nullable": true,
+    "description": "Vaccines only."
+   },
+   "place": {
+    "type": "string",
+    "nullable": true,
+    "description": "At most 200 characters."
+   },
+   "cost_minor": {
+    "type": "integer",
+    "minimum": 0,
+    "nullable": true,
+    "description": "Minor units of currency."
+   },
+   "refund_minor": {
+    "type": "integer",
+    "minimum": 0,
+    "nullable": true,
+    "description": "Minor units of currency."
+   },
+   "currency": {
+    "type": "string",
+    "nullable": true,
+    "description": "Three capital letters; required with an amount."
+   },
+   "result": {
+    "type": "string",
+    "nullable": true,
+    "description": "Tests only."
+   },
+   "dosage": {
+    "type": "string",
+    "nullable": true,
+    "description": "Medication only."
+   },
+   "reaction": {
+    "type": "string",
+    "nullable": true,
+    "description": "Allergies only."
+   },
+   "visit_ts": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Visits only; may be in the future."
+   },
+   "resolved": {
+    "type": "boolean",
+    "nullable": true,
+    "description": "Questions only."
+   },
+   "revision": {
+    "type": "integer",
+    "description": "The revision that was read."
+   }
+  },
+  "required": [
+   "kind",
+   "name",
+   "source",
+   "information_date",
+   "verification",
+   "event_date",
+   "end_date",
+   "note",
+   "vaccine_status",
+   "next_dose_date",
+   "place",
+   "cost_minor",
+   "refund_minor",
+   "currency",
+   "result",
+   "dosage",
+   "reaction",
+   "visit_ts",
+   "resolved",
+   "revision"
+  ],
+  "description": "",
+  "optional": [
+   "id"
+  ]
+ },
+ "HealthRecordList": {
+  "type": "object",
+  "properties": {
+   "items": {
+    "type": "array",
+    "items": {
+     "$ref": "HealthRecord"
+    }
+   },
+   "total": {
+    "type": "integer",
+    "minimum": 0
+   }
+  },
+  "required": [
+   "items",
+   "total"
+  ],
+  "description": ""
+ },
+ "HealthAgenda": {
+  "type": "object",
+  "properties": {
+   "pending_vaccines": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "next_visits": {
+    "type": "array",
+    "items": {
+     "$ref": "HealthRecord"
+    },
+    "description": "Up to three, from now, soonest first."
+   }
+  },
+  "required": [
+   "pending_vaccines",
+   "next_visits"
   ],
   "description": ""
  }

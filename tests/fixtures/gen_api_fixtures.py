@@ -90,8 +90,12 @@ def F(s: Schema, doc: str) -> Schema:
     return {**s, "description": doc}
 
 
-def obj(fields: dict[str, Schema], doc: str = "") -> Schema:
-    return _s("object", properties=fields, required=list(fields), description=doc)
+def obj(fields: dict[str, Schema], doc: str = "", optional: tuple[str, ...] = ()) -> Schema:
+    required = [name for name in fields if name not in optional]
+    schema = _s("object", properties=fields, required=required, description=doc)
+    if optional:
+        schema["optional"] = list(optional)
+    return schema
 
 
 QUALITY = ("ok", "low", "insufficient", "unsupported")
@@ -1686,6 +1690,10 @@ SCHEMAS: dict[str, Schema] = {
             "origin": enum("automatic", "user"),
             "confirmed": BOOL,
             "sport": null(STR),
+            "context_conflict": F(
+                BOOL,
+                "Unreviewed automatic candidate overlapping a sex or car event; review it.",
+            ),
             "suggested_sport": F(
                 null(ref("SportSuggestion")),
                 "Automatic, unlabelled sessions only; experimental, never replaces a user's sport.",
@@ -2477,6 +2485,90 @@ SCHEMAS: dict[str, Schema] = {
     ),
 }
 
+# --------------------------------------------------------------------------- health schemas
+
+EVENT_FIELDS: dict[str, Schema] = {
+    "kind": ref("EventKind"),
+    "habit_id": F(null(INT), "Journal habit id; required for habit events, else null."),
+    "start_ts": INT,
+    "end_ts": F(null(INT), "Exclusive end, later than the start; null is an instant."),
+    "note": F(null(STR), "At most 2000 characters."),
+}
+RECORD_FIELDS: dict[str, Schema] = {
+    "kind": ref("HealthKind"),
+    "name": F(STR, "1-200 characters."),
+    "source": F(STR, "Where the information comes from, 1-200 characters."),
+    "information_date": F(STR, "YYYY-MM-DD, not after today."),
+    "verification": ref("Verification"),
+    "event_date": null(STR),
+    "end_date": F(null(STR), "Not before event_date."),
+    "note": F(null(STR), "At most 4000 characters."),
+    "vaccine_status": F(null(ref("VaccineStatus")), "Required for vaccines only."),
+    "next_dose_date": F(null(STR), "Vaccines only."),
+    "place": F(null(STR), "At most 200 characters."),
+    "cost_minor": F(null(COUNT), "Minor units of currency."),
+    "refund_minor": F(null(COUNT), "Minor units of currency."),
+    "currency": F(null(STR), "Three capital letters; required with an amount."),
+    "result": F(null(STR), "Tests only."),
+    "dosage": F(null(STR), "Medication only."),
+    "reaction": F(null(STR), "Allergies only."),
+    "visit_ts": F(null(INT), "Visits only; may be in the future."),
+    "resolved": F(null(BOOL), "Questions only."),
+}
+NEW_ID = F(STR, "UUID; generated when omitted.")
+SCHEMAS.update(
+    {
+        "EventKind": enum("sleep", "sex", "car", "company", "habit"),
+        "DayEvent": obj({"id": STR, **EVENT_FIELDS, "revision": INT}),
+        "DayEventCreate": obj(
+            {
+                "id": NEW_ID,
+                **EVENT_FIELDS,
+                "start_ts": F(INT, "Now when omitted."),
+                "revision": F(INT, "1 when omitted; send it to restore a deleted item."),
+            },
+            optional=("id", "start_ts", "revision"),
+        ),
+        "DayEventUpdate": obj(
+            {"id": STR, **EVENT_FIELDS, "revision": F(INT, "The revision that was read.")},
+            optional=("id",),
+        ),
+        "DayEvents": obj({"date": STR, "timezone": STR, "items": arr(ref("DayEvent"))}),
+        "HealthKind": enum(
+            "vaccine",
+            "condition",
+            "exposure",
+            "test",
+            "medication",
+            "allergy",
+            "visit",
+            "question",
+        ),
+        "Verification": enum("documented", "self_reported", "unverified"),
+        "VaccineStatus": enum("given", "pending", "unknown"),
+        "HealthRecord": obj({"id": STR, **RECORD_FIELDS, "revision": INT}),
+        "HealthRecordCreate": obj(
+            {
+                "id": NEW_ID,
+                **RECORD_FIELDS,
+                "revision": F(INT, "1 when omitted; send it to restore a deleted item."),
+            },
+            optional=("id", "revision"),
+        ),
+        "HealthRecordUpdate": obj(
+            {"id": STR, **RECORD_FIELDS, "revision": F(INT, "The revision that was read.")},
+            optional=("id",),
+        ),
+        "HealthRecordList": obj({"items": arr(ref("HealthRecord")), "total": COUNT}),
+        "HealthAgenda": obj(
+            {
+                "pending_vaccines": COUNT,
+                "next_visits": F(arr(ref("HealthRecord")), "Up to three, from now, soonest first."),
+            }
+        ),
+    }
+)
+
 # --------------------------------------------------------------------------- validator
 
 
@@ -2587,6 +2679,8 @@ def emit_ts() -> str:
                 if v.get("description"):
                     out.append(f"  /** {v['description']} */")
                 key = k if re.fullmatch(r"[A-Za-z_]\w*", k) else json.dumps(k)
+                if k in s.get("optional", ()):
+                    key += "?"
                 out.append(f"  {key}: {ts_type(v)};")
             out.append("}")
         else:
@@ -4959,6 +5053,7 @@ def fixtures() -> list[FixtureSpec]:
                         "origin": "automatic",
                         "confirmed": False,
                         "sport": None,
+                        "context_conflict": False,
                         "suggested_sport": {
                             "label": "walking",
                             "probability": 0.72,
@@ -5129,7 +5224,58 @@ def fixtures() -> list[FixtureSpec]:
         ]
     )
     conn.close()
-    return out + history_fixtures()
+    return out + health_fixtures() + history_fixtures()
+
+
+def health_fixtures() -> list[tuple[str, str, Any]]:
+    """Obviously invented events and records."""
+    identity = "00000000-0000-4000-8000-00000000000"
+    noon = int(datetime(2024, 1, 30, 12, tzinfo=TZ).timestamp())
+    event = {
+        "kind": "company",
+        "habit_id": None,
+        "start_ts": noon,
+        "end_ts": noon + 3600,
+        "note": "Synthetic example",
+    }
+    blank: dict[str, Any] = dict.fromkeys(RECORD_FIELDS)
+    vaccine = {
+        **blank,
+        "kind": "vaccine",
+        "name": "Example vaccine",
+        "source": "Synthetic card",
+        "information_date": "2024-01-15",
+        "verification": "documented",
+        "vaccine_status": "pending",
+        "next_dose_date": "2024-03-01",
+    }
+    visit = {
+        **blank,
+        "kind": "visit",
+        "name": "Example check-up",
+        "source": "Synthetic note",
+        "information_date": "2024-01-20",
+        "verification": "self_reported",
+        "visit_ts": int(datetime(2024, 2, 12, 9, tzinfo=TZ).timestamp()),
+    }
+    records = [
+        {"id": identity + "2", **vaccine, "revision": 1},
+        {"id": identity + "3", **visit, "revision": 1},
+    ]
+    stored = {"id": identity + "1", **event, "revision": 1}
+    return [
+        (
+            "day_events",
+            "DayEvents",
+            {"date": "2024-01-30", "timezone": TZ_NAME, "items": [stored]},
+        ),
+        ("day_event_create_request", "DayEventCreate", stored),
+        ("day_event_update_request", "DayEventUpdate", stored),
+        ("health_records", "HealthRecordList", {"items": records, "total": len(records)}),
+        ("health_record_create_request", "HealthRecordCreate", records[0]),
+        ("health_record_update_request", "HealthRecordUpdate", records[0]),
+        ("health_agenda", "HealthAgenda", {"pending_vaccines": 1, "next_visits": [records[1]]}),
+    ]
 
 
 ENDPOINT_PATHS = [
@@ -5143,6 +5289,15 @@ ENDPOINT_PATHS = [
     "PUT /api/cycle/{date}",
     "DELETE /api/cycle/{date}",
     "GET /api/journal/{date}",
+    "GET /api/journal/{date}/events",
+    "POST /api/day-events",
+    "PUT /api/day-events/{id}",
+    "DELETE /api/day-events/{id}",
+    "GET /api/health-records",
+    "POST /api/health-records",
+    "PUT /api/health-records/{id}",
+    "DELETE /api/health-records/{id}",
+    "GET /api/health-records/agenda",
     "POST /api/journal/{date}/habits",
     "PUT /api/journal/{date}/habits/{habit}",
     "GET /api/health",

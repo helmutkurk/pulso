@@ -561,6 +561,8 @@ export interface ActivitySession {
   origin: "automatic" | "user";
   confirmed: boolean;
   sport: string | null;
+  /** Unreviewed automatic candidate overlapping a sex or car event; review it. */
+  context_conflict: boolean;
   /** Automatic, unlabelled sessions only; experimental, never replaces a user's sport. */
   suggested_sport: SportSuggestion | null;
   strain: MetricValue;
@@ -1268,4 +1270,199 @@ export interface HistoryExport {
   timezone: string;
   /** Each row also carries its 'date' string. */
   days: (Record<string, number | null>)[];
+}
+
+export const EVENT_KIND_VALUES = ["sleep", "sex", "car", "company", "habit"] as const;
+export type EventKind = (typeof EVENT_KIND_VALUES)[number];
+
+export interface DayEvent {
+  id: string;
+  kind: EventKind;
+  /** Journal habit id; required for habit events, else null. */
+  habit_id: number | null;
+  start_ts: number;
+  /** Exclusive end, later than the start; null is an instant. */
+  end_ts: number | null;
+  /** At most 2000 characters. */
+  note: string | null;
+  revision: number;
+}
+
+export interface DayEventCreate {
+  /** UUID; generated when omitted. */
+  id?: string;
+  kind: EventKind;
+  /** Journal habit id; required for habit events, else null. */
+  habit_id: number | null;
+  /** Now when omitted. */
+  start_ts?: number;
+  /** Exclusive end, later than the start; null is an instant. */
+  end_ts: number | null;
+  /** At most 2000 characters. */
+  note: string | null;
+  /** 1 when omitted; send it to restore a deleted item. */
+  revision?: number;
+}
+
+export interface DayEventUpdate {
+  id?: string;
+  kind: EventKind;
+  /** Journal habit id; required for habit events, else null. */
+  habit_id: number | null;
+  start_ts: number;
+  /** Exclusive end, later than the start; null is an instant. */
+  end_ts: number | null;
+  /** At most 2000 characters. */
+  note: string | null;
+  /** The revision that was read. */
+  revision: number;
+}
+
+export interface DayEvents {
+  date: string;
+  timezone: string;
+  items: DayEvent[];
+}
+
+export const HEALTH_KIND_VALUES = ["vaccine", "condition", "exposure", "test", "medication", "allergy", "visit", "question"] as const;
+export type HealthKind = (typeof HEALTH_KIND_VALUES)[number];
+
+export const VERIFICATION_VALUES = ["documented", "self_reported", "unverified"] as const;
+export type Verification = (typeof VERIFICATION_VALUES)[number];
+
+export const VACCINE_STATUS_VALUES = ["given", "pending", "unknown"] as const;
+export type VaccineStatus = (typeof VACCINE_STATUS_VALUES)[number];
+
+export interface HealthRecord {
+  id: string;
+  kind: HealthKind;
+  /** 1-200 characters. */
+  name: string;
+  /** Where the information comes from, 1-200 characters. */
+  source: string;
+  /** YYYY-MM-DD, not after today. */
+  information_date: string;
+  verification: Verification;
+  event_date: string | null;
+  /** Not before event_date. */
+  end_date: string | null;
+  /** At most 4000 characters. */
+  note: string | null;
+  /** Required for vaccines only. */
+  vaccine_status: VaccineStatus | null;
+  /** Vaccines only. */
+  next_dose_date: string | null;
+  /** At most 200 characters. */
+  place: string | null;
+  /** Minor units of currency. */
+  cost_minor: number | null;
+  /** Minor units of currency. */
+  refund_minor: number | null;
+  /** Three capital letters; required with an amount. */
+  currency: string | null;
+  /** Tests only. */
+  result: string | null;
+  /** Medication only. */
+  dosage: string | null;
+  /** Allergies only. */
+  reaction: string | null;
+  /** Visits only; may be in the future. */
+  visit_ts: number | null;
+  /** Questions only. */
+  resolved: boolean | null;
+  revision: number;
+}
+
+export interface HealthRecordCreate {
+  /** UUID; generated when omitted. */
+  id?: string;
+  kind: HealthKind;
+  /** 1-200 characters. */
+  name: string;
+  /** Where the information comes from, 1-200 characters. */
+  source: string;
+  /** YYYY-MM-DD, not after today. */
+  information_date: string;
+  verification: Verification;
+  event_date: string | null;
+  /** Not before event_date. */
+  end_date: string | null;
+  /** At most 4000 characters. */
+  note: string | null;
+  /** Required for vaccines only. */
+  vaccine_status: VaccineStatus | null;
+  /** Vaccines only. */
+  next_dose_date: string | null;
+  /** At most 200 characters. */
+  place: string | null;
+  /** Minor units of currency. */
+  cost_minor: number | null;
+  /** Minor units of currency. */
+  refund_minor: number | null;
+  /** Three capital letters; required with an amount. */
+  currency: string | null;
+  /** Tests only. */
+  result: string | null;
+  /** Medication only. */
+  dosage: string | null;
+  /** Allergies only. */
+  reaction: string | null;
+  /** Visits only; may be in the future. */
+  visit_ts: number | null;
+  /** Questions only. */
+  resolved: boolean | null;
+  /** 1 when omitted; send it to restore a deleted item. */
+  revision?: number;
+}
+
+export interface HealthRecordUpdate {
+  id?: string;
+  kind: HealthKind;
+  /** 1-200 characters. */
+  name: string;
+  /** Where the information comes from, 1-200 characters. */
+  source: string;
+  /** YYYY-MM-DD, not after today. */
+  information_date: string;
+  verification: Verification;
+  event_date: string | null;
+  /** Not before event_date. */
+  end_date: string | null;
+  /** At most 4000 characters. */
+  note: string | null;
+  /** Required for vaccines only. */
+  vaccine_status: VaccineStatus | null;
+  /** Vaccines only. */
+  next_dose_date: string | null;
+  /** At most 200 characters. */
+  place: string | null;
+  /** Minor units of currency. */
+  cost_minor: number | null;
+  /** Minor units of currency. */
+  refund_minor: number | null;
+  /** Three capital letters; required with an amount. */
+  currency: string | null;
+  /** Tests only. */
+  result: string | null;
+  /** Medication only. */
+  dosage: string | null;
+  /** Allergies only. */
+  reaction: string | null;
+  /** Visits only; may be in the future. */
+  visit_ts: number | null;
+  /** Questions only. */
+  resolved: boolean | null;
+  /** The revision that was read. */
+  revision: number;
+}
+
+export interface HealthRecordList {
+  items: HealthRecord[];
+  total: number;
+}
+
+export interface HealthAgenda {
+  pending_vaccines: number;
+  /** Up to three, from now, soonest first. */
+  next_visits: HealthRecord[];
 }

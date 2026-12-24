@@ -25,4 +25,5 @@ def test_manual_naps_round_trip_validation_and_removal(tmp_path: Path) -> None:
     ):
         assert client.put(url, json=invalid).status_code == 422
         assert client.get(url).json() == response.json()
+    assert client.get("/api/journal/2024-03-05/events").json()["items"] == []
     assert client.put(url, json=[]).json()["items"] == []

@@ -23,7 +23,9 @@ from pulso.api import (
     alarms,
     calibration,
     cycle,
+    day_events,
     diagnostics,
+    health_records,
     history,
     journal,
     live,
@@ -44,6 +46,33 @@ Json = dict[str, Any]
 WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
 LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost"})
 MAX_UPLOAD = 64 * 1024**2
+MAX_HEALTH_BODY = 64 * 1024
+
+
+def _private(path: str) -> bool:
+    """Routes that carry day events or the health record."""
+    return path.startswith(("/api/day-events", "/api/health-records")) or (
+        path.startswith("/api/journal/") and path.endswith("/events")
+    )
+
+
+async def _guard_private(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """Bounded bodies, no caching and no logged content for health data."""
+    length = request.headers.get("content-length", "0")
+    if "transfer-encoding" in request.headers or not (
+        length.isdecimal() and int(length) <= MAX_HEALTH_BODY
+    ):
+        response: Response = _problem(400, "bad_request", "The request body is too large.")
+    else:
+        try:
+            response = await call_next(request)
+        except Exception as err:  # the traceback or message could quote health data
+            log.error("health data request failed: %s", type(err).__name__)
+            response = _problem(500, "internal", "Pulso hit an internal error.")
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 class ProfileUpdate(BaseModel):
@@ -180,7 +209,12 @@ def create_app(
             foreign
             and (request.method not in ("GET", "HEAD") or request.url.path == "/api/live/stream")
         ):
-            return _problem(400, "bad_request", "Pulso only answers its own local pages.")
+            refused = _problem(400, "bad_request", "Pulso only answers its own local pages.")
+            if _private(request.url.path):
+                refused.headers["Cache-Control"] = "no-store"
+            return refused
+        if _private(request.url.path):
+            return await _guard_private(request, call_next)
         return await call_next(request)
 
     @app.exception_handler(ApiProblem)
@@ -191,6 +225,8 @@ def create_app(
     async def on_invalid(request: Request, err: RequestValidationError) -> JSONResponse:
         if request.url.path == "/api/sync":
             return _problem(422, "ack_required", "Send a boolean `ack`: true or false.")
+        if _private(request.url.path) and any(e["type"] == "json_invalid" for e in err.errors()):
+            return _problem(400, "bad_request", "The request body is not valid JSON.")
         where = "; ".join(
             f"{'.'.join(str(p) for p in e['loc'][1:])}: {e['msg']}" for e in err.errors()
         )
@@ -383,6 +419,49 @@ def create_app(
         parsed = ctx.parse_date(day)
         if not activity_labels.delete(ctx.conn, parsed.isoformat(), identity):
             raise ApiProblem(404, "not_found", "No saved annotation for this session.")
+        return Response(status_code=204)
+
+    @app.get("/api/journal/{day}/events")
+    def get_day_events(day: str, ctx: Ctx) -> Json:
+        return day_events.day_view(ctx, journal.entry_date(ctx, day))
+
+    @app.post("/api/day-events", status_code=201)
+    def create_day_event(body: Annotated[Any, Body()], ctx: Ctx) -> Json:
+        return day_events.create(ctx, body)
+
+    @app.put("/api/day-events/{identity}")
+    def put_day_event(identity: str, body: Annotated[Any, Body()], ctx: Ctx) -> Json:
+        return day_events.replace(ctx, identity, body)
+
+    @app.delete("/api/day-events/{identity}", status_code=204)
+    def delete_day_event(identity: str, revision: int, ctx: Ctx) -> Response:
+        day_events.delete(ctx, identity, revision)
+        return Response(status_code=204)
+
+    @app.get("/api/health-records")
+    def get_health_records(
+        ctx: Ctx,
+        kind: str | None = None,
+        limit: Annotated[int, Query(ge=1, le=100)] = 100,
+        offset: Annotated[int, Query(ge=0, le=2**53 - 1)] = 0,
+    ) -> Json:
+        return health_records.listing(ctx, kind, limit, offset)
+
+    @app.get("/api/health-records/agenda")
+    def get_health_agenda(ctx: Ctx) -> Json:
+        return health_records.agenda(ctx)
+
+    @app.post("/api/health-records", status_code=201)
+    def create_health_record(body: Annotated[Any, Body()], ctx: Ctx) -> Json:
+        return health_records.create(ctx, body)
+
+    @app.put("/api/health-records/{identity}")
+    def put_health_record(identity: str, body: Annotated[Any, Body()], ctx: Ctx) -> Json:
+        return health_records.replace(ctx, identity, body)
+
+    @app.delete("/api/health-records/{identity}", status_code=204)
+    def delete_health_record(identity: str, revision: int, ctx: Ctx) -> Response:
+        health_records.delete(ctx, identity, revision)
         return Response(status_code=204)
 
     @app.get("/api/days/{day}/manual-naps")

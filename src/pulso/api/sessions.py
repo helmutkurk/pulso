@@ -12,12 +12,13 @@ from pulso.analytics import activity_type, heart, load, whoop_scores
 from pulso.analytics._signal import orientation_vectors
 from pulso.api.errors import ApiProblem
 from pulso.api.queries import Context, day_summary
-from pulso.store import activity_labels
+from pulso.store import activity_labels, day_events
 
 Json = dict[str, Any]
 
 
-def _intervals(ctx: Context, day: date) -> tuple[list[Json], Json]:
+def _intervals(ctx: Context, day: date) -> tuple[list[Json], Json, set[str]]:
+    """The day's visible sessions, profile references and the saved annotation ids."""
     summary = day_summary(ctx, day)
     ref = summary["profile_used"]
     hr_rest, hr_max = ref["hrrest"], ref["hrmax"]
@@ -32,7 +33,16 @@ def _intervals(ctx: Context, day: date) -> tuple[list[Json], Json]:
             )
         ]
     rows = activity_labels.labels(ctx.conn, day.isoformat())
-    return activity_labels.merge(detected, rows), ref
+    return activity_labels.merge(detected, rows), ref, {row["session_id"] for row in rows}
+
+
+def _context_intervals(ctx: Context, day: date) -> list[tuple[int, int]]:
+    """Owner-entered sex or car intervals of known duration that touch the day."""
+    return [
+        (event["start_ts"], event["end_ts"])
+        for event in day_events.intersecting(ctx.conn, *pipeline.day_bounds(day, ctx.tz))
+        if event["kind"] in ("sex", "car") and event["end_ts"] is not None
+    ]
 
 
 def _rest_from_sleep(ctx: Context, day: date) -> bool:
@@ -58,7 +68,8 @@ def _suggested_sport(item: Json, gravity: np.ndarray, hr: np.ndarray) -> Json | 
 
 
 def sessions(ctx: Context, day: date) -> Json:
-    intervals, ref = _intervals(ctx, day)
+    intervals, ref, annotated = _intervals(ctx, day)
+    context = _context_intervals(ctx, day)
     rest_from_sleep = _rest_from_sleep(ctx, day)
     hr_rest = ref["hrrest"] if ref["hrrest"] is not None else math.nan
     hr_max = ref["hrmax"] if ref["hrmax"] is not None else math.nan
@@ -103,9 +114,18 @@ def sessions(ctx: Context, day: date) -> Json:
                 minutes={**zones.minutes, "unknown": zones.unknown_minutes},
             )
         )
+        # An unreviewed candidate during such an event may not be exercise at all.
+        conflict = (
+            item["origin"] == "automatic"
+            and item["id"] not in annotated
+            and item["sport"] is None
+            and not item["confirmed"]
+            and any(start < e and end > s for s, e in context)
+        )
         items.append(
             {
                 **item,
+                "context_conflict": conflict,
                 "duration_min": (end - start) / 60,
                 "load": value("trimp_integrated", trimp.value, trimp.quality, reasons),
                 "strain": value("session_strain", strain.value, strain.quality, strain.reasons),
@@ -117,7 +137,7 @@ def sessions(ctx: Context, day: date) -> Json:
                     window=(start, end),
                     details=strain_estimate.details,
                 ),
-                "suggested_sport": _suggested_sport(item, signals.xyz, hr),
+                "suggested_sport": None if conflict else _suggested_sport(item, signals.xyz, hr),
                 "zones": zone_data,
                 "zone_quality": "low" if zone_data else "insufficient",
                 "zone_reasons": [
@@ -146,7 +166,7 @@ def sessions(ctx: Context, day: date) -> Json:
 
 
 def update(ctx: Context, day: date, identity: str | None, body: Json) -> Json:
-    intervals, _ = _intervals(ctx, day)
+    intervals, _, _ = _intervals(ctx, day)
     existing = next((v for v in intervals if v["id"] == identity), None)
     if identity is not None and existing is None:
         raise ApiProblem(404, "not_found", "No such session.")

@@ -985,6 +985,7 @@ Minutes per Karvonen reserve bucket (one decimal).
 | `origin` | `"automatic"` \| `"user"` | no |  |
 | `confirmed` | `boolean` | no |  |
 | `sport` | `string` | yes |  |
+| `context_conflict` | `boolean` | no | Unreviewed automatic candidate overlapping a sex or car event; review it. |
 | `suggested_sport` | [`SportSuggestion`](#sportsuggestion) | yes | Automatic, unlabelled sessions only; experimental, never replaces a user's sport. |
 | `strain` | [`MetricValue`](#metricvalue) | no |  |
 | `strain_estimate` | [`MetricValue`](#metricvalue) | no |  |
@@ -1716,9 +1717,204 @@ Observed stage accounting, separate from binary sleep metrics. Null summary if <
 | `timezone` | `string` | no |  |
 | `days` | map&lt;string, `number`&gt;[] | no | Each row also carries its 'date' string. |
 
+#### EventKind
+
+Values: `sleep`, `sex`, `car`, `company`, `habit`.
+
+#### DayEvent
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `id` | `string` | no |  |
+| `kind` | [`EventKind`](#eventkind) | no |  |
+| `habit_id` | `integer` | yes | Journal habit id; required for habit events, else null. |
+| `start_ts` | `integer` | no |  |
+| `end_ts` | `integer` | yes | Exclusive end, later than the start; null is an instant. |
+| `note` | `string` | yes | At most 2000 characters. |
+| `revision` | `integer` | no |  |
+
+#### DayEventCreate
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `id` | `string` | no | UUID; generated when omitted. |
+| `kind` | [`EventKind`](#eventkind) | no |  |
+| `habit_id` | `integer` | yes | Journal habit id; required for habit events, else null. |
+| `start_ts` | `integer` | no | Now when omitted. |
+| `end_ts` | `integer` | yes | Exclusive end, later than the start; null is an instant. |
+| `note` | `string` | yes | At most 2000 characters. |
+| `revision` | `integer` | no | 1 when omitted; send it to restore a deleted item. |
+
+#### DayEventUpdate
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `id` | `string` | no |  |
+| `kind` | [`EventKind`](#eventkind) | no |  |
+| `habit_id` | `integer` | yes | Journal habit id; required for habit events, else null. |
+| `start_ts` | `integer` | no |  |
+| `end_ts` | `integer` | yes | Exclusive end, later than the start; null is an instant. |
+| `note` | `string` | yes | At most 2000 characters. |
+| `revision` | `integer` | no | The revision that was read. |
+
+#### DayEvents
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `date` | `string` | no |  |
+| `timezone` | `string` | no |  |
+| `items` | [`DayEvent`](#dayevent)[] | no |  |
+
+#### HealthKind
+
+Values: `vaccine`, `condition`, `exposure`, `test`, `medication`, `allergy`, `visit`, `question`.
+
+#### Verification
+
+Values: `documented`, `self_reported`, `unverified`.
+
+#### VaccineStatus
+
+Values: `given`, `pending`, `unknown`.
+
+#### HealthRecord
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `id` | `string` | no |  |
+| `kind` | [`HealthKind`](#healthkind) | no |  |
+| `name` | `string` | no | 1-200 characters. |
+| `source` | `string` | no | Where the information comes from, 1-200 characters. |
+| `information_date` | `string` | no | YYYY-MM-DD, not after today. |
+| `verification` | [`Verification`](#verification) | no |  |
+| `event_date` | `string` | yes |  |
+| `end_date` | `string` | yes | Not before event_date. |
+| `note` | `string` | yes | At most 4000 characters. |
+| `vaccine_status` | [`VaccineStatus`](#vaccinestatus) | yes | Required for vaccines only. |
+| `next_dose_date` | `string` | yes | Vaccines only. |
+| `place` | `string` | yes | At most 200 characters. |
+| `cost_minor` | `integer` | yes | Minor units of currency. |
+| `refund_minor` | `integer` | yes | Minor units of currency. |
+| `currency` | `string` | yes | Three capital letters; required with an amount. |
+| `result` | `string` | yes | Tests only. |
+| `dosage` | `string` | yes | Medication only. |
+| `reaction` | `string` | yes | Allergies only. |
+| `visit_ts` | `integer` | yes | Visits only; may be in the future. |
+| `resolved` | `boolean` | yes | Questions only. |
+| `revision` | `integer` | no |  |
+
+#### HealthRecordCreate
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `id` | `string` | no | UUID; generated when omitted. |
+| `kind` | [`HealthKind`](#healthkind) | no |  |
+| `name` | `string` | no | 1-200 characters. |
+| `source` | `string` | no | Where the information comes from, 1-200 characters. |
+| `information_date` | `string` | no | YYYY-MM-DD, not after today. |
+| `verification` | [`Verification`](#verification) | no |  |
+| `event_date` | `string` | yes |  |
+| `end_date` | `string` | yes | Not before event_date. |
+| `note` | `string` | yes | At most 4000 characters. |
+| `vaccine_status` | [`VaccineStatus`](#vaccinestatus) | yes | Required for vaccines only. |
+| `next_dose_date` | `string` | yes | Vaccines only. |
+| `place` | `string` | yes | At most 200 characters. |
+| `cost_minor` | `integer` | yes | Minor units of currency. |
+| `refund_minor` | `integer` | yes | Minor units of currency. |
+| `currency` | `string` | yes | Three capital letters; required with an amount. |
+| `result` | `string` | yes | Tests only. |
+| `dosage` | `string` | yes | Medication only. |
+| `reaction` | `string` | yes | Allergies only. |
+| `visit_ts` | `integer` | yes | Visits only; may be in the future. |
+| `resolved` | `boolean` | yes | Questions only. |
+| `revision` | `integer` | no | 1 when omitted; send it to restore a deleted item. |
+
+#### HealthRecordUpdate
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `id` | `string` | no |  |
+| `kind` | [`HealthKind`](#healthkind) | no |  |
+| `name` | `string` | no | 1-200 characters. |
+| `source` | `string` | no | Where the information comes from, 1-200 characters. |
+| `information_date` | `string` | no | YYYY-MM-DD, not after today. |
+| `verification` | [`Verification`](#verification) | no |  |
+| `event_date` | `string` | yes |  |
+| `end_date` | `string` | yes | Not before event_date. |
+| `note` | `string` | yes | At most 4000 characters. |
+| `vaccine_status` | [`VaccineStatus`](#vaccinestatus) | yes | Required for vaccines only. |
+| `next_dose_date` | `string` | yes | Vaccines only. |
+| `place` | `string` | yes | At most 200 characters. |
+| `cost_minor` | `integer` | yes | Minor units of currency. |
+| `refund_minor` | `integer` | yes | Minor units of currency. |
+| `currency` | `string` | yes | Three capital letters; required with an amount. |
+| `result` | `string` | yes | Tests only. |
+| `dosage` | `string` | yes | Medication only. |
+| `reaction` | `string` | yes | Allergies only. |
+| `visit_ts` | `integer` | yes | Visits only; may be in the future. |
+| `resolved` | `boolean` | yes | Questions only. |
+| `revision` | `integer` | no | The revision that was read. |
+
+#### HealthRecordList
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `items` | [`HealthRecord`](#healthrecord)[] | no |  |
+| `total` | `integer` | no |  |
+
+#### HealthAgenda
+
+| Field | Type | Null | Description |
+|---|---|---|---|
+| `pending_vaccines` | `integer` | no |  |
+| `next_visits` | [`HealthRecord`](#healthrecord)[] | no | Up to three, from now, soonest first. |
+
 <!-- schemas:end -->
 
+## Day events and health record
+
+Owner-entered data; it works without sensor history. Every response on these routes has
+`Cache-Control: no-store`. Request bodies are JSON of at most 64 KiB with a `Content-Length`;
+extra fields are rejected. Errors use `ApiError`: 400 `bad_request` (invalid JSON, oversized or
+foreign request), 404 `not_found`, 409 `conflict` (id already used or stale revision), 422
+`validation_error` (`details` names fields, never values), 500 `internal`.
+
+`GET /api/journal/{date}/events` returns `DayEvents`: events intersecting the local day, oldest
+first (date from 2015 through today). Intervals are `[start_ts, end_ts)` in Unix seconds UTC; a
+null end is an instant, never an ongoing activity. Overlaps and midnight crossings are allowed;
+future instants are not. Habit events use a `journal_habits` id and do not change the day's
+answers or amounts. Naps stay in the manual-naps routes.
+
+`POST /api/day-events` takes `DayEventCreate` and returns `DayEvent` (201).
+`PUT /api/day-events/{id}` takes `DayEventUpdate` with the current revision and returns the
+`DayEvent` with the revision advanced by one.
+`DELETE /api/day-events/{id}?revision=N` returns 204.
+Nullable fields are sent explicitly as null.
+
+`GET /api/health-records` returns `HealthRecordList`; optional `kind`, `limit` 1–100 (default
+100) and `offset` ≥ 0. Newest first by `event_date`, else `information_date`.
+`POST /api/health-records` takes `HealthRecordCreate` (201),
+`PUT /api/health-records/{id}` takes `HealthRecordUpdate`,
+`DELETE /api/health-records/{id}?revision=N` returns 204; they behave as the event routes.
+`GET /api/health-records/agenda` returns `HealthAgenda`: the number of vaccines with status
+`pending` and the next three visits from now. Dates are real `YYYY-MM-DD` dates without a lower
+limit. Kind-specific fields must be null on other kinds. An exposure never creates a condition.
+
+### Health import and export (CLI)
+
+`pulso import-health FILE [--dry-run]` reads UTF-8 JSON
+`{"version":1,"events":[...],"records":[...]}`. Every entry needs an `id` (UUID); `revision`
+is optional. Events use the `DayEvent` fields with `habit` (name, matched ignoring case, created
+if absent) instead of `habit_id`; records use the `HealthRecord` fields. Nullable fields may be
+omitted. An identical entry is skipped; the same id with different content aborts the whole
+file. `--dry-run` works on an in-memory copy. `pulso export-health FILE` writes this format;
+`pulso export-full FILE.db` copies the whole database. Both create a new owner-only file.
+
 ## Activity sessions (PU4)
+
+`context_conflict` is true for an unreviewed automatic candidate (no saved annotation) that
+overlaps a sex or car event of known duration; its `suggested_sport` is then null. Detections,
+labels, loads and metrics are unchanged.
 
 `GET /api/days/{date}/sessions` returns `ActivitySessions`: current detector intervals
 plus saved local annotations, with session strain, integrated load and reserve zone
