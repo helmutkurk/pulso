@@ -373,6 +373,39 @@ points, with rank effect size and exploratory p in the expandable Why explanatio
 “Association, not cause” and “Pulso convention”; no significance ranking or recommendations.
 On mobile, controls wrap and long names break without horizontal scrolling.
 
+### 9.11 Day events (in Journal and Overview)
+
+The Journal orders day events, habits, associations, sleep diary and cycle log. One button each
+for Sleep, Nap, Sex, Car, Company and every journal habit. Today a tap saves the current time and
+offers "Add details"; on a past day, and for naps, it opens a form that asks for the time. Naps use
+the manual-naps routes. Every row has Edit and Delete; the last change can be undone for ten seconds
+(a restored entry keeps its id and revision). Buttons are disabled while saving. Escape closes the
+form and returns focus. A revision conflict reloads the list and keeps the draft.
+
+Overview adds, independently of sensor data: the quick log with the three latest entries, confirmed
+sessions linking to Activity, and, on today only, pending vaccines and the next visit.
+
+### 9.12 Health record
+
+`/health-record` (Log group, `g e`, no date navigator). Agenda first, then vaccines, conditions,
+exposures, tests, medication, allergies, visits and questions as collapsible sections with a local
+search. Each entry shows its source and information date; verification (Documented, Self-reported,
+Unverified) is shown apart from the vaccine status. Missing values read "Unknown". Deleting asks for
+confirmation. Errors keep the draft.
+
+### 9.13 Heart-rate timeline marks
+
+Overview, Vitals and Activity draw sessions and logged events: intervals as bands, instants as
+lines, clipped to the plotted range, with unconfirmed sessions named "Candidate". A disclosure below
+the chart lists them as text. A session flagged `context_conflict` reads "Overlaps an event you
+logged" and offers a review; no sport is suggested.
+
+### 9.14 Discreet mode
+
+A "Discreet" toggle in the top bar replaces the whole app with a neutral cover: screens, forms,
+charts, dialogs and navigation are unmounted and the document title is just "Pulso". Only the
+on/off flag is stored, in the browser. It hides the screen; it is not a lock.
+
 ## 10. Implementation notes
 
 - Import `styles/tokens.css` once in `main.tsx`; component CSS only references tokens.

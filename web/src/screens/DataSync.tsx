@@ -234,6 +234,15 @@ function DataCard({ info, onDeleted }: { info: DataInfo; onDeleted: () => void }
         <dt>Size</dt><dd>{formatBytes(info.size_bytes)}</dd>
         <dt>Records</dt><dd>{info.hr_records.toLocaleString('en-GB')} heart rate · {info.rr_records.toLocaleString('en-GB')} RR · {info.days_with_data} days</dd>
       </dl>
+      <p className={styles.muted}>
+        Export CSV holds daily metrics only. For a full copy, including day events and the health record, run in a terminal:
+        {' '}<code className={styles.command}>pulso export-full DESTINATION.db</code>. For day events and the health record as JSON:
+        {' '}<code className={styles.command}>pulso export-health DESTINATION.json</code>. Each writes a new file only you can read.
+      </p>
+      <p className={styles.muted}>
+        Delete all data removes strap history, computed metrics, journal answers and habits, sleep diary, naps, cycle log,
+        session labels, day events and the health record. Profile settings and files you exported stay.
+      </p>
       <div className={styles.actions}>
         <a href="/api/export.csv" className={styles.secondary} download>Export CSV</a>
         <button type="button" className={styles.danger} onClick={() => setConfirming(true)}>Delete all data…</button>

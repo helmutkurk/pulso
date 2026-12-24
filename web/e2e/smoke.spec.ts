@@ -10,6 +10,8 @@ const ROUTES = [
   ['trends', '/trends', 'Trends'],
   ['science', '/science', 'Science'],
   ['data', '/data', 'Data & Sync'],
+  ['journal', '/journal', 'Journal'],
+  ['health-record', '/health-record', 'Health record'],
 ] as const
 
 const SERVERS = { verified: 'http://127.0.0.1:8791', unverified: 'http://127.0.0.1:8792', empty: 'http://127.0.0.1:8793' }
@@ -134,5 +136,31 @@ test('dark theme renders the sleep screen', async ({ page }) => {
   await page.goto(`/sleep?date=${yesterday}`)
   await settle(page)
   await shoot(page, 'sleep-stages-dark')
+  expect(errors).toEqual([])
+})
+
+test('day events and health record save, undo and hide in discreet mode', async ({ page }) => {
+  const errors = watchErrors(page)
+  await page.goto(`${SERVERS.empty}/journal`)
+  await settle(page)
+  await page.getByRole('button', { name: 'Company', exact: true }).click()
+  await expect(page.getByRole('list', { name: 'Events of this day' })).toContainText('Company')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByText('Undone.')).toBeVisible()
+  await page.goto(`${SERVERS.empty}/health-record`)
+  await settle(page)
+  await page.getByRole('button', { name: 'Add condition' }).click()
+  const form = page.getByRole('form', { name: 'Add condition' })
+  await form.getByLabel('Name').fill('Synthetic condition')
+  await form.getByLabel('Source').fill('Synthetic note')
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { name: 'Synthetic condition' })).toBeVisible()
+  await page.getByRole('button', { name: 'Discreet' }).click()
+  await expect(page.getByRole('heading', { name: 'Content hidden' })).toBeVisible()
+  await expect(page.getByText('Synthetic condition')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Discreet' }).click()
+  await page.getByRole('button', { name: 'Delete Synthetic condition' }).click()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Synthetic condition' })).toHaveCount(0)
   expect(errors).toEqual([])
 })

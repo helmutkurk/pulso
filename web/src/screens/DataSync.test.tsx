@@ -28,3 +28,14 @@ it.each([false, true])('shows collection observations and overdue state (%s)', a
   fireEvent.click(await screen.findByRole('button', { name: 'View data as table' }))
   expect(screen.getByRole('columnheader', { name: 'Hours without data (24 h day)' })).toBeInTheDocument()
 })
+
+it('explains the full export and what deleting everything removes', async () => {
+  vi.spyOn(client.api, 'devices').mockResolvedValue({ devices: [] })
+  vi.spyOn(client.api, 'syncStatus').mockReturnValue(new Promise(() => {}))
+  vi.spyOn(client.api, 'data').mockResolvedValue(dataFixture as DataInfo)
+  vi.spyOn(client.api, 'profile').mockReturnValue(new Promise(() => {}))
+  vi.spyOn(client.api, 'quality').mockReturnValue(new Promise(() => {}))
+  render(<MemoryRouter><DataSync /></MemoryRouter>)
+  expect(await screen.findByText('pulso export-full DESTINATION.db')).toBeInTheDocument()
+  expect(screen.getByText(/Delete all data removes/)).toHaveTextContent('day events and the health record')
+})
