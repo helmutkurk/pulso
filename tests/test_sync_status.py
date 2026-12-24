@@ -80,6 +80,8 @@ def test_coverage_cache_follows_inserts_ignored_duplicates_and_backfill(tmp_path
     conn.execute("ALTER TABLE journal_entries DROP COLUMN unit")
     conn.execute("ALTER TABLE journal_habits DROP COLUMN unit")
     conn.execute("DROP TABLE manual_naps")  # remove migration 16 before simulating v11
+    conn.execute("DROP TABLE day_events")  # and migration 17
+    conn.execute("DROP TABLE health_records")
     conn.execute("PRAGMA user_version = 11")
     conn.close()
     conn = connect(path)

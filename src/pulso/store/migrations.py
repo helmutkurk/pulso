@@ -304,6 +304,59 @@ MIGRATIONS: tuple[str, ...] = (
         PRIMARY KEY (date, start_ts)
     ) WITHOUT ROWID;
     """,
+    # 17: owner-entered day events and the longitudinal health record; no existing data moves.
+    """
+    CREATE TABLE day_events (
+        id TEXT NOT NULL PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('sleep', 'sex', 'car', 'company', 'habit')),
+        habit_id INTEGER REFERENCES journal_habits(id),
+        start_ts INTEGER NOT NULL,
+        end_ts INTEGER CHECK (end_ts > start_ts),
+        note TEXT CHECK (length(note) <= 2000),
+        revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
+        CHECK ((kind = 'habit') = (habit_id IS NOT NULL))
+    );
+    CREATE INDEX idx_day_events_start ON day_events(start_ts);
+    CREATE INDEX idx_day_events_end ON day_events(end_ts);
+    CREATE INDEX idx_day_events_kind ON day_events(kind, start_ts);
+    CREATE TABLE health_records (
+        id TEXT NOT NULL PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('vaccine', 'condition', 'exposure', 'test',
+            'medication', 'allergy', 'visit', 'question')),
+        name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 200),
+        source TEXT NOT NULL CHECK (length(source) BETWEEN 1 AND 200),
+        information_date TEXT NOT NULL CHECK (date(information_date) IS information_date),
+        verification TEXT NOT NULL
+            CHECK (verification IN ('documented', 'self_reported', 'unverified')),
+        event_date TEXT CHECK (date(event_date) IS event_date),
+        end_date TEXT CHECK (date(end_date) IS end_date),
+        note TEXT CHECK (length(note) <= 4000),
+        vaccine_status TEXT CHECK (vaccine_status IN ('given', 'pending', 'unknown')),
+        next_dose_date TEXT CHECK (date(next_dose_date) IS next_dose_date),
+        place TEXT,
+        cost_minor INTEGER CHECK (cost_minor >= 0),
+        refund_minor INTEGER CHECK (refund_minor >= 0),
+        currency TEXT CHECK (currency GLOB '[A-Z][A-Z][A-Z]'),
+        result TEXT,
+        dosage TEXT,
+        reaction TEXT,
+        visit_ts INTEGER,
+        resolved INTEGER CHECK (resolved IN (0, 1)),
+        revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
+        CHECK ((kind = 'vaccine') = (vaccine_status IS NOT NULL)),
+        CHECK (end_date >= event_date),
+        CHECK ((cost_minor IS NULL AND refund_minor IS NULL) OR currency IS NOT NULL),
+        CHECK (kind = 'vaccine' OR next_dose_date IS NULL),
+        CHECK (kind = 'test' OR result IS NULL),
+        CHECK (kind = 'medication' OR dosage IS NULL),
+        CHECK (kind = 'allergy' OR reaction IS NULL),
+        CHECK (kind = 'visit' OR visit_ts IS NULL),
+        CHECK (kind = 'question' OR resolved IS NULL)
+    );
+    CREATE INDEX idx_health_records_kind ON health_records(kind, event_date);
+    CREATE INDEX idx_health_records_vaccine ON health_records(vaccine_status, next_dose_date);
+    CREATE INDEX idx_health_records_visit ON health_records(visit_ts);
+    """,
 )
 
 SCHEMA_VERSION = len(MIGRATIONS)

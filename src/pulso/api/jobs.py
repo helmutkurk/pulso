@@ -338,6 +338,8 @@ class Jobs:
                 for table in (
                     "sleep_diary",
                     "manual_naps",
+                    "day_events",
+                    "health_records",
                     "cycle_entries",
                     "journal_entries",
                     "journal_habits",
