@@ -74,6 +74,8 @@ for (const size of SIZES) {
     })
     await page.goto(`/sleep?date=${yesterday}`)
     await settle(page)
+    // The stage chart starts folded because its agreement with a sleep lab is low.
+    await page.getByText(/^Experimental stage chart and minutes/).click()
     await expect(page.getByText('Experimental estimate')).toBeVisible()
     await expect(page.getByRole('list', { name: 'Duration by stage' })).toContainText('Deep')
     await page.getByText('Stage model validation', { exact: true }).click()
