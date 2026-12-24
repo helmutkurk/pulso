@@ -8,6 +8,8 @@ import type { DayContext } from '../components/AppShell'
 import { Async } from '../components/Async'
 import { Card } from '../components/Card'
 import { HrTimeline } from '../components/HrTimeline'
+import { MarksNotice } from '../components/MarksNotice'
+import { useDayMarks } from '../lib/useDayMarks'
 import { MetricTile } from '../components/MetricTile'
 import { QualityBadge } from '../components/QualityBadge'
 import { Ring } from '../components/Ring'
@@ -28,6 +30,15 @@ export function Activity() {
   const [dayState, retryDay] = useAsync((s) => api.day(date, s), [date])
   const [sessionState, retrySessions] = useAsync((s) => api.sessions(date, s), [date])
   const [hrState, retryHr] = useAsync((s) => api.hr(date, 60, s), [date])
+  const logged = useDayMarks(date)
+  // Confirming and editing sessions needs no sensor data.
+  const activities = (
+    <Card title="Activities" icon="steps" domain="activity" span={4}>
+      <Async state={sessionState} retry={retrySessions} skeletonHeight={200}>
+        {(sessions) => <SessionList key={date} date={date} initial={sessions} onChange={retrySessions} />}
+      </Async>
+    </Card>
+  )
 
   return (
     <div className={grid.stack}>
@@ -35,7 +46,10 @@ export function Activity() {
         {(day) => {
           const strain = day.metrics.day_strain_estimate
           return !day.has_data ? (
-            <EmptyState title="No data for this day" art="chart" domain="activity">No activity data was found for {day.date}.</EmptyState>
+            <>
+              <EmptyState title="No data for this day" art="chart" domain="activity">No activity data was found for {day.date}.</EmptyState>
+              <div className={grid.grid}>{activities}</div>
+            </>
           ) : (
             <>
               <div className={styles.top}>
@@ -73,16 +87,13 @@ export function Activity() {
                 </div>
               </div>
               <Card title="Heart rate and workouts" icon="heart" domain="heart" span={4}>
+                <MarksNotice failed={logged.failed} retry={logged.retry} />
                 <Async state={hrState} retry={retryHr} skeletonHeight={280}>
-                  {(hr) => <Async state={sessionState} retry={retrySessions} skeletonHeight={280}>{(sessions) => <HrTimeline series={hr} zones={day.hr_zones} workouts={sessions.items} sleep={day.sleep} restingHr={day.metrics.resting_hr_sleep.value} height={280} />}</Async>}
+                  {(hr) => <Async state={sessionState} retry={retrySessions} skeletonHeight={280}>{(sessions) => <HrTimeline series={hr} zones={day.hr_zones} workouts={sessions.items} marks={logged.marks} sleep={day.sleep} restingHr={day.metrics.resting_hr_sleep.value} height={280} />}</Async>}
                 </Async>
               </Card>
               <div className={grid.grid}>
-                <Card title="Activities" icon="steps" domain="activity" span={4}>
-                  <Async state={sessionState} retry={retrySessions} skeletonHeight={200}>
-                    {(sessions) => <SessionList key={date} date={date} initial={sessions} onChange={retrySessions} />}
-                  </Async>
-                </Card>
+                {activities}
                 <TrendCard to={date} metricId="day_strain_estimate" title="Daily strain estimate" color="strain" days={7} span={4} digits={1} />
               </div>
               <div className={grid.grid}>
@@ -132,7 +143,8 @@ export function SessionList({ date, initial, onChange }: { date: string; initial
       <thead><tr><th scope="col">Session</th><th scope="col">Strain</th><th scope="col">Zone minutes</th><th scope="col">Actions</th></tr></thead>
       <tbody>{initial.items.map((session) => <tr key={session.id}>
         <td data-label="Session"><strong>{session.sport ?? 'Unlabelled activity'}</strong><p>{formatClock(session.start_ts, zone)}–{formatClock(session.end_ts, zone)} · {formatDuration(session.duration_min)}</p><p>{session.confirmed ? 'Confirmed by you' : 'Unconfirmed candidate'} · {session.origin === 'automatic' ? 'Detected' : 'Manual'}</p>
-          {session.suggested_sport && session.sport === null && <p className={styles.suggestion}>Suggested: {session.suggested_sport.label} (experimental, {Math.round(session.suggested_sport.probability * 100)}%) <button type="button" disabled={busy} onClick={() => void confirmSuggestion(session, session.suggested_sport!.label)}>Confirm “{session.suggested_sport.label}”</button></p>}
+          {session.context_conflict && <p className={styles.suggestion}>Overlaps an event you logged <button type="button" disabled={busy} aria-label={`Review session at ${formatClock(session.start_ts, zone)}`} onClick={() => setEditing(session)}>Review</button></p>}
+          {!session.context_conflict && session.suggested_sport && session.sport === null && <p className={styles.suggestion}>Suggested: {session.suggested_sport.label} (experimental, {Math.round(session.suggested_sport.probability * 100)}%) <button type="button" disabled={busy} onClick={() => void confirmSuggestion(session, session.suggested_sport!.label)}>Confirm “{session.suggested_sport.label}”</button></p>}
         </td>
         <td data-label="Strain"><MetricTile label="Strain" m={session.strain_estimate} format={(v) => v.toFixed(1)} unit="/ 21" />
           <details><summary><Icon name="why" size={16} />Why this number</summary><p>Strain: the day-strain model applied to this session (approximation of WHOOP's score, external single-subject validation; sessions are not validated and cannot be added). HR references and missing data affect it.</p>{session.strain_estimate.reasons.map((r, i) => <p key={`${r.code}-${i}`}>{r.text}</p>)}</details>

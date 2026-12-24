@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
 import type { ActivitySessions } from '../api/types'
 import fixture from '../api/fixtures/sessions_day.json'
-import { SessionList } from './Activity'
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom'
+import dayFixture from '../api/fixtures/day_2024-01-29.json'
+import type { DaySummary } from '../api/types'
+import { Activity, SessionList } from './Activity'
 
 const sessions = () => structuredClone(fixture) as ActivitySessions
 afterEach(() => vi.restoreAllMocks())
@@ -80,5 +83,33 @@ describe('sessions', () => {
     render(<SessionList date={fixture.date} initial={{ date: fixture.date, items: [], reasons: [] }} onChange={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: 'Add session' }))
     expect(screen.getByRole('form', { name: 'Edit session' })).toBeInTheDocument()
+  })
+})
+
+describe('context conflicts', () => {
+  it('asks to review a session that overlaps a logged event, without suggesting a sport', () => {
+    const data = sessions()
+    data.items[0].context_conflict = true
+    render(<SessionList date={fixture.date} initial={data} onChange={() => {}} />)
+    expect(screen.getByText('Overlaps an event you logged')).toBeInTheDocument()
+    expect(screen.queryByText(/Suggested:/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Review session/ }))
+    expect(screen.getByRole('form', { name: 'Edit session' })).toBeInTheDocument()
+  })
+})
+
+describe('without sensor data', () => {
+  it('still lists the sport sessions', async () => {
+    vi.spyOn(api, 'day').mockResolvedValue({ ...(dayFixture as unknown as DaySummary), has_data: false })
+    vi.spyOn(api, 'sessions').mockResolvedValue(sessions())
+    vi.spyOn(api, 'hr').mockReturnValue(new Promise(() => {}))
+    vi.spyOn(api, 'dayEvents').mockReturnValue(new Promise(() => {}))
+    vi.spyOn(api, 'manualNaps').mockReturnValue(new Promise(() => {}))
+    vi.spyOn(api, 'journal').mockReturnValue(new Promise(() => {}))
+    vi.spyOn(api, 'data').mockReturnValue(new Promise(() => {}))
+    vi.spyOn(api, 'devices').mockReturnValue(new Promise(() => {}))
+    render(<MemoryRouter><Routes><Route element={<Outlet context={{ date: fixture.date, today: fixture.date }} />}><Route index element={<Activity />} /></Route></Routes></MemoryRouter>)
+    expect(await screen.findByRole('button', { name: 'Add session' })).toBeInTheDocument()
+    expect(screen.getByText('No data for this day')).toBeInTheDocument()
   })
 })

@@ -1,0 +1,2 @@
+.marks summary { min-height: var(--target-min); align-content: center; cursor: pointer; color: var(--accent); font-size: var(--text-sm); }
+.marks ul { display: grid; gap: var(--space-1); font-size: var(--text-sm); overflow-wrap: anywhere; }

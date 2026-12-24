@@ -7,11 +7,20 @@ import { ChartFrame } from './ChartFrame'
 import { UPlotChart, type ChartColors, type ChartOptions } from './UPlotChart'
 import { axis, timeAxis, timeOptions } from './timeAxis'
 import { useTimeZone } from '../lib/timezone'
+import { timeRange, type TimeMark } from '../lib/healthLabels'
+import styles from './HrTimeline.module.css'
+
+/** An exercise interval; sessions also say whether the owner confirmed them and name the sport. */
+type Span = Pick<Workout, 'id' | 'start_ts' | 'end_ts'> & { confirmed?: boolean; sport?: string | null }
+
+const spanLabel = (w: Span) => (w.confirmed === false ? 'Candidate' : (w.sport ?? 'Workout'))
 
 interface Props {
   series: HrSeries
   zones: HrZones | null
-  workouts?: Pick<Workout, 'id' | 'start_ts' | 'end_ts'>[]
+  workouts?: Span[]
+  /** Logged events and naps. */
+  marks?: TimeMark[]
   sleep?: SleepRef | null
   /** Resting HR rule, bpm. */
   restingHr?: number | null
@@ -19,7 +28,8 @@ interface Props {
 }
 
 const ZONE_NAMES = ['Z1', 'Z2', 'Z3', 'Z4', 'Z5']
-const NO_WORKOUTS: Pick<Workout, 'id' | 'start_ts' | 'end_ts'>[] = []
+const NO_WORKOUTS: Span[] = []
+const NO_MARKS: TimeMark[] = []
 const NO_BOUNDS: number[] = []
 
 /** X range around the recorded samples, so a short recording is not squeezed into a whole-day axis. */
@@ -32,7 +42,7 @@ function recordedRange(t: number[], bpm: (number | null)[]): [number | null, num
 }
 
 /** Per-second or bucketed HR with zone bands, overlays, min/max envelope and a keyboard-accessible cursor. */
-export function HrTimeline({ series, zones, workouts = NO_WORKOUTS, sleep = null, restingHr = null, height = 220 }: Props) {
+export function HrTimeline({ series, zones, workouts = NO_WORKOUTS, marks = NO_MARKS, sleep = null, restingHr = null, height = 220 }: Props) {
   const { t, bpm, min, max } = series.points
   const zone = useTimeZone()
   const data = useMemo<uPlot.AlignedData>(() => {
@@ -120,6 +130,9 @@ export function HrTimeline({ series, zones, workouts = NO_WORKOUTS, sleep = null
               }
               if (sleep) span(sleep.onset_ts, sleep.final_awakening_ts, c.sleep, 0.08)
               for (const w of workouts) span(w.start_ts, w.end_ts, c.activity, 0.16)
+              for (const m of marks) {
+                if (m.end_ts !== null) span(m.start_ts, m.end_ts, c.textFaint, 0.18)
+              }
               ctx.restore()
             },
           ],
@@ -154,12 +167,29 @@ export function HrTimeline({ series, zones, workouts = NO_WORKOUTS, sleep = null
                   ctx.fillText('Resting HR', left + 6 * dpr, y - 3 * dpr)
                 }
               }
+              // Instants are lines; every mark is named where it starts, below the session labels.
+              marks.forEach((m, i) => {
+                const x = u.valToPos(m.start_ts, 'x', true)
+                if (x < left || x > left + width) return
+                if (m.end_ts === null) {
+                  ctx.strokeStyle = c.textFaint
+                  ctx.lineWidth = 1.5 * dpr
+                  ctx.beginPath()
+                  ctx.moveTo(x, top)
+                  ctx.lineTo(x, top + h)
+                  ctx.stroke()
+                }
+                ctx.textBaseline = 'top'
+                ctx.fillStyle = c.textFaint
+                // Three rows keep neighbouring names apart.
+                ctx.fillText(m.label, x + 4 * dpr, top + (20 + (i % 3) * 14) * dpr)
+              })
               for (const w of workouts) {
                 const x = u.valToPos(w.start_ts, 'x', true)
                 if (x > left && x < left + width) {
                   ctx.textBaseline = 'top'
                   ctx.fillStyle = c.activity
-                  ctx.fillText('Workout', x + 4 * dpr, top + 4 * dpr)
+                  ctx.fillText(spanLabel(w), x + 4 * dpr, top + 4 * dpr)
                 }
               }
               ctx.restore()
@@ -168,7 +198,7 @@ export function HrTimeline({ series, zones, workouts = NO_WORKOUTS, sleep = null
         },
       }
     },
-    [boundaries, min, max, restingHr, sleep, workouts, zone, xMin, xMax],
+    [boundaries, min, max, restingHr, sleep, workouts, marks, zone, xMin, xMax],
   )
 
   const stats = summarize(bpm)
@@ -178,7 +208,11 @@ export function HrTimeline({ series, zones, workouts = NO_WORKOUTS, sleep = null
   const stride = Math.max(1, Math.round(900 / series.step_s))
   const rows = t.map((ts, i) => [formatClock(ts, zone), bpm[i] === null ? null : Math.round(bpm[i] as number)] as (string | number | null)[]).filter((_, i) => i % stride === 0)
 
+  const listed = [...marks, ...workouts.map((w) => ({ start_ts: w.start_ts, end_ts: w.end_ts, label: spanLabel(w) }))]
+    .sort((a, b) => a.start_ts - b.start_ts)
+
   return (
+    <>
     <ChartFrame
       caption={caption}
       table={{ columns: ['Time', 'bpm'], rows }}
@@ -196,5 +230,14 @@ export function HrTimeline({ series, zones, workouts = NO_WORKOUTS, sleep = null
     >
       <UPlotChart build={build} data={data} height={height} label={caption} keyStep={series.step_s >= 60 ? series.step_s : 60} />
     </ChartFrame>
+    {listed.length > 0 && (
+      <details className={styles.marks}>
+        <summary>Marked on this chart ({listed.length})</summary>
+        <ul aria-label="Events and sessions">
+          {listed.map((m, i) => <li key={i}>{timeRange(m.start_ts, m.end_ts, zone, series.date)} · {m.label}</li>)}
+        </ul>
+      </details>
+    )}
+    </>
   )
 }

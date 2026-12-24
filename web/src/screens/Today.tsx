@@ -1,10 +1,11 @@
-import { DayEvents } from '../components/DayEvents'
+import { useCallback, useState } from 'react'
+import { DayEvents, type Habit } from '../components/DayEvents'
 import { PersonalCalibration } from '../components/PersonalCalibration'
 import { JournalPrompt } from '../components/JournalPrompt'
 import { GapNote } from '../components/GapNote'
 import { Link, useOutletContext } from 'react-router-dom'
 import { api } from '../api/client'
-import type { DailyMetricId, DaySummary, MetricId, Trend } from '../api/types'
+import type { ActivitySessions, DayEvent, DailyMetricId, DaySummary, MetricId, Trend } from '../api/types'
 import type { DayContext } from '../components/AppShell'
 import { Async } from '../components/Async'
 import { Availability } from '../components/Availability'
@@ -26,10 +27,10 @@ import { IconChip } from '../components/IconChip'
 import { metricLook, type Domain } from '../lib/domain'
 import { CALIBRATION_NIGHTS, dial, type Dial, type DialId } from '../lib/dials'
 import { formatClock, formatDateLong, formatDelta, formatDuration, formatNumber } from '../lib/format'
-import { momentLabel } from '../lib/healthLabels'
+import { momentLabel, timeMarks } from '../lib/healthLabels'
 import { diaryLocalParts } from '../lib/sleepDiary'
 import { daySentence, metric, reasonOf } from '../lib/metrics'
-import { useAsync } from '../lib/useAsync'
+import { useAsync, type AsyncState } from '../lib/useAsync'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { useTimeZone } from '../lib/timezone'
 import grid from '../components/grid.module.css'
@@ -309,9 +310,8 @@ function DataQuality({ day }: { day: DaySummary }) {
   )
 }
 
-function ConfirmedSessions({ date }: { date: string }) {
+function ConfirmedSessions({ date, state, retry }: { date: string; state: AsyncState<ActivitySessions>; retry: () => void }) {
   const zone = useTimeZone()
-  const [state, retry] = useAsync((s) => api.sessions(date, s), [date])
   return (
     <Card title="Confirmed sessions" icon="steps" domain="activity" span={2}>
       <Async state={state} retry={retry} skeletonHeight={80}>
@@ -364,18 +364,7 @@ function Agenda() {
   )
 }
 
-/** Owner-entered blocks: they need no sensor data. */
-function Logged({ date, today }: { date: string; today: string }) {
-  const [state] = useAsync((s) => api.journal(date, s), [date])
-  const habits = state.status === 'ready' ? state.data.items : []
-  return (
-    <div className={grid.grid}>
-      <DayEvents key={date} date={date} today={today} habits={habits} limit={3} />
-      <ConfirmedSessions date={date} />
-      {date === today && <Agenda />}
-    </div>
-  )
-}
+type Logs = { date: string; events: DayEvent[]; naps: { start_ts: number; end_ts: number }[] }
 
 export function Today() {
   const { date, today } = useOutletContext<DayContext>()
@@ -385,6 +374,13 @@ export function Today() {
   const zone = useTimeZone()
   const [trendState] = useTrends(date)
   const trends: Trends = trendState.status === 'ready' ? trendState.data : {}
+  const [journalState] = useAsync((s) => api.journal(date, s), [date])
+  const habits: Habit[] = journalState.status === 'ready' ? journalState.data.items : []
+  const [sessionState, retrySessions] = useAsync((s) => api.sessions(date, s), [date])
+  // The quick log reports every change, so the timeline follows without another request.
+  const [logs, setLogs] = useState<Logs | null>(null)
+  const onLog = useCallback((events: DayEvent[], naps: Logs['naps']) => setLogs({ date, events, naps }), [date])
+  const marks = logs?.date === date ? timeMarks(logs.events, logs.naps, habits) : []
 
   return (
     <div className={styles.page}>
@@ -413,7 +409,8 @@ export function Today() {
                       <HrTimeline
                         series={hr}
                         zones={day.hr_zones}
-                        workouts={day.workouts}
+                        workouts={sessionState.status === 'ready' ? sessionState.data.items : day.workouts}
+                        marks={marks}
                         sleep={day.sleep}
                         restingHr={day.metrics.resting_hr_sleep.value}
                         height={220}
@@ -441,7 +438,12 @@ export function Today() {
           )
         }
       </Async>
-      <Logged date={date} today={today} />
+      {/* Owner-entered blocks: they need no sensor data. */}
+      <div className={grid.grid}>
+        <DayEvents key={date} date={date} today={today} habits={habits} limit={3} onChange={onLog} />
+        <ConfirmedSessions date={date} state={sessionState} retry={retrySessions} />
+        {date === today && <Agenda />}
+      </div>
       <div className={grid.grid}><PersonalCalibration date={date} /></div>
     </div>
   )

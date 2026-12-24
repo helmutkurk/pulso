@@ -2,21 +2,23 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
-import type { DaySummary, Trend } from '../api/types'
+import type { ActivitySessions, DaySummary, Trend } from '../api/types'
 import fixture from '../api/fixtures/day_2024-01-29.json'
+import sessionsFixture from '../api/fixtures/sessions_day.json'
 import { ExplainerContext } from '../components/explainerContext'
 import { Heart } from './Heart'
 
 vi.mock('../components/TrendChart', () => ({ TrendChart: ({ trend }: { trend: Trend }) => <div aria-label={`${trend.metric_id} plot`}>{trend.points.length} days</div> }))
-vi.mock('../components/HrTimeline', () => ({ HrTimeline: () => <div /> }))
+const timeline = vi.hoisted(() => vi.fn(() => <div />))
+vi.mock('../components/HrTimeline', () => ({ HrTimeline: timeline }))
 const open = vi.fn()
 afterEach(() => { vi.restoreAllMocks(); open.mockReset() })
 
-function show(change?: (d: DaySummary) => void, calibrated = true, failRange = false) {
+function show(change?: (d: DaySummary) => void, calibrated = true, failRange = false, withHr = false) {
   const day = structuredClone(fixture) as unknown as DaySummary
   change?.(day)
   vi.spyOn(api, 'day').mockResolvedValue(day)
-  vi.spyOn(api, 'hr').mockReturnValue(new Promise(() => {}))
+  vi.spyOn(api, 'hr').mockReturnValue(withHr ? Promise.resolve({} as Awaited<ReturnType<typeof api.hr>>) : new Promise(() => {}))
   vi.spyOn(api, 'trend').mockImplementation(async (id) => {
     if (failRange) throw new Error('Range request failed.')
     return {
@@ -91,4 +93,17 @@ it('retains the current metric and offers retry when its range request fails', a
   expect((await screen.findAllByText('Range request failed.')).length).toBeGreaterThan(0)
   expect(screen.getAllByText('56').length).toBeGreaterThan(0)
   expect(screen.getAllByRole('button', { name: 'Retry' }).length).toBeGreaterThan(0)
+})
+
+it('marks the logged events and the existing sessions on the timeline, and says when events are missing', async () => {
+  const session = sessionsFixture.items[0] as ActivitySessions['items'][number]
+  vi.spyOn(api, 'sessions').mockResolvedValue({ date: fixture.date, reasons: [], items: [session] })
+  vi.spyOn(api, 'dayEvents').mockResolvedValue({ date: fixture.date, timezone: 'UTC', items: [
+    { id: 'e', kind: 'sleep', habit_id: null, start_ts: session.start_ts, end_ts: null, note: null, revision: 1 }] })
+  vi.spyOn(api, 'manualNaps').mockRejectedValue(new Error('offline'))
+  vi.spyOn(api, 'journal').mockRejectedValue(new Error('offline'))
+  show(undefined, true, false, true)
+  expect(await screen.findByText(/Logged events could not be loaded/)).toBeInTheDocument()
+  await vi.waitFor(() => expect(timeline).toHaveBeenLastCalledWith(
+    expect.objectContaining({ workouts: [session], marks: [{ start_ts: session.start_ts, end_ts: null, label: 'Sleep' }] }), undefined))
 })

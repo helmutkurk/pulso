@@ -53,3 +53,21 @@ export function toMinor(text: string, currency: string): number | null {
   if (!match || (match[2] ?? '').length > digits) throw new Error(`Enter amounts like 12${digits ? `.${'5'.padEnd(digits, '0')}` : ''}.`)
   return Number(match[1] + (match[2] ?? '').padEnd(digits, '0'))
 }
+
+/** Something to mark on a time axis; a null end is an instant. */
+export interface TimeMark {
+  start_ts: number
+  end_ts: number | null
+  label: string
+}
+
+export function timeMarks(
+  events: { kind: EventKind; habit_id: number | null; start_ts: number; end_ts: number | null }[],
+  naps: { start_ts: number; end_ts: number }[],
+  habits: { id: number; name: string }[] = [],
+): TimeMark[] {
+  return [
+    ...events.map((e) => ({ start_ts: e.start_ts, end_ts: e.end_ts, label: eventLabel(e, habits) })),
+    ...naps.map((n) => ({ start_ts: n.start_ts, end_ts: n.end_ts, label: 'Nap' })),
+  ].sort((a, b) => a.start_ts - b.start_ts)
+}

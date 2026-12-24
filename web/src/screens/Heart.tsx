@@ -6,6 +6,8 @@ import type { DayContext } from '../components/AppShell'
 import { Async } from '../components/Async'
 import { Card } from '../components/Card'
 import { HrTimeline } from '../components/HrTimeline'
+import { MarksNotice } from '../components/MarksNotice'
+import { useDayMarks } from '../lib/useDayMarks'
 import { MetricTile } from '../components/MetricTile'
 import { StatTile } from '../components/StatTile'
 import { TrendChart } from '../components/TrendChart'
@@ -101,6 +103,8 @@ export function Heart() {
   const { date } = useOutletContext<DayContext>()
   const [dayState, retryDay] = useAsync((s) => api.day(date, s), [date])
   const [hrState, retryHr] = useAsync((s) => api.hr(date, 60, s), [date])
+  const [sessionState] = useAsync((s) => api.sessions(date, s), [date])
+  const logged = useDayMarks(date)
 
   return (
     <div className={grid.stack}>
@@ -128,9 +132,10 @@ export function Heart() {
                   />
                 </div>
                 <Card title="Heart rate" icon="heart" domain="heart" span={4}>
+                  <MarksNotice failed={logged.failed} retry={logged.retry} />
                   <Async state={hrState} retry={retryHr} skeletonHeight={320}>
                     {(hr) => (
-                      <HrTimeline series={hr} zones={day.hr_zones} workouts={day.workouts} sleep={day.sleep} restingHr={day.metrics.resting_hr_sleep.value} height={320} />
+                      <HrTimeline series={hr} zones={day.hr_zones} workouts={sessionState.status === 'ready' ? sessionState.data.items : day.workouts} marks={logged.marks} sleep={day.sleep} restingHr={day.metrics.resting_hr_sleep.value} height={320} />
                     )}
                   </Async>
                 </Card>

@@ -1,0 +1,2 @@
+.notice { font-size: var(--text-sm); color: var(--text-muted); }
+.notice button { min-height: var(--target-min); padding: 0 var(--space-3); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
