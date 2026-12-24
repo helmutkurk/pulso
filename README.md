@@ -29,6 +29,9 @@ synthetic data. Run `make screenshots` outside the agent sandbox after building 
 - Experimental sport suggestion for automatically detected sessions (walking, cycling, stairs), confirmed with one click and never over your own label.
 - Missing or unusable data is shown as unavailable, with the reason, never as zero.
 - CSV export of daily metrics and one-step deletion of all stored records.
+- Day events and a health record through the local API, with versioned JSON import/export
+  (`pulso import-health FILE [--dry-run]`, `pulso export-health FILE`) and a full private
+  database copy (`pulso export-full FILE.db`).
 
 ## Metrics
 

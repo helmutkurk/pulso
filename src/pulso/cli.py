@@ -55,6 +55,66 @@ def _cmd_import_noop(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_import_health(args: argparse.Namespace) -> int:
+    import contextlib
+
+    from pulso.importers.health import HealthImportError, import_health
+    from pulso.operations import collection_lock
+
+    try:
+        lock = contextlib.nullcontext() if args.dry_run else collection_lock()
+        with lock:
+            counts = import_health(db_path(args.db), Path(args.path), dry_run=args.dry_run)
+    except HealthImportError as err:
+        print("pulso import-health: nothing imported", file=sys.stderr)
+        for problem in err.problems:
+            print(problem, file=sys.stderr)
+        return 1
+    except BlockingIOError:
+        print("pulso import-health: collection is running; try again", file=sys.stderr)
+        return 1
+    except (OSError, sqlite3.Error, RuntimeError) as err:
+        print(f"pulso import-health: failed ({type(err).__name__})", file=sys.stderr)
+        return 1
+    print(
+        f"{'dry run, nothing written: ' if args.dry_run else ''}"
+        f"events new {counts.events_new}, skipped {counts.events_skipped}; "
+        f"records new {counts.records_new}, skipped {counts.records_skipped}; "
+        f"habits created {counts.habits_created}"
+    )
+    return 0
+
+
+def _cmd_export_health(args: argparse.Namespace) -> int:
+    from pulso.importers.health import export_health
+
+    try:
+        events, records = export_health(db_path(args.db), Path(args.destination))
+    except FileExistsError:
+        print("pulso export-health: the destination already exists", file=sys.stderr)
+        return 1
+    except (OSError, sqlite3.Error, RuntimeError) as err:
+        print(f"pulso export-health: failed ({type(err).__name__})", file=sys.stderr)
+        return 1
+    print(f"exported {events} event(s) and {records} record(s)")
+    return 0
+
+
+def _cmd_export_full(args: argparse.Namespace) -> int:
+    from pulso.importers.health import export_full
+
+    try:
+        export_full(db_path(args.db), Path(args.destination))
+    except FileExistsError:
+        print("pulso export-full: the destination already exists", file=sys.stderr)
+        return 1
+    except (OSError, sqlite3.Error, RuntimeError) as err:
+        print(f"pulso export-full: failed ({type(err).__name__})", file=sys.stderr)
+        return 1
+    print("database copied")
+    return 0
+
+
 def _cmd_decode(args: argparse.Namespace) -> int:
     text = sys.stdin.read() if args.hex == "-" else args.hex
     try:
@@ -642,6 +702,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--from", dest="start", help="first day, YYYY-MM-DD (default: 30 days)")
     p.add_argument("--to", dest="end", help="last day, YYYY-MM-DD (default: today)")
     p.set_defaults(func=_cmd_export)
+
+    p = sub.add_parser("import-health", help="import day events and health records from JSON")
+    p.add_argument("path")
+    p.add_argument("--dry-run", action="store_true", help="validate without writing anything")
+    p.set_defaults(func=_cmd_import_health)
+
+    p = sub.add_parser("export-health", help="write day events and health records to a new JSON")
+    p.add_argument("destination")
+    p.set_defaults(func=_cmd_export_health)
+
+    p = sub.add_parser("export-full", help="copy the whole database to a new file")
+    p.add_argument("destination")
+    p.set_defaults(func=_cmd_export_full)
 
     p = sub.add_parser("open", help="start the server if needed and open the app window")
     p.add_argument("--port", type=int, default=8765)

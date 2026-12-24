@@ -659,3 +659,14 @@ immediately attempts the normal guarded arm session. Failures remain visible as 
 not claimed as delivered. Refuse snoozing over another earlier enabled alarm in the single slot.
 Editing the schedule/policy clears the override; ordinary future schedule occurrences resume
 following the override chain. Schema migration 15 preserves existing alarms with repetitions off.
+
+## 2026-12-24 — Day events and health record beside existing diaries
+
+Author: Claude, 2026-12-24.
+Schema migration 17 only adds `day_events` and `health_records` with indexes; no existing data
+moves. Manual naps keep their table and API, so day events have no nap kind. Events are context:
+they never answer journal habits or change metrics; the only effect is that an unreviewed
+automatic session overlapping a sex or car interval asks for review instead of suggesting a
+sport. Records keep unknown values null and state source, information date and verification.
+Revisions guard concurrent edits. Import is all-or-nothing and errors never quote entered
+values, because this data is more sensitive than sensor summaries.
