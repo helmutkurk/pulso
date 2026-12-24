@@ -241,11 +241,12 @@ function Entries({ date, today, habits, limit, onChange, zone, initial, initialN
   ].sort(byStart)
   const shown = limit ? rows.slice(-limit) : rows
 
-  const buttons: { key: string; label: string; icon: IconName; press: () => void }[] = [
-    ...EVENT_KIND_VALUES.filter((k) => k !== 'habit').map((kind) => ({ key: kind, label: EVENT_LABEL[kind], icon: EVENT_ICON[kind], press: () => quick(kind, null) })),
-    ...habits.map((h) => ({ key: `habit-${h.id}`, label: h.name, icon: EVENT_ICON.habit, press: () => quick('habit', h.id) })),
+  // Plain descriptions: what a press does stays in the handler, outside rendering.
+  const buttons: { key: string; label: string; icon: IconName; kind: EventKind | 'nap'; habit_id: number | null }[] = [
+    ...EVENT_KIND_VALUES.filter((k) => k !== 'habit').map((kind) => ({ key: kind, label: EVENT_LABEL[kind], icon: EVENT_ICON[kind], kind, habit_id: null })),
+    ...habits.map((h) => ({ key: `habit-${h.id}`, label: h.name, icon: EVENT_ICON.habit, kind: 'habit' as const, habit_id: h.id })),
   ]
-  if (naps) buttons.splice(1, 0, { key: 'nap', label: 'Nap', icon: 'bed', press: () => open({ type: 'nap', nap: null }) })
+  if (naps) buttons.splice(1, 0, { key: 'nap', label: 'Nap', icon: 'bed', kind: 'nap', habit_id: null })
 
   const field = (name: keyof Draft, value: string) => setDraft((d) => ({ ...d, [name]: value }))
   const title = !target
@@ -267,7 +268,7 @@ function Entries({ date, today, habits, limit, onChange, zone, initial, initialN
       </p>
       <div className={styles.quick} role="group" aria-label="Log an event">
         {buttons.map((b) => (
-          <button key={b.key} type="button" className={styles.button} disabled={pending} onClick={b.press}>
+          <button key={b.key} type="button" className={styles.button} disabled={pending} onClick={() => (b.kind === 'nap' ? open({ type: 'nap', nap: null }) : quick(b.kind, b.habit_id))}>
             <Icon name={b.icon} size={18} />
             {b.label}
           </button>
