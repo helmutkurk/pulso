@@ -64,6 +64,8 @@
   .brandMobile { display: block; }
   .heading :global(.icon-chip) { display: none; }
   .theme { display: none; }
+  /* The toggle shares the first row with the live status; dates take their own. */
+  .dates { order: 1; }
   .tools { width: 100%; justify-content: space-between; }
   .fixtureBanner { width: calc(100% - 2 * var(--space-4)); }
   .main { padding: var(--space-2) var(--space-4) var(--space-6); }

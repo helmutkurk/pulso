@@ -31,6 +31,8 @@ const ZONE_NAMES = ['Z1', 'Z2', 'Z3', 'Z4', 'Z5']
 const NO_WORKOUTS: Span[] = []
 const NO_MARKS: TimeMark[] = []
 const NO_BOUNDS: number[] = []
+/** Narrowest plot, in CSS pixels, that writes the names of logged events and sessions. */
+const NAMED_MARKS_PX = 480
 
 /** X range around the recorded samples, so a short recording is not squeezed into a whole-day axis. */
 function recordedRange(t: number[], bpm: (number | null)[]): [number | null, number | null] {
@@ -179,17 +181,26 @@ export function HrTimeline({ series, zones, workouts = NO_WORKOUTS, marks = NO_M
                   ctx.lineTo(x, top + h)
                   ctx.stroke()
                 }
+                // Names collide on a narrow chart; the list below it has them all.
+                if (width / dpr < NAMED_MARKS_PX) return
+                const flip = x > left + width * 0.7
+                ctx.textAlign = flip ? 'right' : 'left'
                 ctx.textBaseline = 'top'
                 ctx.fillStyle = c.textFaint
                 // Three rows keep neighbouring names apart.
-                ctx.fillText(m.label, x + 4 * dpr, top + (20 + (i % 3) * 14) * dpr)
+                ctx.fillText(m.label, x + (flip ? -4 : 4) * dpr, top + (20 + (i % 3) * 14) * dpr)
               })
+              ctx.textAlign = 'left'
               for (const w of workouts) {
                 const x = u.valToPos(w.start_ts, 'x', true)
-                if (x > left && x < left + width) {
+                // A narrow chart only keeps room to tell candidates apart.
+                const named = width / dpr >= NAMED_MARKS_PX || w.confirmed === false
+                if (named && x > left && x < left + width) {
+                  const flip = x > left + width * 0.7
+                  ctx.textAlign = flip ? 'right' : 'left'
                   ctx.textBaseline = 'top'
                   ctx.fillStyle = c.activity
-                  ctx.fillText(spanLabel(w), x + 4 * dpr, top + 4 * dpr)
+                  ctx.fillText(spanLabel(w), x + (flip ? -4 : 4) * dpr, top + 4 * dpr)
                 }
               }
               ctx.restore()

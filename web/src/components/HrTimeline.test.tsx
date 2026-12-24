@@ -44,4 +44,10 @@ it('draws instants as lines and intervals as bands clipped to the visible range'
   expect(ctx.fillRect.mock.calls.map(([x, , w]) => [x, w])).toEqual([[3000, 300], [0, 900], [1800, 600]])
   expect(ctx.moveTo.mock.calls).toEqual([[600, 0]])
   expect(ctx.fillText.mock.calls.map(([text]) => text)).toEqual(['Company', 'Nap', 'Candidate'])
+  ctx.fillText.mockClear()
+  hooks.draw![0]!({ ...u, bbox: { ...u.bbox, width: 300 } } as never)
+  expect(ctx.fillText.mock.calls.map(([text]) => text)).not.toContain('Company')
+  // Candidates stay labelled where there is room for nothing else.
+  hooks.draw![0]!({ ...u, bbox: { ...u.bbox, width: 300 }, valToPos: (v: number) => (v - NOON) / 12 } as never)
+  expect(ctx.fillText.mock.calls.map(([text]) => text)).toEqual(['Candidate'])
 })

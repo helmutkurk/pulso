@@ -310,10 +310,10 @@ function DataQuality({ day }: { day: DaySummary }) {
   )
 }
 
-function ConfirmedSessions({ date, state, retry }: { date: string; state: AsyncState<ActivitySessions>; retry: () => void }) {
+function ConfirmedSessions({ date, state, retry, span }: { span: 2 | 4; date: string; state: AsyncState<ActivitySessions>; retry: () => void }) {
   const zone = useTimeZone()
   return (
-    <Card title="Confirmed sessions" icon="steps" domain="activity" span={2}>
+    <Card title="Confirmed sessions" icon="steps" domain="activity" span={span}>
       <Async state={state} retry={retry} skeletonHeight={80}>
         {({ items }) => {
           const confirmed = items.filter((s) => s.confirmed)
@@ -441,7 +441,7 @@ export function Today() {
       {/* Owner-entered blocks: they need no sensor data. */}
       <div className={grid.grid}>
         <DayEvents key={date} date={date} today={today} habits={habits} limit={3} onChange={onLog} />
-        <ConfirmedSessions date={date} state={sessionState} retry={retrySessions} />
+        <ConfirmedSessions span={date === today ? 2 : 4} date={date} state={sessionState} retry={retrySessions} />
         {date === today && <Agenda />}
       </div>
       <div className={grid.grid}><PersonalCalibration date={date} /></div>
