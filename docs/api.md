@@ -478,6 +478,8 @@ Exactly one of days (non-empty) or once_date is set.
 | `once_date` | `string` | yes | YYYY-MM-DD of a one-off alarm; null when repeating. |
 | `label` | `string` | no | At most 60 printable characters, may be empty. |
 | `duration_s` | `integer` | no | Vibration length in seconds. |
+| `snooze_minutes` | `integer` | no |  |
+| `snooze_repeats` | `integer` | no |  |
 | `enabled` | `boolean` | no |  |
 
 #### AlarmItem
@@ -491,6 +493,8 @@ Exactly one of days (non-empty) or once_date is set.
 | `once_date` | `string` | yes |  |
 | `enabled` | `boolean` | no |  |
 | `duration_s` | `integer` | no |  |
+| `snooze_minutes` | `integer` | no |  |
+| `snooze_repeats` | `integer` | no |  |
 | `next_at` | `integer` | yes | Next occurrence (unix seconds); null when disabled or past. |
 | `status` | `"armed"` \| `"pending"` \| `"failed"` \| `"waiting"` \| `"disabled"` \| `"expired"` | no | armed: the strap holds it. pending: not armed yet (strap not in range). failed: the strap or clock refused it. waiting: a later alarm or more than 7 days ahead. |
 | `status_reason` | `string` | yes |  |

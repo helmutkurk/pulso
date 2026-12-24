@@ -265,9 +265,6 @@
     "maximum": 60,
     "description": "Vibration length in seconds."
    },
-   "enabled": {
-    "type": "boolean"
-   },
    "snooze_minutes": {
     "type": "integer",
     "minimum": 1,
@@ -277,6 +274,9 @@
     "type": "integer",
     "minimum": 0,
     "maximum": 5
+   },
+   "enabled": {
+    "type": "boolean"
    }
   },
   "required": [
@@ -285,9 +285,9 @@
    "once_date",
    "label",
    "duration_s",
-   "enabled",
    "snooze_minutes",
-   "snooze_repeats"
+   "snooze_repeats",
+   "enabled"
   ],
   "description": "Exactly one of days (non-empty) or once_date is set."
  },
@@ -330,6 +330,16 @@
     "minimum": 5,
     "maximum": 60
    },
+   "snooze_minutes": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 60
+   },
+   "snooze_repeats": {
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 5
+   },
    "next_at": {
     "type": "integer",
     "nullable": true,
@@ -355,16 +365,6 @@
     "type": "integer",
     "nullable": true,
     "description": "Occurrence (unix seconds) the strap was armed for."
-   },
-   "snooze_minutes": {
-    "type": "integer",
-    "minimum": 1,
-    "maximum": 60
-   },
-   "snooze_repeats": {
-    "type": "integer",
-    "minimum": 0,
-    "maximum": 5
    }
   },
   "required": [
@@ -375,12 +375,12 @@
    "once_date",
    "enabled",
    "duration_s",
+   "snooze_minutes",
+   "snooze_repeats",
    "next_at",
    "status",
    "status_reason",
-   "armed_for",
-   "snooze_minutes",
-   "snooze_repeats"
+   "armed_for"
   ],
   "description": ""
  },
@@ -2828,7 +2828,7 @@
    "level",
    "score"
   ],
-  "description": "Autonomic load while still per 5-min window (science \u00a711.3)."
+  "description": "Autonomic load while still per 5-min window (science §11.3)."
  },
  "SleepStage": {
   "type": "string",

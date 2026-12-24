@@ -1196,6 +1196,8 @@ SCHEMAS: dict[str, Schema] = {
             "once_date": F(null(STR), "YYYY-MM-DD of a one-off alarm; null when repeating."),
             "label": F(STR, "At most 60 printable characters, may be empty."),
             "duration_s": F(_s("integer", minimum=5, maximum=60), "Vibration length in seconds."),
+            "snooze_minutes": _s("integer", minimum=1, maximum=60),
+            "snooze_repeats": _s("integer", minimum=0, maximum=5),
             "enabled": BOOL,
         },
         "Exactly one of days (non-empty) or once_date is set.",
@@ -1209,6 +1211,8 @@ SCHEMAS: dict[str, Schema] = {
             "once_date": null(STR),
             "enabled": BOOL,
             "duration_s": _s("integer", minimum=5, maximum=60),
+            "snooze_minutes": _s("integer", minimum=1, maximum=60),
+            "snooze_repeats": _s("integer", minimum=0, maximum=5),
             "next_at": F(null(INT), "Next occurrence (unix seconds); null when disabled or past."),
             "status": F(
                 enum("armed", "pending", "failed", "waiting", "disabled", "expired"),
@@ -5096,6 +5100,8 @@ def fixtures() -> list[FixtureSpec]:
                     "label": "Work",
                     "duration_s": 30,
                     "enabled": True,
+                    "snooze_minutes": 9,
+                    "snooze_repeats": 0,
                 },
             ),
             (
