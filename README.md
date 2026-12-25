@@ -13,8 +13,14 @@ No cloud, no account, no telemetry.
 
 ## Screenshots
 
-Screenshots are temporarily withheld while privacy-safe images are regenerated from
-synthetic data. Run `make screenshots` outside the agent sandbox after building the web app.
+All values below are invented: the images come from a synthetic database built by
+`make screenshots`, never from a real strap.
+
+![Overview: recovery, strain and sleep estimates for one synthetic day](docs/img/today.png)
+
+| Sleep | Vitals | Activity |
+| --- | --- | --- |
+| ![Sleep screen with synthetic data](docs/img/sleep.png) | ![Vitals screen with synthetic data](docs/img/heart.png) | ![Activity screen with synthetic data](docs/img/activity.png) |
 
 ## Features
 
@@ -42,19 +48,22 @@ Formulas, citations and limits are in [docs/science.md](docs/science.md).
 | Heart | Min/avg/max, resting HR, reserve zones, recovery after exercise, 24 h rhythm | Available |
 | Sleep | Sleep/wake window and totals, efficiency, regularity, shortfall | Available, as estimates |
 | Activity and load | Activity minutes, TRIMP, strain, workload ratio, energy, VO2max estimate | Available, as estimates |
-| HRV and respiration | RMSSD, SDNN, pNN50, respiratory rate | **Unavailable** |
-| Recovery | HRV deviation, readiness, unusual-pattern flag | **Unavailable** (they need HRV) |
+| HRV and respiration | Nightly RMSSD, SDNN, pNN50, respiratory rate | Available for nights with enough data; low-quality evidence |
+| Blood oxygen and skin temperature | Nightly SpO2 and skin temperature | Available for nights with enough data; low-quality evidence |
+| Recovery | HRV deviation, readiness, recovery estimate, unusual-pattern flag | Available once enough nights are stored |
 | Sleep stages | Experimental wake/light/deep/REM estimate | Low agreement; chart and minutes collapsed by default. DREAMT κ 0.18; deep over-estimated (~35% vs 3.5% PSG). [Validation](docs/sleep-staging-validation.md) |
 
-- Beat-to-beat metrics are implemented but switched off: the stored history did not pass the
-  pre-registered beat-continuity check (science.md §1.3).
+- Nightly HRV, respiratory rate, SpO2 and skin temperature use a published method that its author
+  compared with WHOOP's own values on one owner over about 30 nights (science.md §4.6, §5). That is
+  one person and not a clinical reference. The stored history did not pass Pulso's own
+  beat-continuity check (science.md §1.3), so no beat-by-beat analysis is made from it.
 - The unchanged sleep-stage model reached κ ~0.36 on its original Apple Watch evaluation and
   κ 0.18 on external DREAMT recordings (indirect validation, not WHOOP validation). Alcohol changes
   sleep architecture; stage estimates are least reliable after drinking. See [the validation report](docs/sleep-staging-validation.md).
 - Many metrics need enough wear time, several days of history, or profile values (birth date,
   sex, height, weight, time zone). Set these under **Data & Sync**.
 - Strain, readiness and the sleep score are Pulso's own conventions, not WHOOP's scores.
-- Steps, SpO2, skin temperature, blood pressure and arrhythmia detection are not provided.
+- Steps, blood pressure and arrhythmia detection are not provided.
 
 ## Install
 
