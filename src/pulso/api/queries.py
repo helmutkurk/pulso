@@ -614,7 +614,7 @@ def data_info(ctx: Context, path: Path) -> Json:
 
 
 def devices(ctx: Context) -> Json:
-    """Straps by local label; the stored address is never returned."""
+    """Straps by local label, most recently seen first; the address is never returned."""
     from pulso.operations import load_settings
 
     settings = load_settings()
@@ -622,7 +622,8 @@ def devices(ctx: Context) -> Json:
     rows = ctx.conn.execute(
         "SELECT d.id, d.label, d.created_at, s.committed_at,"
         " (SELECT MAX(recv_ms) FROM raw_frames r WHERE r.device_id = d.id) AS received"
-        " FROM devices d LEFT JOIN sync_state s ON s.device_id = d.id ORDER BY d.id"
+        " FROM devices d LEFT JOIN sync_state s ON s.device_id = d.id"
+        " ORDER BY received DESC NULLS LAST, d.id"
     ).fetchall()
     for row in rows:
         first, last = ctx.conn.execute(

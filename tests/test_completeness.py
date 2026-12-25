@@ -120,6 +120,19 @@ def test_migrate_v6_losslessly_and_idempotently(tmp_path: Path) -> None:
     conn.close()
 
 
+def test_the_strap_in_use_is_listed_before_an_older_record(tmp_path: Path) -> None:
+    path = tmp_path / "api.db"
+    conn = connect(path)
+    old, current, unused = (get_or_create_device(conn, f"synthetic-{n}") for n in "abc")
+    for device, received in ((old, 1000), (current, 9000)):
+        frame = parse_frame(synth.event(7, b"", unix=100))
+        ingest_frame(conn, device, frame, received, "events")
+    conn.close()
+    with TestClient(create_app(path), base_url="http://127.0.0.1") as client:
+        listed = [item["id"] for item in client.get("/api/devices").json()["devices"]]
+    assert listed == [f"device-{current}", f"device-{old}", f"device-{unused}"]
+
+
 def test_timeline_isolation_replay_gaps_and_contract(tmp_path: Path) -> None:
     path = tmp_path / "api.db"
     conn = connect(path)
