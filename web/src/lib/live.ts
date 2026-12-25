@@ -7,19 +7,19 @@ export const HR_FRESH_MS = 10_000
 const GAP_S = 5
 
 const PHASE_LABEL: Record<LivePhase, string> = {
-  live: 'Conectada · en vivo',
-  syncing: 'Sincronizando',
-  connecting: 'Conectando…',
-  visible: 'Cerca',
-  away: 'Fuera de alcance',
+  live: 'Connected · live',
+  syncing: 'Syncing',
+  connecting: 'Connecting…',
+  visible: 'In range',
+  away: 'Out of range',
   error: 'Error',
-  watcher_off: 'Recolector apagado',
+  watcher_off: 'Watcher off',
 }
 
 /** The strap reports no total for a sync, so progress is the count of blocks received, never a percentage. */
 export function phaseLabel(status: LiveStatus): string {
   const label = PHASE_LABEL[status.phase]
-  return status.phase === 'syncing' && status.sync ? `${label} · ${status.sync.chunks} bloques` : label
+  return status.phase === 'syncing' && status.sync ? `${label} · ${status.sync.chunks} chunks` : label
 }
 
 export function sinceLabel(ms: number | null, nowMs: number): string {

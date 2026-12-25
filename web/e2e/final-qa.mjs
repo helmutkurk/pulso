@@ -24,7 +24,7 @@ const days = (await json('/api/days')).days.filter((d) => d.has_data).map((d) =>
 if (!days.length) throw new Error('No stored data in the QA database')
 const date = days.at(-1)
 const routes = ['', 'sleep', 'heart', 'recovery', 'activity', 'trends', 'history', 'journal', 'alarms', 'reports', 'science', 'data', 'live', 'no-such-page']
-const labels = { away: 'Fuera de alcance', visible: 'Cerca', connecting: 'Conectando', syncing: 'Sincronizando', live: 'Conectada', error: 'Error', watcher_off: 'Recolector apagado' }
+const labels = { away: 'Out of range', visible: 'In range', connecting: 'Connecting', syncing: 'Syncing', live: 'Connected', error: 'Error', watcher_off: 'Watcher off' }
 const problems = []
 const checks = []
 async function publish(phase) {

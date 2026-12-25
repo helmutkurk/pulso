@@ -12,7 +12,7 @@ const ICON: Record<LivePhase | 'checking', IconName> = {
 /** Pure presentation of the connection pill; the live region announces the phase only. */
 export function LivePillView({ poll }: { poll: LivePoll }) {
   const status = poll.state === 'ready' ? poll.status : null
-  const text = status ? phaseLabel(status) : poll.state === 'checking' ? 'Comprobando…' : 'Sin servidor'
+  const text = status ? phaseLabel(status) : poll.state === 'checking' ? 'Checking…' : 'Server offline'
   const phase = status?.phase ?? (poll.state === 'checking' ? 'checking' : 'error')
   return (
     <Link to="/live" className={styles.pill} data-phase={phase} title="Open the live screen">
@@ -20,7 +20,7 @@ export function LivePillView({ poll }: { poll: LivePoll }) {
       <span aria-live="polite">{text}</span>
       {poll.state === 'ready' && (
         <span className={styles.detail}>
-          {poll.status.battery_pct !== null && <span>Batería {poll.status.battery_pct} %</span>}
+          {poll.status.battery_pct !== null && <span>Battery {poll.status.battery_pct} %</span>}
           {poll.status.last_sync_ms !== null && <span>Sync {sinceLabel(poll.status.last_sync_ms, poll.receivedMs)}</span>}
         </span>
       )}
