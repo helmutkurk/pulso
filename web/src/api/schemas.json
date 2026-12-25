@@ -1413,7 +1413,18 @@
    },
    "last_success_at": {
     "type": "integer",
-    "nullable": true
+    "nullable": true,
+    "description": "End of the last COMPLETE attempt by any collector."
+   },
+   "last_attempt_at": {
+    "type": "integer",
+    "nullable": true,
+    "description": "End of the last attempt, whatever its outcome."
+   },
+   "last_attempt_outcome": {
+    "type": "string",
+    "nullable": true,
+    "description": "Outcome of that attempt, e.g. `disconnected`."
    },
    "watch_running": {
     "type": "boolean"
@@ -1474,6 +1485,8 @@
    "hours_since_complete_sync",
    "sync_freshness_reason",
    "last_success_at",
+   "last_attempt_at",
+   "last_attempt_outcome",
    "watch_running",
    "watch_reason",
    "next_sync",
@@ -1513,7 +1526,7 @@
    "last_success_at": {
     "type": "integer",
     "nullable": true,
-    "description": "Unix seconds UTC of the last successful run."
+    "description": "Same clock as `collection.last_success_at`: the last COMPLETE attempt."
    },
    "history": {
     "type": "array",

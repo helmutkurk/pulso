@@ -7,6 +7,7 @@ import { LineChart, type LineSeries } from '../components/LineChart'
 import { StatTile } from '../components/StatTile'
 import { formatWhen } from '../lib/format'
 import { HISTORY_S, HR_FRESH_MS, phaseLabel, sinceLabel, type HrPoint } from '../lib/live'
+import { attemptLabel } from '../lib/sync'
 import { useTimeZone } from '../lib/timezone'
 import { useLiveStream, type LiveStream } from '../lib/useLiveStream'
 import styles from './Live.module.css'
@@ -75,8 +76,8 @@ export function LiveView({ stream }: { stream: LiveStream }) {
           context={status?.battery_ms ? `Read ${sinceLabel(status.battery_ms, receivedMs)}` : unknown ?? 'No reading stored'}
         />
         <StatTile icon="sync"
-          label="Last sync" value={status?.last_sync_ms ? sinceLabel(status.last_sync_ms, receivedMs) : null}
-          context={status?.last_sync_outcome ? `Result: ${status.last_sync_outcome.replaceAll('_', ' ')}` : unknown ?? 'No sync recorded'}
+          label="Last completed sync" value={status?.last_complete_sync_ms ? sinceLabel(status.last_complete_sync_ms, receivedMs) : null}
+          context={status?.last_sync_ms && status.last_sync_outcome ? attemptLabel(status.last_sync_outcome, status.last_sync_ms / 1000, receivedMs / 1000) : unknown ?? 'No sync recorded'}
         />
         {open && status.sync ? (
           <StatTile icon="sync"

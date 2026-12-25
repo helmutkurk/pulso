@@ -127,8 +127,9 @@ so use the status endpoint for passive indicators.
 The freshness fields are additive within schema 1. Older writers omit them; readers default to
 unknown age and false overdue. The API recomputes age from `last_complete_sync_ms`, including for
 stale files. `/api/sync/status` exposes the same three freshness fields both at top level and in
-`collection`, computed from durable `sync_attempts` for the configured strap. The legacy top-level
-`last_success_at` can also include API job successes; it is not the reminder's clock.
+`collection`, computed from durable `sync_attempts` for the configured strap. Top-level
+`last_success_at` equals `collection.last_success_at`, so every screen and the reminder use one
+clock; `last_attempt_at` and `last_attempt_outcome` describe the latest attempt separately.
 
 `SYNC_OVERDUE_HOURS = 24` is a preventive daily reminder, chosen to leave time to bring the strap
 near the PC. Limited strap history may eventually be overwritten: this buffer risk is an
@@ -769,7 +770,9 @@ PUT /api/profile body: Profile without updated_at.
 | `sync_overdue` | `boolean` | no |  |
 | `hours_since_complete_sync` | `number` | yes |  |
 | `sync_freshness_reason` | `string` | yes |  |
-| `last_success_at` | `integer` | yes |  |
+| `last_success_at` | `integer` | yes | End of the last COMPLETE attempt by any collector. |
+| `last_attempt_at` | `integer` | yes | End of the last attempt, whatever its outcome. |
+| `last_attempt_outcome` | `string` | yes | Outcome of that attempt, e.g. `disconnected`. |
 | `watch_running` | `boolean` | no |  |
 | `watch_reason` | `string` | yes |  |
 | `next_sync` | `string` | yes |  |
@@ -788,7 +791,7 @@ PUT /api/profile body: Profile without updated_at.
 | `state` | `"idle"` \| `"running"` \| `"error"` \| `"strap_not_found"` | no | Current state; the UI derives Synced/Stale from last_success_at. |
 | `progress_pct` | `number` | yes | 0-100 while running if estimable, else null. |
 | `current` | [`SyncRun`](#syncrun) | yes | The running attempt. |
-| `last_success_at` | `integer` | yes | Unix seconds UTC of the last successful run. |
+| `last_success_at` | `integer` | yes | Same clock as `collection.last_success_at`: the last COMPLETE attempt. |
 | `history` | [`SyncRun`](#syncrun)[] | no | Last 10 runs, newest first. |
 | `collection` | [`CollectionStatus`](#collectionstatus) | no |  |
 | `sync_overdue` | `boolean` | no |  |

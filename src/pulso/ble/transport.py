@@ -112,6 +112,14 @@ class BleakTransport:
     async def connect(self, on_disconnect: Callable[[], None]) -> None:
         from bleak import BleakClient, BleakScanner
 
+        established = False
+
+        def dropped(_client: object) -> None:
+            # Bleak also reports each connection attempt it aborts and retries by itself.
+            # Only the loss of the link handed to the caller ends its session.
+            if established:
+                on_disconnect()
+
         try:
             await bluez_disconnect(self._address)
             device = await BleakScanner.find_device_by_address(
@@ -119,9 +127,7 @@ class BleakTransport:
             )
             if device is None:
                 raise DeviceNotFoundError("strap did not advertise during the scan")
-            self._client = BleakClient(
-                device, disconnected_callback=lambda _c: on_disconnect(), pair=True
-            )
+            self._client = BleakClient(device, disconnected_callback=dropped, pair=True)
             await self._client.connect()
             service = self._client.services.get_service(SERVICE_UUID)
             command = self._client.services.get_characteristic(COMMAND_UUID)
@@ -131,6 +137,9 @@ class BleakTransport:
                 )
         except BleakError as err:
             raise ConnectionError("BLE scan/connect failed") from err
+        if not self._client.is_connected:
+            raise ConnectionError("strap disconnected while connecting")
+        established = True
 
     def has_characteristic(self, uuid: str) -> bool:
         return bool(self._client is not None and self._client.services.get_characteristic(uuid))

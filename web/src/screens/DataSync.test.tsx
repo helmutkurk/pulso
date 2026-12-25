@@ -29,6 +29,23 @@ it.each([false, true])('shows collection observations and overdue state (%s)', a
   expect(screen.getByRole('columnheader', { name: 'Hours without data (24 h day)' })).toBeInTheDocument()
 })
 
+it('separates the last completed sync from a later attempt that ended early', async () => {
+  const status = structuredClone(syncFixture) as SyncStatus
+  const done = 1706620000
+  Object.assign(status, { last_success_at: done, history: [{ ...status.history[0], started_at: done - 900, outcome: 'failed', error: 'old synthetic error' }] })
+  Object.assign(status.collection, { last_success_at: done, last_attempt_at: done + 7680, last_attempt_outcome: 'time_limit' })
+  vi.spyOn(client, 'nowSeconds').mockResolvedValue(done + 7800)
+  vi.spyOn(client.api, 'devices').mockResolvedValue({ devices: [] })
+  vi.spyOn(client.api, 'syncStatus').mockResolvedValue(status)
+  vi.spyOn(client.api, 'data').mockResolvedValue(dataFixture as DataInfo)
+  vi.spyOn(client.api, 'profile').mockResolvedValue(profileFixture as Profile)
+  vi.spyOn(client.api, 'quality').mockResolvedValue(qualityFixture as QualityReport)
+  render(<MemoryRouter><DataSync /></MemoryRouter>)
+  expect(await screen.findByText('Last attempt 2 min ago: time limit')).toBeInTheDocument()
+  expect(screen.getByText('Synced 2 h ago')).toBeInTheDocument()
+  expect(screen.queryByText(/old synthetic error/)).toBeNull()
+})
+
 it('explains the full export and what deleting everything removes', async () => {
   vi.spyOn(client.api, 'devices').mockResolvedValue({ devices: [] })
   vi.spyOn(client.api, 'syncStatus').mockReturnValue(new Promise(() => {}))

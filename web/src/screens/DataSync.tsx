@@ -7,7 +7,7 @@ import { Card } from '../components/Card'
 import { ChartFrame } from '../components/ChartFrame'
 import { SyncOverdueBanner } from '../components/SyncOverdue'
 import { SyncChip } from '../components/SyncStatus'
-import { deriveSync } from '../lib/sync'
+import { attemptLabel, deriveSync } from '../lib/sync'
 import { EmptyState, ErrorState } from '../components/states'
 import { formatBytes, formatDateTime, formatDuration, timeAgo } from '../lib/format'
 import { toError, useAsync } from '../lib/useAsync'
@@ -79,12 +79,17 @@ function SyncCard() {
 
   const derived = status ? deriveSync(status, now) : null
   const running = status?.state === 'running'
+  const latest = status?.history[0]
+  const problem = latest && (status.last_success_at === null || latest.started_at > status.last_success_at) ? latest.error : null
   return (
     <div className={styles.stack}>
       <SyncOverdueBanner status={status} />
       {status?.collection && <dl className={styles.facts}>
         <dt>Local alias</dt><dd>{status.collection.name}</dd>
         <dt>Last completed sync</dt><dd>{status.collection.last_success_at === null ? 'No completed sync recorded' : formatDateTime(status.collection.last_success_at * 1000)}</dd>
+        {status.collection.last_attempt_at !== null && status.collection.last_attempt_outcome !== null && <>
+          <dt>Latest attempt</dt><dd>{attemptLabel(status.collection.last_attempt_outcome, status.collection.last_attempt_at, now)}</dd>
+        </>}
         <dt>Next hourly sync</dt><dd>{status.collection.next_sync ?? status.collection.schedule_reason}</dd>
         <dt>Proximity watcher</dt><dd>{status.collection.watch_running ? 'Running' : status.collection.watch_reason}</dd>
         <dt>History backlog</dt><dd>{status.collection.backlog_pages === null ? 'Unavailable: no range observation' : `${status.collection.backlog_pages} pages`}. {status.collection.backlog_reason}</dd>
@@ -116,12 +121,12 @@ function SyncCard() {
           </span>
         </div>
       )}
-      {!running && status?.history[0]?.error && <p className={styles.problem} role="status">Last attempt: {status.history[0].error}</p>}
+      {!running && problem && <p className={styles.problem} role="status">Last sync started here: {problem}</p>}
       {error && <ErrorState error={error} />}
       {status && status.history.length > 0 && (
         <div className={styles.scroll}>
           <table className={styles.table}>
-            <caption className="sr-only">Last syncs</caption>
+            <caption>Syncs started from this screen. Automatic ones are not listed.</caption>
             <thead><tr><th scope="col">Started</th><th scope="col">Records</th><th scope="col">Duration</th><th scope="col">Outcome</th></tr></thead>
             <tbody>
               {status.history.slice(0, 10).map((r) => (

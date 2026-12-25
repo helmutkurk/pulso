@@ -246,22 +246,19 @@ class Jobs:
         if current is not None and self._engine is not None:
             current["records_received"] = self._engine.result.frames_received
             current["records_committed"] = self._engine.result.counts.frames_new
-        state = "idle"
-        if current is not None:
-            state = "running"
-        elif runs and runs[0]["outcome"] == "strap_not_found":
-            state = "strap_not_found"
-        elif runs and runs[0]["outcome"] == "failed":
-            state = "error"
-        last = conn.execute(
-            "SELECT MAX(finished_at) FROM api_runs WHERE kind = 'sync' AND outcome = 'success'"
-        ).fetchone()[0]
         from pulso.operations import collection_status
 
         collection = collection_status(conn)
-        last = max(
-            filter(lambda x: x is not None, (last, collection["last_success_at"])), default=None
-        )
+        last = collection["last_success_at"]
+        # A failed run stops mattering once any collector has completed a later sync.
+        failed = runs[0] if runs and (last is None or runs[0]["started_at"] > last) else None
+        state = "idle"
+        if current is not None:
+            state = "running"
+        elif failed and failed["outcome"] == "strap_not_found":
+            state = "strap_not_found"
+        elif failed and failed["outcome"] == "failed":
+            state = "error"
         return {
             "collection": collection,
             "sync_overdue": collection["sync_overdue"],

@@ -25,8 +25,8 @@ it.each<[Partial<LiveStatus>, string]>([
   expect(screen.getByRole('link')).toHaveAttribute('href', '/live')
 })
 
-it('shows battery and last sync only when known', () => {
-  const status = liveStatus({ battery_pct: 82, last_sync_ms: NOW - 240_000 })
+it('shows battery and last completed sync only when known', () => {
+  const status = liveStatus({ battery_pct: 82, last_sync_ms: NOW - 1000, last_sync_outcome: 'disconnected', last_complete_sync_ms: NOW - 240_000 })
   const { rerender } = render(<MemoryRouter><LivePillView poll={{ state: 'ready', status, receivedMs: NOW }} /></MemoryRouter>)
   expect(screen.getByRole('link')).toHaveTextContent('Battery 82 %Sync 4 min ago')
   rerender(<MemoryRouter><LivePillView poll={{ state: 'ready', status: liveStatus(), receivedMs: NOW }} /></MemoryRouter>)

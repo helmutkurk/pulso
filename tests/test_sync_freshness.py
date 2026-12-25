@@ -253,6 +253,36 @@ def test_sync_status_uses_configured_complete_attempt_only(
         assert body["hours_since_complete_sync"] == pytest.approx(100000 / 3600)
         for field in ("sync_overdue", "hours_since_complete_sync", "sync_freshness_reason"):
             assert body[field] == body["collection"][field]
+        assert body["last_success_at"] == body["collection"]["last_success_at"] == 100000
+        assert body["collection"]["last_attempt_at"] == 199500
+        assert body["collection"]["last_attempt_outcome"] == "no_ack_boundary"
+
+
+def test_an_old_failed_run_does_not_hide_a_later_automatic_sync(tmp_path: Path) -> None:
+    from fastapi.testclient import TestClient
+
+    from pulso.api import create_app
+
+    path = tmp_path / "synthetic.db"
+    conn = connect(path)
+    try:
+        device = get_or_create_device(conn, "ble:AA:BB:CC:DD:EE:FF")
+        with TestClient(create_app(path), base_url="http://127.0.0.1") as client:
+            conn.execute(
+                "INSERT INTO api_runs(kind, started_at, finished_at, outcome, ack, error)"
+                " VALUES ('sync', 1000, 1001, 'failed', 1, 'synthetic')"
+            )
+            assert client.get("/api/sync/status").json()["state"] == "error"
+            conn.execute(
+                "INSERT INTO sync_attempts(device_id, started_ms, finished_ms, outcome)"
+                " VALUES (?, 2000000, 2001000, 'complete')",
+                (device,),
+            )
+            body = client.get("/api/sync/status").json()
+        assert body["state"] == "idle"
+        assert body["last_success_at"] == 2001
+    finally:
+        conn.close()
 
 
 def test_schema_one_snapshot_without_additions_is_readable() -> None:

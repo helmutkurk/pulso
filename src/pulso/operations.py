@@ -372,6 +372,12 @@ def collection_status(conn: sqlite3.Connection) -> dict[str, Any]:
         (device_id,),
     ).fetchone()[0]
     last = None if last_complete_ms is None else last_complete_ms // 1000
+    attempt = conn.execute(
+        "SELECT finished_ms, outcome FROM sync_attempts"
+        " WHERE device_id=? AND finished_ms IS NOT NULL AND outcome!='running'"
+        " ORDER BY id DESC LIMIT 1",
+        (device_id,),
+    ).fetchone()
     charge, received = battery_observation(conn, device_id) or (None, None)
     try:
         watch = systemctl("is-active", "pulso-watch.service") == "active"
@@ -398,6 +404,8 @@ def collection_status(conn: sqlite3.Connection) -> dict[str, Any]:
     return {
         "name": settings.name,
         "last_success_at": last,
+        "last_attempt_at": None if attempt is None else attempt[0] // 1000,
+        "last_attempt_outcome": None if attempt is None else attempt[1],
         **sync_freshness(
             None if target is None or last_complete_ms is None else last_complete_ms / 1000,
             time.time(),

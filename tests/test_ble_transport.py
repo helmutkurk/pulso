@@ -56,7 +56,8 @@ def test_disconnect_scan_connect_pair_and_check_properties(monkeypatch: pytest.M
     ) -> SimpleNamespace:
         assert resolved is device and pair
         calls.append("client")
-        disconnected_callback(client)
+        client.dropped = lambda: disconnected_callback(client)
+        client.dropped()  # Bleak reports each connection attempt it aborts and retries
         return client
 
     monkeypatch.setattr("pulso.ble.transport.bluez_disconnect", disconnect)
@@ -66,6 +67,8 @@ def test_disconnect_scan_connect_pair_and_check_properties(monkeypatch: pytest.M
     transport = BleakTransport(ADDRESS)
     asyncio.run(transport.connect(callback))
     assert calls == ["disconnect", "scan", "client"]
+    callback.assert_not_called()  # an aborted attempt is not a lost session
+    client.dropped()
     callback.assert_called_once_with()
     client.connect.assert_awaited_once()
     client.services.get_service.assert_called_once_with(SERVICE_UUID)
@@ -78,6 +81,20 @@ def test_bleak_failures_are_retryable_connection_errors(monkeypatch: pytest.Monk
         bleak.BleakScanner, "find_device_by_address", AsyncMock(side_effect=BleakError("synthetic"))
     )
     with pytest.raises(ConnectionError, match="scan/connect"):
+        asyncio.run(BleakTransport(ADDRESS).connect(lambda: None))
+
+
+def test_link_lost_before_connect_returns_is_a_connection_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = make_client()
+    client.is_connected = False
+    monkeypatch.setattr("pulso.ble.transport.bluez_disconnect", AsyncMock(return_value=False))
+    monkeypatch.setattr(
+        bleak.BleakScanner, "find_device_by_address", AsyncMock(return_value=object())
+    )
+    monkeypatch.setattr(bleak, "BleakClient", Mock(return_value=client))
+    with pytest.raises(ConnectionError, match="while connecting"):
         asyncio.run(BleakTransport(ADDRESS).connect(lambda: None))
 
 

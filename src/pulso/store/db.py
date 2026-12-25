@@ -1,6 +1,7 @@
 """SQLite connection, durability settings and migrations."""
 
 import contextlib
+import errno
 import os
 import sqlite3
 from collections.abc import Iterator
@@ -90,6 +91,17 @@ def immediate(conn: sqlite3.Connection) -> Iterator[None]:
     conn.execute("COMMIT")
 
 
+def _make_private(path: Path) -> None:
+    """Owner-only mode, set without opening the file.
+
+    Closing any descriptor of a database file drops every POSIX lock this process holds on it
+    (SQLite, "How To Corrupt", section 2.2), including those of connections in other threads.
+    """
+    if path.is_symlink():
+        raise OSError(errno.ELOOP, "database file is a symbolic link", str(path))
+    path.chmod(0o600)
+
+
 def connect(path: str | os.PathLike[str] | None = None) -> sqlite3.Connection:
     """Open (creating if needed) the Pulso database with WAL + synchronous=FULL."""
     target = db_path(path)
@@ -97,20 +109,12 @@ def connect(path: str | os.PathLike[str] | None = None) -> sqlite3.Connection:
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         if target.parent == DEFAULT_DB.expanduser().parent:
             target.parent.chmod(0o700)
-        fd = os.open(target, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-        try:
-            os.fchmod(fd, 0o600)
-        finally:
-            os.close(fd)
-        for suffix in ("-wal", "-shm"):
-            sidecar = Path(str(target) + suffix)
-            # Another connection closing may remove the sidecar at any moment.
+        with contextlib.suppress(FileExistsError):
+            os.close(os.open(target, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600))
+        for suffix in ("", "-wal", "-shm"):
+            # Another connection closing may remove a sidecar at any moment.
             with contextlib.suppress(FileNotFoundError):
-                fd = os.open(sidecar, os.O_RDWR | os.O_NOFOLLOW)
-                try:
-                    os.fchmod(fd, 0o600)
-                finally:
-                    os.close(fd)
+                _make_private(Path(f"{target}{suffix}"))
     conn = sqlite3.connect(target, isolation_level=None)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode = WAL")

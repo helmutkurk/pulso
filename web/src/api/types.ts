@@ -335,7 +335,12 @@ export interface CollectionStatus {
   sync_overdue: boolean;
   hours_since_complete_sync: number | null;
   sync_freshness_reason: string | null;
+  /** End of the last COMPLETE attempt by any collector. */
   last_success_at: number | null;
+  /** End of the last attempt, whatever its outcome. */
+  last_attempt_at: number | null;
+  /** Outcome of that attempt, e.g. `disconnected`. */
+  last_attempt_outcome: string | null;
   watch_running: boolean;
   watch_reason: string | null;
   next_sync: string | null;
@@ -355,7 +360,7 @@ export interface SyncStatus {
   progress_pct: number | null;
   /** The running attempt. */
   current: SyncRun | null;
-  /** Unix seconds UTC of the last successful run. */
+  /** Same clock as `collection.last_success_at`: the last COMPLETE attempt. */
   last_success_at: number | null;
   /** Last 10 runs, newest first. */
   history: SyncRun[];

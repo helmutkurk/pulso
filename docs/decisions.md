@@ -670,3 +670,19 @@ automatic session overlapping a sex or car interval asks for review instead of s
 sport. Records keep unknown values null and state source, information date and verification.
 Revisions guard concurrent edits. Import is all-or-nothing and errors never quote entered
 values, because this data is more sensitive than sensor summaries.
+
+## 2026-12-25 — Live packets do not reopen a completed sync; one clock for every screen
+
+Author: Claude, 2026-12-25.
+Restoring realtime HR at the end of a session makes the strap send type 40 on the history
+characteristic. The late-history recovery of 2026-12-22 counted those packets as unprocessed
+history, so drained and acknowledged syncs were recorded as `disconnected`, repeated once and
+retried with backoff. Types 40, 43 and 51 are still stored but no longer count as history; a late
+type 47/48/49/50 packet still triggers the single recovery. The ACK rule is unchanged.
+Bleak retries aborted connection attempts itself and reports each one as a disconnection. The
+transport now forwards only the loss of an established link, so a retry cannot end the next session.
+Opening the store no longer opens and closes its files to set their mode: on POSIX that drops the
+locks of every other connection in the process, and readers failed with "malformed" or "disk I/O
+error" during a sync. The mode is set by path and symbolic links are refused.
+Screens show the last COMPLETE sync everywhere and name the latest attempt separately. Attempts
+already recorded as `disconnected` keep that outcome.

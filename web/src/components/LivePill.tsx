@@ -21,7 +21,7 @@ export function LivePillView({ poll }: { poll: LivePoll }) {
       {poll.state === 'ready' && (
         <span className={styles.detail}>
           {poll.status.battery_pct !== null && <span>Battery {poll.status.battery_pct} %</span>}
-          {poll.status.last_sync_ms !== null && <span>Sync {sinceLabel(poll.status.last_sync_ms, poll.receivedMs)}</span>}
+          {poll.status.last_complete_sync_ms !== null && <span>Sync {sinceLabel(poll.status.last_complete_sync_ms, poll.receivedMs)}</span>}
         </span>
       )}
     </Link>

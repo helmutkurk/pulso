@@ -137,12 +137,46 @@ def test_connect_tolerates_a_sidecar_removed_by_another_connection(
 ) -> None:
     target = tmp_path / "race.db"
     connect(target).close()
-    real_open = os.open
+    real_chmod = Path.chmod
 
-    def vanishing(path: str | os.PathLike[str], flags: int, mode: int = 0o777) -> int:
-        if str(path).endswith(("-wal", "-shm")):
+    def vanishing(path: Path, mode: int) -> None:
+        if path.name.endswith(("-wal", "-shm")):
             raise FileNotFoundError(path)
-        return real_open(path, flags, mode)
+        real_chmod(path, mode)
 
-    monkeypatch.setattr(os, "open", vanishing)
+    monkeypatch.setattr(Path, "chmod", vanishing)
     connect(target).close()
+
+
+@pytest.mark.parametrize("suffix", ["", "-wal", "-shm"])
+def test_connect_refuses_a_symlinked_database_file(tmp_path: Path, suffix: str) -> None:
+    other = tmp_path / "other"
+    other.write_bytes(b"")
+    target = tmp_path / "linked.db"
+    Path(f"{target}{suffix}").symlink_to(other)
+    with pytest.raises(OSError):
+        connect(target)
+
+
+@pytest.mark.skipif(not Path("/proc/locks").exists(), reason="needs Linux lock table")
+def test_opening_another_connection_keeps_the_locks_of_a_reader(tmp_path: Path) -> None:
+    """Closing any descriptor of a file drops every POSIX lock the process holds on it."""
+    target = tmp_path / "locks.db"
+    reader = connect(target)
+    reader.execute("BEGIN")
+    reader.execute("SELECT * FROM devices").fetchall()
+
+    def held() -> list[str]:
+        inodes = {str(Path(f"{target}{suffix}").stat().st_ino) for suffix in ("", "-shm")}
+        rows = [line.split() for line in Path("/proc/locks").read_text().splitlines()]
+        return sorted(
+            " ".join(row[1:])
+            for row in rows
+            if row[4] == str(os.getpid()) and row[5].split(":")[2] in inodes
+        )
+
+    before = held()
+    assert before
+    connect(target).close()
+    assert held() == before
+    reader.close()

@@ -136,7 +136,12 @@ class _IntegrityFailure:
 
 
 def _has_history(frames: list[_Received]) -> bool:
-    return any(item.channel in _HISTORY_CHANNELS.values() for item in frames)
+    """Live packets share the history characteristic; they are never part of the offload."""
+    return any(
+        item.channel in _HISTORY_CHANNELS.values()
+        and item.frame.packet_type not in _NON_PROGRESS_TYPES
+        for item in frames
+    )
 
 
 class _Stop(Exception):

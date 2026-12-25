@@ -540,6 +540,27 @@ def test_history_during_realtime_restore_reconnects_once_and_deduplicates(
     assert count(conn, "raw_frames") == 6
 
 
+def test_live_heart_rate_after_restore_does_not_undo_a_complete_sync(
+    db: tuple[Path, sqlite3.Connection],
+) -> None:
+    """Restoring realtime HR makes the strap send type 40 on the history channel."""
+    path, conn = db
+    live = build_frame(bytes([40, 2]) + bytes(22), synth.INCOMING)
+
+    class LiveAfterRestoreStrap(FakeStrap):
+        async def _write(self, uuid: str, data: bytes) -> None:
+            await super()._write(uuid, data)
+            if parse_frame(data).inner[2:4] == bytes([3, 1]):
+                self._send(DATA_UUID, [live])
+
+    result = run_sync(LiveAfterRestoreStrap([chunk(TOKEN_A, synth.UNIX)], path), conn)
+    assert result.outcome == Outcome.COMPLETE
+    assert result.sessions == 1
+    assert result.chunks_acked == 1
+    assert result.unacked == []
+    assert conn.execute("SELECT COUNT(*) FROM raw_frames WHERE packet_type = 40").fetchone()[0] == 1
+
+
 @pytest.mark.parametrize("no_ack,max_reconnects", [(True, 3), (False, 0)])
 def test_late_tail_respects_no_ack_and_reconnect_limit(
     db: tuple[Path, sqlite3.Connection], no_ack: bool, max_reconnects: int

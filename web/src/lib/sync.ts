@@ -18,3 +18,8 @@ export function deriveSync(status: SyncStatusData, now: number): { kind: SyncKin
   return { kind: 'synced', text: `Synced ${timeAgo(status.last_success_at, now)}` }
 }
 
+
+/** The latest attempt, kept apart from the last completed sync: it may have ended early. */
+export function attemptLabel(outcome: string, at: number, now: number): string {
+  return `Last attempt ${timeAgo(at, now)}: ${outcome.replaceAll('_', ' ')}`
+}
