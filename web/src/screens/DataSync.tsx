@@ -117,10 +117,11 @@ function SyncCard() {
             <progress aria-label="Sync progress" max={100} value={status.progress_pct} />
           )}
           <span role="status">
-            Keep the strap close. {status.current ? `${status.current.records_received} records received so far.` : ''}
+            {status.current?.note ?? 'Keep the strap close.'} {status.current && !status.current.note ? `${status.current.records_received} records received so far.` : ''}
           </span>
         </div>
       )}
+      {!running && latest?.note && <p role="status">{latest.note}</p>}
       {!running && problem && <p className={styles.problem} role="status">Last sync started here: {problem}</p>}
       {error && <ErrorState error={error} />}
       {status && status.history.length > 0 && (

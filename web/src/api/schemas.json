@@ -1380,6 +1380,11 @@
     "type": "string",
     "nullable": true,
     "description": "Short message on failure."
+   },
+   "note": {
+    "type": "string",
+    "nullable": true,
+    "description": "Set when the run waited for, or reports, a sync already in progress."
    }
   },
   "required": [
@@ -1390,7 +1395,8 @@
    "ack",
    "records_received",
    "records_committed",
-   "error"
+   "error",
+   "note"
   ],
   "description": ""
  },

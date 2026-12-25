@@ -328,6 +328,8 @@ export interface SyncRun {
   records_committed: number;
   /** Short message on failure. */
   error: string | null;
+  /** Set when the run waited for, or reports, a sync already in progress. */
+  note: string | null;
 }
 
 export interface CollectionStatus {

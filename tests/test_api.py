@@ -3,6 +3,8 @@
 import json
 import shutil
 import sqlite3
+import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -11,9 +13,10 @@ from fastapi.testclient import TestClient
 
 from pulso import pipeline
 from pulso.analytics.catalog import CATALOGUE, DAILY_IDS
-from pulso.api import create_app
+from pulso.api import create_app, jobs
 from pulso.ble.engine import Outcome, SyncResult
-from pulso.store import connect
+from pulso.operations import collection_lock
+from pulso.store import connect, get_or_create_device
 from tests import synth, synth_db
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -218,6 +221,71 @@ def test_sync_runs_in_the_background(tmp_path: Path, address: str | None, outcom
     check(status, SCHEMAS["SyncStatus"])
     assert status["history"][0]["outcome"] == outcome
     assert status["history"][0]["ack"] is False
+
+
+def wait_for(check_now: Callable[[], bool]) -> None:
+    deadline = time.monotonic() + 5
+    while not check_now():
+        assert time.monotonic() < deadline
+        time.sleep(0.02)
+
+
+@pytest.mark.parametrize(
+    ("ended", "outcome", "own_run"),
+    [("complete", "success", False), ("time_limit", "partial", False), (None, "success", True)],
+)
+def test_sync_now_follows_the_one_already_running(
+    tmp_path: Path, ended: str | None, outcome: str, own_run: bool
+) -> None:
+    """Pressing Sync now during an automatic sync reports that sync, never a lock failure."""
+    path = small_db(tmp_path)
+    client = make_client(path, address="AA:BB:CC:DD:EE:FF")
+    conn = connect(path)
+    device = get_or_create_device(conn, "ble:AA:BB:CC:DD:EE:FF")
+    with collection_lock():  # held by the watcher's sync
+        if ended:
+            attempt = conn.execute(
+                "INSERT INTO sync_attempts(device_id, started_ms) VALUES (?, ?)",
+                (device, time.time_ns() // 1_000_000),
+            ).lastrowid
+        assert client.post("/api/sync", json={"ack": True}).status_code == 202
+
+        def current() -> dict[str, Any]:
+            return client.get("/api/sync/status").json()["current"] or {}
+
+        wait_for(lambda: bool(current().get("note")))
+        expected = "A sync is already running" if ended else "Another Pulso task"
+        assert current()["note"].startswith(expected)
+        check(client.get("/api/sync/status").json(), SCHEMAS["SyncStatus"])
+        if ended:
+            conn.execute(
+                "INSERT INTO sync_boundaries(attempt_id, received, committed_ms) VALUES (?, 7, 1)",
+                (attempt,),
+            )
+            conn.execute(
+                "UPDATE sync_attempts SET outcome = ?, finished_ms = ? WHERE id = ?",
+                (ended, time.time_ns() // 1_000_000, attempt),
+            )
+    conn.close()
+    client.app.state.jobs.wait()  # type: ignore[attr-defined]
+    run = client.get("/api/sync/status").json()["history"][0]
+    assert run["outcome"] == outcome
+    assert run["records_received"] == (3 if own_run else 7)  # FakeEngine reports 3
+    assert (run["note"] is None) == own_run
+    assert (run["error"] is None) == (outcome == "success")
+
+
+def test_sync_now_gives_up_when_the_strap_stays_busy_without_a_sync(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(jobs, "BUSY_WAIT_S", 0.0)
+    client = make_client(small_db(tmp_path), address="AA:BB:CC:DD:EE:FF")
+    with collection_lock():
+        client.post("/api/sync", json={"ack": True})
+        client.app.state.jobs.wait()  # type: ignore[attr-defined]
+    run = client.get("/api/sync/status").json()["history"][0]
+    assert run["outcome"] == "failed"
+    assert run["error"] == "Another Pulso task is using the strap. Try again when it ends."
 
 
 def test_import_recomputes_and_delete_empties(tmp_path: Path) -> None:

@@ -78,6 +78,12 @@ def _finish_run(
     )
 
 
+BUSY_POLL_S = 0.5
+BUSY_WAIT_S = 60.0  # covers the scan before a sync records its attempt, not a long live capture
+SYNC_BUSY = "A sync is already running. Its result will appear here when it ends."
+STRAP_BUSY = "Another Pulso task is using the strap. Waiting for it to finish."
+
+
 class Jobs:
     """One server's writers. ``lock`` serialises recompute, import and delete."""
 
@@ -96,6 +102,7 @@ class Jobs:
         self._state = threading.Lock()
         self._thread: threading.Thread | None = None
         self._engine: Engine | None = None
+        self._note: tuple[int, str] | None = None  # (run id, text) of a run that had to wait
         conn = connect(db)
         try:
             ensure_run_table(conn)
@@ -159,22 +166,82 @@ class Jobs:
         return next(iter(known.items()), None)
 
     def _sync(self, run_id: int, ack: bool) -> None:
+        """Run once the strap is free, or report the sync that was already using it."""
         from pulso.operations import collection_lock
 
-        try:
-            with collection_lock():
-                self._sync_locked(run_id, ack)
-        except OSError:
-            conn = connect(self.db)
+        pressed_ms = time.time_ns() // 1_000_000
+        give_up_at = time.monotonic() + BUSY_WAIT_S
+        waited = False
+        while True:
             try:
-                _finish_run(
-                    conn,
-                    run_id,
-                    "failed",
-                    error="Collection lock unavailable or another collection is running.",
-                )
-            finally:
-                conn.close()
+                with collection_lock():
+                    if not (waited and self._follow(run_id, ack, pressed_ms)):
+                        self._note = None
+                        self._sync_locked(run_id, ack)
+                return
+            except BlockingIOError:
+                waited = True
+                if self._sync_attempt_running():
+                    give_up_at = time.monotonic() + BUSY_WAIT_S
+                    self._note = (run_id, SYNC_BUSY)
+                elif time.monotonic() >= give_up_at:
+                    self._fail(
+                        run_id, "Another Pulso task is using the strap. Try again when it ends."
+                    )
+                    return
+                elif self._note is None or self._note[0] != run_id:
+                    self._note = (run_id, STRAP_BUSY)
+                time.sleep(BUSY_POLL_S)
+            except OSError:
+                self._fail(run_id, "The collection lock is unavailable.")
+                return
+
+    def _fail(self, run_id: int, error: str) -> None:
+        self._note = None
+        conn = connect(self.db)
+        try:
+            _finish_run(conn, run_id, "failed", error=error)
+        finally:
+            conn.close()
+
+    def _sync_attempt_running(self) -> bool:
+        conn = connect(self.db)
+        try:
+            row = conn.execute("SELECT 1 FROM sync_attempts WHERE outcome = 'running'").fetchone()
+        finally:
+            conn.close()
+        return row is not None
+
+    def _follow(self, run_id: int, ack: bool, since_ms: int) -> bool:
+        """Close the run with the result of the sync it waited for; False if there was none."""
+        conn = connect(self.db)
+        try:
+            row = conn.execute(
+                "SELECT outcome FROM sync_attempts WHERE finished_ms >= ? ORDER BY id DESC LIMIT 1",
+                (since_ms,),
+            ).fetchone()
+            # A read-only sync does not satisfy a request to confirm receipt.
+            if row is None or (ack and row["outcome"] == Outcome.NO_ACK_BOUNDARY):
+                return False
+            received = conn.execute(
+                "SELECT COALESCE(SUM(b.received), 0) FROM sync_boundaries b"
+                " JOIN sync_attempts a ON a.id = b.attempt_id WHERE a.finished_ms >= ?",
+                (since_ms,),
+            ).fetchone()[0]
+            ended = row["outcome"].replace("_", " ")
+            done = row["outcome"] in (Outcome.COMPLETE, Outcome.NO_ACK_BOUNDARY)
+            self._note = (run_id, f"The sync that was already running ended: {ended}.")
+            _finish_run(
+                conn,
+                run_id,
+                "success" if done else "partial" if received else "failed",
+                received,
+                received,
+                None if done else f"Sync ended early: {ended}.",
+            )
+            return True
+        finally:
+            conn.close()
 
     def _sync_locked(self, run_id: int, ack: bool) -> None:
         from pulso.operations import notify
@@ -229,6 +296,7 @@ class Jobs:
         rows = conn.execute(
             "SELECT * FROM api_runs WHERE kind = 'sync' ORDER BY id DESC LIMIT 11"
         ).fetchall()
+        note = self._note
         runs = [
             {
                 "id": row["id"],
@@ -239,6 +307,7 @@ class Jobs:
                 "records_received": row["received"],
                 "records_committed": row["committed"],
                 "error": row["error"],
+                "note": note[1] if note and note[0] == row["id"] else None,
             }
             for row in rows
         ]

@@ -7,6 +7,7 @@ import dataFixture from '../api/fixtures/data_info.json'
 import profileFixture from '../api/fixtures/profile.json'
 import qualityFixture from '../api/fixtures/quality.json'
 import syncFixture from '../api/fixtures/sync_status_idle.json'
+import runningFixture from '../api/fixtures/sync_status_running.json'
 import { DataSync } from './DataSync'
 
 afterEach(() => vi.restoreAllMocks())
@@ -44,6 +45,23 @@ it('separates the last completed sync from a later attempt that ended early', as
   expect(await screen.findByText('Last attempt 2 min ago: time limit')).toBeInTheDocument()
   expect(screen.getByText('Synced 2 h ago')).toBeInTheDocument()
   expect(screen.queryByText(/old synthetic error/)).toBeNull()
+})
+
+it('says that a sync is already running and then shows how it ended', async () => {
+  const running = structuredClone(runningFixture) as SyncStatus
+  running.current!.note = 'A sync is already running. Its result will appear here when it ends.'
+  const ended = structuredClone(syncFixture) as SyncStatus
+  ended.history = [{ ...ended.history[0], outcome: 'success', error: null, note: 'The sync that was already running ended: complete.' }]
+  vi.spyOn(client, 'nowSeconds').mockResolvedValue(1706642200)
+  vi.spyOn(client.api, 'devices').mockResolvedValue({ devices: [] })
+  vi.spyOn(client.api, 'syncStatus').mockResolvedValueOnce(running).mockResolvedValue(ended)
+  vi.spyOn(client.api, 'data').mockResolvedValue(dataFixture as DataInfo)
+  vi.spyOn(client.api, 'profile').mockResolvedValue(profileFixture as Profile)
+  vi.spyOn(client.api, 'quality').mockResolvedValue(qualityFixture as QualityReport)
+  render(<MemoryRouter><DataSync /></MemoryRouter>)
+  expect(await screen.findByText(/A sync is already running/)).not.toHaveTextContent('records received')
+  expect(await screen.findByText('The sync that was already running ended: complete.', {}, { timeout: 3000 })).toBeInTheDocument()
+  expect(screen.queryByText(/Failed/)).toBeNull()
 })
 
 it('explains the full export and what deleting everything removes', async () => {

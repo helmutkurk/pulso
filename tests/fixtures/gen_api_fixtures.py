@@ -1458,6 +1458,7 @@ SCHEMAS: dict[str, Schema] = {
             "records_received": INT,
             "records_committed": INT,
             "error": F(null(STR), "Short message on failure."),
+            "note": F(null(STR), "Set when the run waited for, or reports, a sync already in progress."),
         }
     ),
     "CollectionStatus": obj(
@@ -4775,6 +4776,7 @@ def sync_world() -> dict[str, Any]:
                 "error": "Strap connection lost after 31000 records."
                 if k == 6
                 else ("Strap not found in range." if k == 8 else None),
+                "note": None,
             }
         )
     return {"runs": runs}
@@ -4906,6 +4908,7 @@ def fixtures() -> list[FixtureSpec]:
         "records_received": 18432,
         "records_committed": 17920,
         "error": None,
+        "note": None,
     }
     running = {**idle, "state": "running", "progress_pct": 36.5, "current": running_run}
     out: list[FixtureSpec] = [

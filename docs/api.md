@@ -761,6 +761,7 @@ PUT /api/profile body: Profile without updated_at.
 | `records_received` | `integer` | no |  |
 | `records_committed` | `integer` | no |  |
 | `error` | `string` | yes | Short message on failure. |
+| `note` | `string` | yes | Set when the run waited for, or reports, a sync already in progress. |
 
 #### CollectionStatus
 

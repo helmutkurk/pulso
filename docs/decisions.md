@@ -686,3 +686,11 @@ locks of every other connection in the process, and readers failed with "malform
 error" during a sync. The mode is set by path and symbolic links are refused.
 Screens show the last COMPLETE sync everywhere and name the latest attempt separately. Attempts
 already recorded as `disconnected` keep that outcome.
+
+## 2026-12-25 — Sync now follows a sync that is already running
+
+Author: Claude, 2026-12-25.
+A sync requested in the app while another process holds the strap waits instead of failing. It
+says so in `SyncRun.note` and closes with that sync's outcome. If the holder recorded no sync, or
+only a read-only one when receipt had to be confirmed, the requested sync then runs. Without a
+running sync attempt it gives up after 60 s. The note lives in memory; earlier runs are unchanged.
