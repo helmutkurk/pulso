@@ -15,6 +15,7 @@ export interface LiveStatus {
   sync_overdue: boolean
   hours_since_complete_sync: number | null
   sync_freshness_reason: string | null
+  sync_alert: 'reminder' | 'warning' | 'critical' | null
   next_sync_ms: number | null
   failures: number
   sync: { chunks: number; backlog_pages: number } | null

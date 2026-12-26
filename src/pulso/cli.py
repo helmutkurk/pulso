@@ -786,7 +786,7 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--days", help="comma-separated weekdays: mon,tue,wed,thu,fri,sat,sun")
     q.add_argument("--once", metavar="YYYY-MM-DD", help="one-off alarm on this date")
     q.add_argument("--label", default="")
-    q.add_argument("--duration", type=int, default=30, help="vibration seconds, 5-60")
+    q.add_argument("--duration", type=int, default=30, help="vibration seconds; only 30 is accepted")
     for name, text in (
         ("remove", "delete an alarm"),
         ("enable", "enable an alarm"),

@@ -212,6 +212,8 @@ function Vitals({ day, trends }: { day: DaySummary; trends: Trends }) {
               points.filter((p) => p.value !== null).length >= 3 ? (
                 <Sparkline
                   values={points.map((p) => p.value)}
+                  dates={points.map((p) => p.date)}
+                  format={(n) => (isDuration ? formatDuration(n) : `${formatNumber(n, v.digits)} ${v.unit}`)}
                   baselineLow={points.map((p) => p.baseline_low)}
                   baselineHigh={points.map((p) => p.baseline_high)}
                   color={v.color}

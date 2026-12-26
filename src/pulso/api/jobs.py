@@ -333,6 +333,7 @@ class Jobs:
             "sync_overdue": collection["sync_overdue"],
             "hours_since_complete_sync": collection["hours_since_complete_sync"],
             "sync_freshness_reason": collection["sync_freshness_reason"],
+            "sync_alert": collection["sync_alert"],
             "state": state,
             "progress_pct": None,  # the strap reports no total to measure progress against
             "current": current,

@@ -44,13 +44,22 @@ export function LineChart({ t, series, unit, height = 220, title, keyStep = 300,
     [series, zone, lo, hi],
   )
   const stats = summarize(series[0]?.values ?? [])
+  const valueAt = (i: number) => {
+    if (series.every((s) => s.values[i] === null)) return null
+    return series
+      .map((s) => {
+        const v = s.values[i]
+        return `${series.length > 1 ? `${s.label} ` : ''}${v === null ? 'no data' : `${Number(v.toFixed(1))} ${unit}`}`
+      })
+      .join(' · ')
+  }
   const caption = stats
     ? `${title}: min ${stats.min.toFixed(0)}, max ${stats.max.toFixed(0)}, mean ${stats.mean.toFixed(0)} ${unit}.`
     : `${title}: no values.`
   const rows = t.map((ts, i) => [formatClock(ts, zone), ...series.map((s) => (s.values[i] === null ? null : Number((s.values[i] as number).toFixed(1))))])
   return (
     <ChartFrame caption={caption} table={{ columns: ['Time', ...series.map((s) => `${s.label} (${unit})`)], rows }}>
-      {stats ? <UPlotChart build={build} data={data} height={height} label={caption} keyStep={keyStep} /> : <p>{caption}</p>}
+      {stats ? <UPlotChart build={build} data={data} height={height} label={caption} time="instant" valueAt={valueAt} keyStep={keyStep} /> : <p>{caption}</p>}
     </ChartFrame>
   )
 }

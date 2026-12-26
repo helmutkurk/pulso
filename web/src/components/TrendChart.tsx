@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import uPlot from 'uplot'
 import type { Trend } from '../api/types'
-import { dayStartTs, formatDateLong, formatNumber, summarize } from '../lib/format'
+import { dayStartTs, formatDateLong, formatDuration, formatNumber, summarize } from '../lib/format'
 import { STRESS_NOTE } from '../lib/stress'
 import { ChartFrame } from './ChartFrame'
 import { CalibratingBar } from './states'
@@ -110,6 +110,11 @@ export function TrendChart({ trend, height = 220, color = 'accent', digits = 0 }
     ? <span>Shaded band: personal baseline (median ± spread of the preceding 28 days){trend.baseline.science_defined ? '' : ' — Pulso display convention'}. Filled points lie outside it.</span>
     : <CalibratingBar valid={trend.baseline.valid_days} required={trend.baseline.required_days} />
 
+  const valueAt = (i: number) => {
+    const v = points[i]?.value ?? null
+    if (v === null) return null
+    return trend.unit === 'min' ? formatDuration(v) : `${formatNumber(v, digits)} ${trend.unit}`
+  }
   const note = NOTES[trend.metric_id]
   const recorded = points.filter((p) => p.value !== null)
 
@@ -139,7 +144,7 @@ export function TrendChart({ trend, height = 220, color = 'accent', digits = 0 }
         rows: points.map((p) => [p.date, p.value === null ? null : Number(p.value.toFixed(digits + 1)), p.baseline_low === null ? null : Number(p.baseline_low.toFixed(1)), p.baseline_high === null ? null : Number(p.baseline_high.toFixed(1))]),
       }}
     >
-      {stats ? <UPlotChart build={build} data={data} height={height} label={caption} keyStep={86400} /> : <p>{caption}</p>}
+      {stats ? <UPlotChart build={build} data={data} height={height} label={caption} time="day" valueAt={valueAt} keyStep={86400} /> : <p>{caption}</p>}
     </ChartFrame>
   )
 }

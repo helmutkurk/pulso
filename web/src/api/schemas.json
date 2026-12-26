@@ -1417,6 +1417,21 @@
     "type": "string",
     "nullable": true
    },
+   "sync_alert": {
+    "type": "string",
+    "enum": [
+     "reminder",
+     "warning",
+     "critical"
+    ],
+    "nullable": true,
+    "description": "Age of the last COMPLETE sync: over 24 h, 72 h or 168 h; null when fresher or unknown."
+   },
+   "pending_since": {
+    "type": "integer",
+    "nullable": true,
+    "description": "Start of the newest COMPLETE attempt whose chunks were all acknowledged; only data recorded since can still be on the strap. Null when unknown."
+   },
    "last_success_at": {
     "type": "integer",
     "nullable": true,
@@ -1490,6 +1505,8 @@
    "sync_overdue",
    "hours_since_complete_sync",
    "sync_freshness_reason",
+   "sync_alert",
+   "pending_since",
    "last_success_at",
    "last_attempt_at",
    "last_attempt_outcome",
@@ -1554,6 +1571,16 @@
    "sync_freshness_reason": {
     "type": "string",
     "nullable": true
+   },
+   "sync_alert": {
+    "type": "string",
+    "enum": [
+     "reminder",
+     "warning",
+     "critical"
+    ],
+    "nullable": true,
+    "description": "Age of the last COMPLETE sync: over 24 h, 72 h or 168 h; null when fresher or unknown."
    }
   },
   "required": [
@@ -1565,7 +1592,8 @@
    "collection",
    "sync_overdue",
    "hours_since_complete_sync",
-   "sync_freshness_reason"
+   "sync_freshness_reason",
+   "sync_alert"
   ],
   "description": ""
  },

@@ -1,8 +1,10 @@
-import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { formatClock, formatDuration } from '../lib/format'
+import { useMemo, type PointerEvent } from 'react'
+import { formatClock, formatDuration, formatMoment } from '../lib/format'
 import { BINARY_ROWS, meanConfidence, STAGE_LABEL, STAGED_ROWS, toRuns, type Hypno, type Stage } from '../lib/stages'
 import { useTimeZone } from '../lib/timezone'
+import { useChartCursor } from '../lib/useChartCursor'
 import { ChartFrame } from './ChartFrame'
+import { ChartAnnounce, ChartTip, type Reading } from './ChartTip'
 import styles from './Hypnogram.module.css'
 
 const ROW_H = 30
@@ -21,7 +23,6 @@ const percent = (c: number) => `${Math.round(c * 100)} %`
 export function Hypnogram({ night }: { night: Hypno }) {
   const zone = useTimeZone()
   const { startTs, stepS, states, confidence, staged } = night
-  const [cursor, setCursor] = useState<number | null>(null)
   const rows: readonly Stage[] = staged ? STAGED_ROWS : BINARY_ROWS
   const runs = useMemo(() => toRuns(states), [states])
   const total = states.length
@@ -58,27 +59,26 @@ export function Hypnogram({ night }: { night: Hypno }) {
     return [...row, c === null ? null : percent(c)]
   })
 
-  function readout(i: number): string {
-    const run = runs.find((r) => i >= r.startIdx && i < r.startIdx + r.length)!
+  function reading(i: number): Reading {
     const c = confidence?.[i]
     const sure = c === null || c === undefined ? '' : ` · confidence ${percent(c)}`
-    return `${at(i)} · ${STAGE_LABEL[states[i]]}${sure} · this stretch ${at(run.startIdx)}–${at(run.startIdx + run.length)}`
+    return {
+      when: formatMoment({ kind: 'instant', ts: startTs + i * stepS, seconds: stepS < 60 }, zone),
+      value: `${states[i] === 'unknown' ? 'no data' : STAGE_LABEL[states[i]]}${sure}`,
+    }
   }
 
-  function onKey(e: KeyboardEvent) {
-    const step = e.shiftKey ? 10 : 1
-    const from = cursor ?? 0
-    const next =
-      e.key === 'ArrowRight' ? from + step : e.key === 'ArrowLeft' ? from - step : e.key === 'Home' ? 0 : e.key === 'End' ? total - 1 : null
-    if (next === null) return
-    e.preventDefault()
-    setCursor(Math.min(total - 1, Math.max(0, next)))
+  function readout(i: number): string {
+    const run = runs.find((r) => i >= r.startIdx && i < r.startIdx + r.length)!
+    const { when, value } = reading(i)
+    return `${when} · ${value} · this stretch ${at(run.startIdx)}–${at(run.startIdx + run.length)}`
   }
 
-  function onPointer(e: PointerEvent<HTMLDivElement>) {
+  const indexAt = (e: PointerEvent<HTMLElement>) => {
     const box = e.currentTarget.getBoundingClientRect()
-    setCursor(Math.min(total - 1, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * total))))
+    return Math.floor(((e.clientX - box.left) / box.width) * total) || 0
   }
+  const { idx: cursor, spoken, bind } = useChartCursor({ count: total, indexAt })
 
   return (
     <ChartFrame
@@ -97,9 +97,7 @@ export function Hypnogram({ night }: { night: Hypno }) {
             tabIndex={0}
             role="group"
             aria-label={`${caption} Use the arrow keys to read single epochs.`}
-            onKeyDown={onKey}
-            onPointerMove={onPointer}
-            onPointerDown={onPointer}
+            {...bind}
           >
             <svg viewBox={`0 0 ${total} ${height}`} preserveAspectRatio="none" width="100%" height={height} aria-hidden="true">
               {rows.map((s, i) => (
@@ -119,6 +117,7 @@ export function Hypnogram({ night }: { night: Hypno }) {
               )}
               {cursor !== null && <line x1={cursor + 0.5} x2={cursor + 0.5} y1={0} y2={height} className={styles.cursor} vectorEffect="non-scaling-stroke" />}
             </svg>
+            {cursor !== null && <ChartTip {...reading(cursor)} place={(box) => ({ x: ((cursor + 0.5) / total) * box.clientWidth })} />}
           </div>
           <div className={styles.axis} aria-hidden="true">
             {ticks.map((t) => (
@@ -127,7 +126,8 @@ export function Hypnogram({ night }: { night: Hypno }) {
           </div>
         </div>
       </div>
-      <p className={styles.readout} aria-live="polite">
+      <ChartAnnounce reading={spoken === null ? null : reading(spoken)} />
+      <p className={styles.readout}>
         {cursor === null ? 'Point at the chart, or focus it and use the arrow keys, to read a moment of the night.' : readout(cursor)}
       </p>
       {confidence && <p className={styles.note}>Paler blocks mean the model is less certain about that epoch.</p>}

@@ -162,3 +162,38 @@ export function describeSchedule(days: readonly string[], onceDate: string | nul
   if (days.length === 2 && days.includes('sat') && days.includes('sun')) return 'Weekends'
   return days.map((d) => d[0].toUpperCase() + d.slice(1)).join(' ')
 }
+
+/** What a chart cursor points at. Calendar dates are YYYY-MM-DD; instants are unix seconds. */
+export type Moment =
+  | { kind: 'instant'; ts: number; end?: number; seconds?: boolean }
+  | { kind: 'day'; date: string }
+  | { kind: 'range'; from: string; to: string }
+
+function dateParts(ms: number, timeZone?: string): Record<string, string> {
+  const format = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone })
+  return Object.fromEntries(format.formatToParts(ms).map((p) => [p.type, p.value]))
+}
+
+/** "Sat 26 Dec 2026". */
+const dayText = (p: Record<string, string>) => `${p.weekday} ${p.day} ${p.month} ${p.year}`
+
+/**
+ * The "when" of a chart value: "Sat 26 Dec 2026, 14:05", "Sat 26 Dec 2026" or "1–31 Dec 2026".
+ * `timeZone` applies to instants only: calendar dates never shift.
+ */
+export function formatMoment(moment: Moment, timeZone?: string): string {
+  if (moment.kind === 'instant') {
+    const clock = (ts: number) =>
+      new Date(ts * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: moment.seconds ? '2-digit' : undefined, timeZone })
+    const end = moment.end === undefined ? '' : `–${clock(moment.end)}`
+    return `${dayText(dateParts(moment.ts * 1000, timeZone))}, ${clock(moment.ts)}${end}`
+  }
+  const utc = (date: string) => dateParts(dayStartTs(date) * 1000, 'UTC')
+  if (moment.kind === 'day') return dayText(utc(moment.date))
+  if (moment.from === moment.to) return dayText(utc(moment.from))
+  const a = utc(moment.from)
+  const b = utc(moment.to)
+  const end = `${b.day} ${b.month} ${b.year}`
+  if (a.year !== b.year) return `${a.day} ${a.month} ${a.year} – ${end}`
+  return a.month === b.month ? `${a.day}–${end}` : `${a.day} ${a.month} – ${end}`
+}

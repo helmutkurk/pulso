@@ -73,7 +73,7 @@ schedule and a record of what it armed (see docs/protocol.md "Alarms and haptics
   occurrence, `armed` (Pulso's own record, not a strap read-back) and the standing `note`.
 - `POST /api/alarms` (201) and `PUT /api/alarms/{id}` accept `AlarmWrite` and return the updated
   `AlarmList`. They only store; they never contact the strap. Exactly one of non-empty `days` or
-  `once_date` must be set; a one-off time in the past, a time not `HH:MM`, a duration outside 5–60 s,
+  `once_date` must be set; a one-off time in the past, a time not `HH:MM`, a duration other than 30 s,
   or an unknown field: 422 `validation_error`. Unknown id: 404.
 - `DELETE /api/alarms/{id}` (204); unknown id: 404.
 - `POST /api/alarms/sync` makes the strap hold the next due alarm (`AlarmAction`): arm, or disable when no
@@ -116,6 +116,7 @@ so use the status endpoint for passive indicators.
 | `sync_overdue` | bool | True only when the last COMPLETE attempt is older than 24 h |
 | `hours_since_complete_sync` | number or null | Elapsed hours, unrounded; null when unknown |
 | `sync_freshness_reason` | string or null | `no_complete_sync`, `clock_in_future`, or null when age is available |
+| `sync_alert` | string or null | API only: `reminder` (over 24 h), `warning` (over 72 h), `critical` (over 168 h); null when fresher or unknown |
 | `next_sync_ms` | int or null | Earliest next automatic sync; null when unknown (strap away) |
 | `failures` | int | Consecutive failed rounds behind the current backoff |
 | `sync` | `{chunks, backlog_pages}` or null | Progress of the watcher's running sync |
@@ -126,7 +127,7 @@ so use the status endpoint for passive indicators.
 
 The freshness fields are additive within schema 1. Older writers omit them; readers default to
 unknown age and false overdue. The API recomputes age from `last_complete_sync_ms`, including for
-stale files. `/api/sync/status` exposes the same three freshness fields both at top level and in
+stale files. `/api/sync/status` exposes the same freshness fields, `sync_alert` included, both at top level and in
 `collection`, computed from durable `sync_attempts` for the configured strap. Top-level
 `last_success_at` equals `collection.last_success_at`, so every screen and the reminder use one
 clock; `last_attempt_at` and `last_attempt_outcome` describe the latest attempt separately.
@@ -145,6 +146,15 @@ backlog completion, so a manual sync also sends just one notice even with the wa
 stopped; background sync suppresses its generic completion popup. Initial startup only establishes
 the baseline, without replaying old completions. Partial, disconnected and no-ack attempts do not
 clear the warning. The live publisher recomputes age on each heartbeat, including during long syncs.
+
+`SYNC_WARNING_HOURS = 72` and `SYNC_CRITICAL_HOURS = 168` escalate the same reminder through
+`sync_alert`; `sync_overdue` keeps its 24 h meaning.
+
+`collection.pending_since` (unix s or null) is the start of the newest COMPLETE attempt of the
+configured strap whose history chunks were all acknowledged, or that had none to acknowledge.
+Acknowledging moves the strap's trim pointer, so only data recorded after it can still be pending:
+it is an upper bound, not a measurement. A later COMPLETE attempt with an unacknowledged chunk does
+not move it. Null when there is no such attempt, no configured strap, or its time is in the future.
 
 ## 1. Conventions
 
@@ -771,6 +781,8 @@ PUT /api/profile body: Profile without updated_at.
 | `sync_overdue` | `boolean` | no |  |
 | `hours_since_complete_sync` | `number` | yes |  |
 | `sync_freshness_reason` | `string` | yes |  |
+| `sync_alert` | `"reminder"` \| `"warning"` \| `"critical"` | yes | Age of the last COMPLETE sync: over 24 h, 72 h or 168 h; null when fresher or unknown. |
+| `pending_since` | `integer` | yes | Start of the newest COMPLETE attempt whose chunks were all acknowledged; only data recorded since can still be on the strap. Null when unknown. |
 | `last_success_at` | `integer` | yes | End of the last COMPLETE attempt by any collector. |
 | `last_attempt_at` | `integer` | yes | End of the last attempt, whatever its outcome. |
 | `last_attempt_outcome` | `string` | yes | Outcome of that attempt, e.g. `disconnected`. |
@@ -798,6 +810,7 @@ PUT /api/profile body: Profile without updated_at.
 | `sync_overdue` | `boolean` | no |  |
 | `hours_since_complete_sync` | `number` | yes |  |
 | `sync_freshness_reason` | `string` | yes |  |
+| `sync_alert` | `"reminder"` \| `"warning"` \| `"critical"` | yes | Age of the last COMPLETE sync: over 24 h, 72 h or 168 h; null when fresher or unknown. |
 
 #### SyncRequest
 

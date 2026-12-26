@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { badgeFor, bandFor, formatDelta, formatDuration, formatNumber, shiftDate, summarize, timeAgo } from './format'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { badgeFor, bandFor, formatDelta, formatDuration, formatMoment, formatNumber, shiftDate, summarize, timeAgo } from './format'
 
 describe('bandFor', () => {
   it('follows the 0-33 / 34-66 / 67-100 convention', () => {
@@ -65,5 +65,45 @@ describe('summarize', () => {
   it('ignores nulls', () => {
     expect(summarize([null, 2, 4])).toEqual({ min: 2, max: 4, mean: 3, n: 2 })
     expect(summarize([null])).toBeNull()
+  })
+})
+
+declare const process: { env: { TZ?: string } }
+
+describe('formatMoment', () => {
+  const at = (iso: string) => Date.parse(iso) / 1000
+  const browser = process.env.TZ
+  afterEach(() => {
+    process.env.TZ = browser
+  })
+
+  describe.each(['America/Lima', 'Europe/Berlin'])('in a browser in %s', (tz) => {
+    beforeEach(() => {
+      process.env.TZ = tz
+    })
+    it('shows instants in the profile zone, with seconds and ranges on request', () => {
+      const ts = at('2026-12-26T13:05:09Z')
+      expect(formatMoment({ kind: 'instant', ts }, 'Europe/Berlin')).toBe('Sat 26 Dec 2026, 14:05')
+      expect(formatMoment({ kind: 'instant', ts }, 'America/Lima')).toBe('Sat 26 Dec 2026, 08:05')
+      expect(formatMoment({ kind: 'instant', ts, seconds: true }, 'Europe/Berlin')).toBe('Sat 26 Dec 2026, 14:05:09')
+      expect(formatMoment({ kind: 'instant', ts, end: ts + 300 }, 'Europe/Berlin')).toBe('Sat 26 Dec 2026, 14:05–14:10')
+    })
+    it('changes the day at midnight of the profile zone and follows its DST', () => {
+      expect(formatMoment({ kind: 'instant', ts: at('2026-12-26T23:00:00Z') }, 'Europe/Berlin')).toBe('Sun 27 Dec 2026, 00:00')
+      expect(formatMoment({ kind: 'instant', ts: at('2026-12-26T23:00:00Z') }, 'America/Lima')).toBe('Sat 26 Dec 2026, 18:00')
+      // Berlin skips 02:00–03:00 on 29 March 2026.
+      expect(formatMoment({ kind: 'instant', ts: at('2026-03-29T00:59:00Z') }, 'Europe/Berlin')).toBe('Sun 29 Mar 2026, 01:59')
+      expect(formatMoment({ kind: 'instant', ts: at('2026-03-29T01:00:00Z') }, 'Europe/Berlin')).toBe('Sun 29 Mar 2026, 03:00')
+    })
+    it('never shifts a calendar date', () => {
+      expect(formatMoment({ kind: 'day', date: '2026-12-26' }, 'America/Lima')).toBe('Sat 26 Dec 2026')
+      expect(formatMoment({ kind: 'day', date: '2026-12-26' })).toBe('Sat 26 Dec 2026')
+    })
+    it('collapses ranges as far as month and year allow', () => {
+      expect(formatMoment({ kind: 'range', from: '2026-12-01', to: '2026-12-31' })).toBe('1–31 Dec 2026')
+      expect(formatMoment({ kind: 'range', from: '2026-11-28', to: '2026-12-03' })).toBe('28 Nov – 3 Dec 2026')
+      expect(formatMoment({ kind: 'range', from: '2026-12-28', to: '2027-01-03' })).toBe('28 Dec 2026 – 3 Jan 2027')
+      expect(formatMoment({ kind: 'range', from: '2026-12-26', to: '2026-12-26' })).toBe('Sat 26 Dec 2026')
+    })
   })
 })

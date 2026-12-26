@@ -337,6 +337,10 @@ export interface CollectionStatus {
   sync_overdue: boolean;
   hours_since_complete_sync: number | null;
   sync_freshness_reason: string | null;
+  /** Age of the last COMPLETE sync: over 24 h, 72 h or 168 h; null when fresher or unknown. */
+  sync_alert: "reminder" | "warning" | "critical" | null;
+  /** Start of the newest COMPLETE attempt whose chunks were all acknowledged; only data recorded since can still be on the strap. Null when unknown. */
+  pending_since: number | null;
   /** End of the last COMPLETE attempt by any collector. */
   last_success_at: number | null;
   /** End of the last attempt, whatever its outcome. */
@@ -370,6 +374,8 @@ export interface SyncStatus {
   sync_overdue: boolean;
   hours_since_complete_sync: number | null;
   sync_freshness_reason: string | null;
+  /** Age of the last COMPLETE sync: over 24 h, 72 h or 168 h; null when fresher or unknown. */
+  sync_alert: "reminder" | "warning" | "critical" | null;
 }
 
 /** POST /api/sync body. A missing ack is rejected with 422 ack_required. */

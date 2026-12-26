@@ -151,6 +151,18 @@ Respect browser font-size: sizes are in rem; layouts must survive 200 % zoom.
 - Charts: each has a text summary (`aria-label` or caption: range, min, max, mean) and a "View data as
   table" toggle. Rings: `role="img"` with label "Recovery 72 of 100, High". Hover tooltips also appear on
   keyboard focus of a chart (arrow keys move the cursor, Home/End jump).
+- Every chart with a time axis says **when** at the cursor, in one tooltip (`ChartTip`): first line the
+  moment from `formatMoment`, second line the value or "no data". Intraday: "Sat 26 Dec 2026, 14:05"
+  in the profile zone (seconds when samples are under 60 s apart; a range for 5-min windows). Daily:
+  "Sat 26 Dec 2026", formatted in UTC so a calendar date never shifts. Aggregated: "1–31 Dec 2026" or
+  "28 Dec 2026 – 3 Jan 2027".
+  - Pointer: hover. Touch: tap or drag along the chart (vertical swipes still scroll); the tip stays
+    after the finger lifts and closes on a press elsewhere. Keyboard: arrows, Home/End; only these
+    moves are announced (`aria-live="polite"`). Escape closes it. It never leaves the plot sideways.
+  - Sparklines and the 14-night strip add no focus stop inside another control: a sparkline carries a
+    screen-reader summary with its date range, a night link names its date and shows the tip on focus.
+  - Rings, zone bars, stage and sleep-metric bars, the validation panel and reference lines have no
+    time axis and no tip.
 - Status uses icon + text + colour. Respect `prefers-color-scheme`, `prefers-reduced-motion` and
   forced-colors (rings and bars keep a `CanvasText` outline).
 - Language `lang="en"`; units spelled for screen readers ("beats per minute" via `aria-label` where the

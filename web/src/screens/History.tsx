@@ -15,7 +15,7 @@ import { SeriesChart } from '../components/history/SeriesChart'
 import { StaleNote } from '../components/history/StaleNote'
 import { Segmented } from '../components/Segmented'
 import { StatTile } from '../components/StatTile'
-import { formatDateLong, formatMinuteOfDay, shiftDate } from '../lib/format'
+import { formatDateLong, formatMinuteOfDay, formatMoment, shiftDate } from '../lib/format'
 import { comparisonOf, formatChange, formatValue, unitLabel, verdict, type Reference } from '../lib/history'
 import { useAsync } from '../lib/useAsync'
 import { EmptyNote } from '../components/states'
@@ -30,6 +30,7 @@ const PERIODS: { value: HistoryQuery['period']; label: string }[] = [
   { value: 'custom', label: 'Custom' },
 ]
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const WEEKDAYS_LONG = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays']
 
 function Detail({ detail, reference }: { detail: HistoryDetail; reference: Reference }) {
   const { metric: m, trend, change } = detail
@@ -45,6 +46,9 @@ function Detail({ detail, reference }: { detail: HistoryDetail; reference: Refer
     )
   }
   const c = comparisonOf(m, reference)
+  const covered = formatMoment({ kind: 'range', from: detail.from, to: detail.to })
+  const withUnit = (v: number | null) => (v === null ? 'no data' : `${value(v)} ${unit}`.trim())
+  const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
   const color = new Map(detail.points.map((p) => [p.date, p.value]))
   return (
     <>
@@ -75,16 +79,29 @@ function Detail({ detail, reference }: { detail: HistoryDetail; reference: Refer
         </p>
       </Card>
       <Card title="Calendar" icon="history" span={4}>
-        <Calendar title={m.name} from={detail.from} to={detail.to} values={color} format={(v) => formatValue(m.id, m.unit, v)} />
+        <Calendar title={m.name} from={detail.from} to={detail.to} values={color} format={(v) => formatValue(m.id, m.unit, v)} unit={unit} />
       </Card>
       <Card title="Distribution" icon="bars" span={2}>
         <Bars
           caption={`${m.name}: number of days per value range.`}
-          bars={detail.histogram.map((b) => ({ label: value(b.lo), value: b.count, text: `${b.count} d` }))}
+          bars={detail.histogram.map((b) => ({
+            label: value(b.lo),
+            value: b.count,
+            text: `${b.count} d`,
+            reading: { when: covered, value: `${value(b.lo)} to ${withUnit(b.hi)}: ${days(b.count)}` },
+          }))}
         />
       </Card>
       <Card title="By weekday" icon="calendarCheck" span={2}>
-        <Bars caption={`${m.name}: median per weekday.`} bars={detail.weekdays.map((w) => ({ label: WEEKDAYS[w.weekday], value: w.median, text: value(w.median) }))} />
+        <Bars caption={`${m.name}: median per weekday.`} bars={detail.weekdays.map((w) => ({
+          label: WEEKDAYS[w.weekday],
+          value: w.median,
+          text: value(w.median),
+          reading: {
+            when: `${WEEKDAYS_LONG[w.weekday]}, ${covered}`,
+            value: w.median === null ? 'no data' : `median ${withUnit(w.median)} (${days(w.n)})`,
+          },
+        }))} />
         <p className={styles.muted}>
           {detail.weekend.unavailable ??
             `Weekend ${value(detail.weekend.weekend_median)} against weekdays ${value(detail.weekend.weekday_median)}${detail.weekend.p !== null && detail.weekend.p < 0.05 ? '; unlikely to be chance alone.' : '; no clear difference.'}`}

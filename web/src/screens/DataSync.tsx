@@ -5,11 +5,14 @@ import { Async } from '../components/Async'
 import { DeviceTimeline, DeviceResearch, DeviceLedger } from '../components/DeviceDiagnostics'
 import { Card } from '../components/Card'
 import { ChartFrame } from '../components/ChartFrame'
+import { ChartAnnounce, ChartTip, type Reading } from '../components/ChartTip'
 import { SyncOverdueBanner } from '../components/SyncOverdue'
 import { SyncChip } from '../components/SyncStatus'
 import { attemptLabel, deriveSync } from '../lib/sync'
 import { EmptyState, ErrorState } from '../components/states'
-import { formatBytes, formatDateTime, formatDuration, timeAgo } from '../lib/format'
+import { formatBytes, formatDateTime, formatDuration, formatMoment, timeAgo } from '../lib/format'
+import { useCellReader } from '../lib/useCellReader'
+import { WEEK_COLUMNS } from '../lib/useChartCursor'
 import { toError, useAsync } from '../lib/useAsync'
 import { useTimeZone } from '../lib/timezone'
 import grid from '../components/grid.module.css'
@@ -32,6 +35,25 @@ function DeviceCard({ device }: { device: Device }) {
       <dt>Battery received</dt><dd>{device.battery_received_ms === null ? 'Unknown' : formatDateTime(device.battery_received_ms)} · {device.battery_source ?? 'unavailable'}</dd>
       <dt>Last seen</dt><dd>{now ? timeAgo(device.last_seen, now) : '—'}</dd>
     </dl>
+  )
+}
+
+/** Time-based upper bound of what only the strap holds; page counts are a past observation. */
+function Pending({ collection, now }: { collection: NonNullable<SyncStatus['collection']>; now: number }) {
+  const zone = useTimeZone()
+  const { pending_since: since, backlog_pages: pages } = collection
+  const seconds = since === null ? 0 : Math.max(0, now - since)
+  const age = seconds < 48 * 3600 ? formatDuration(seconds / 60) : `${Math.floor(seconds / 86400)} days`
+  return (
+    <>
+      {since === null
+        ? 'Unknown: no completed sync that confirmed receipt is recorded.'
+        : now > 0 && `At most about ${age}, recorded since the last complete sync began (${formatMoment({ kind: 'instant', ts: since }, zone)}). Everything before that was saved here and released on the strap.`}
+      <small className={styles.secondaryText}>
+        {since !== null && 'Estimate from elapsed time: nothing is recorded while the strap is off the wrist. '}
+        {pages === null ? 'Waiting pages: Unavailable: no range observation.' : `${pages} pages were waiting when the last sync began.`}
+      </small>
+    </>
   )
 }
 
@@ -92,7 +114,7 @@ function SyncCard() {
         </>}
         <dt>Next hourly sync</dt><dd>{status.collection.next_sync ?? status.collection.schedule_reason}</dd>
         <dt>Proximity watcher</dt><dd>{status.collection.watch_running ? 'Running' : status.collection.watch_reason}</dd>
-        <dt>History backlog</dt><dd>{status.collection.backlog_pages === null ? 'Unavailable: no range observation' : `${status.collection.backlog_pages} pages`}. {status.collection.backlog_reason}</dd>
+        <dt>Pending on the strap</dt><dd><Pending collection={status.collection} now={now} /></dd>
       </dl>}
       {derived && <SyncChip kind={derived.kind} text={derived.text} />}
       <fieldset className={styles.fieldset}>
@@ -150,16 +172,25 @@ export function Heatmap({ report }: { report: QualityReport }) {
   const first = report.days[0]
   const offset = first ? (new Date(`${first.date}T00:00:00Z`).getUTCDay() + 6) % 7 : 0
   const cells = [...Array<null>(offset).fill(null), ...report.days]
+  const { idx, spoken, bind, place } = useCellReader(report.days.length, WEEK_COLUMNS)
+  const reading = (i: number): Reading => ({
+    when: formatMoment({ kind: 'day', date: report.days[i].date }),
+    value: report.days[i].hours_of_data === 0 ? 'no data' : `${report.days[i].hours_of_data.toFixed(1)} h of data`,
+  })
   return (
     <ChartFrame
       caption={`Hours of data per day, ${report.from} to ${report.to}.`}
       table={{ columns: ['Date', 'Hours of data', 'Hours without data (24 h day)'], rows: report.days.map((d) => [d.date, Number(d.hours_of_data.toFixed(1)), Number(Math.max(0, 24 - d.hours_of_data).toFixed(1))]) }}
     >
-      <div className={styles.heatmap} role="img" aria-label={`Coverage heatmap, ${report.days.length} days`}>
-        {cells.map((d, i) =>
-          d === null ? <span key={`pad${i}`} /> : <span key={d.date} className={styles.cell} data-level={d.level} title={`${d.date}: ${d.hours_of_data.toFixed(1)} h of data`} />,
-        )}
+      <div className={styles.plot}>
+        <div className={styles.heatmap} role="img" aria-label={`Coverage heatmap, ${report.days.length} days`} tabIndex={0} {...bind}>
+          {cells.map((d, i) =>
+            d === null ? <span key={`pad${i}`} /> : <span key={d.date} data-i={i - offset} className={styles.cell} data-level={d.level} />,
+          )}
+        </div>
+        {idx !== null && <ChartTip {...reading(idx)} place={place} />}
       </div>
+      <ChartAnnounce reading={spoken === null ? null : reading(spoken)} />
     </ChartFrame>
   )
 }

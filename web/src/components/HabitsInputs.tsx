@@ -74,6 +74,8 @@ function InputCard({ input, trend, day }: { input: Input; trend: Trend; day?: Da
           {values.length >= 3 && (
             <Sparkline
               values={trend.points.map((p) => p.value)}
+              dates={trend.points.map((p) => p.date)}
+              format={(n) => `${formatNumber(n, input.digits)} ${trend.unit}`}
               baselineLow={trend.points.map((p) => p.baseline_low)}
               baselineHigh={trend.points.map((p) => p.baseline_high)}
               color={input.color}

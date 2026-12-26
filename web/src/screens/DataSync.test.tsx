@@ -8,6 +8,7 @@ import profileFixture from '../api/fixtures/profile.json'
 import qualityFixture from '../api/fixtures/quality.json'
 import syncFixture from '../api/fixtures/sync_status_idle.json'
 import runningFixture from '../api/fixtures/sync_status_running.json'
+import { TimeZoneContext } from '../lib/timezone'
 import { DataSync } from './DataSync'
 
 afterEach(() => vi.restoreAllMocks())
@@ -73,4 +74,37 @@ it('explains the full export and what deleting everything removes', async () => 
   render(<MemoryRouter><DataSync /></MemoryRouter>)
   expect(await screen.findByText('pulso export-full DESTINATION.db')).toBeInTheDocument()
   expect(screen.getByText(/Delete all data removes/)).toHaveTextContent('day events and the health record')
+})
+
+it.each([
+  [1500, '12 pages were waiting when the last sync began.', 'At most about 25 min, recorded since the last complete sync began (Sat 26 Dec 2026, 09:31).'],
+  [3 * 86400, null, 'At most about 3 days, recorded since'],
+])('says what may still be pending on the strap (%i s)', async (age, pages, text) => {
+  const since = Date.parse('2026-12-26T08:31:00Z') / 1000
+  const status = structuredClone(syncFixture) as SyncStatus
+  Object.assign(status.collection, { pending_since: since, backlog_pages: pages === null ? null : 12 })
+  vi.spyOn(client, 'nowSeconds').mockResolvedValue(since + age)
+  vi.spyOn(client.api, 'devices').mockResolvedValue({ devices: [] })
+  vi.spyOn(client.api, 'syncStatus').mockResolvedValue(status)
+  vi.spyOn(client.api, 'data').mockReturnValue(new Promise(() => {}))
+  vi.spyOn(client.api, 'profile').mockReturnValue(new Promise(() => {}))
+  vi.spyOn(client.api, 'quality').mockReturnValue(new Promise(() => {}))
+  render(<MemoryRouter><TimeZoneContext.Provider value="Europe/Berlin"><DataSync /></TimeZoneContext.Provider></MemoryRouter>)
+  const row = (await screen.findByText('Pending on the strap')).nextElementSibling!
+  expect(row).toHaveTextContent(text)
+  expect(row).toHaveTextContent('released on the strap')
+  expect(row).toHaveTextContent(pages ?? 'Unavailable: no range observation')
+})
+
+it('says the pending amount is unknown without an acknowledged sync', async () => {
+  vi.spyOn(client, 'nowSeconds').mockResolvedValue(1706627900)
+  vi.spyOn(client.api, 'devices').mockResolvedValue({ devices: [] })
+  vi.spyOn(client.api, 'syncStatus').mockResolvedValue(structuredClone(syncFixture) as SyncStatus)
+  vi.spyOn(client.api, 'data').mockReturnValue(new Promise(() => {}))
+  vi.spyOn(client.api, 'profile').mockReturnValue(new Promise(() => {}))
+  vi.spyOn(client.api, 'quality').mockReturnValue(new Promise(() => {}))
+  render(<MemoryRouter><DataSync /></MemoryRouter>)
+  const row = (await screen.findByText('Pending on the strap')).nextElementSibling!
+  expect(row).toHaveTextContent('Unknown: no completed sync that confirmed receipt is recorded.')
+  expect(row).not.toHaveTextContent('released')
 })

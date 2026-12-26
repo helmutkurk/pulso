@@ -124,7 +124,7 @@ test('data screen: profile saves, sync reports a missing strap without Bluetooth
   await expect(page.getByText('Saved. Affected days are being recomputed.')).toBeVisible()
   await expect(page.getByRole('radio', { name: /Keep it/ })).toBeChecked()
   await page.getByRole('button', { name: 'Sync now' }).click()
-  await expect(page.getByText(/Last attempt: No strap known yet/)).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText(/Last sync started here: No strap known yet/)).toBeVisible({ timeout: 10_000 })
   expect(errors).toEqual([])
 })
 

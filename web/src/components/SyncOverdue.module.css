@@ -1,2 +1,8 @@
 .banner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--status-warn); border-radius: var(--radius-md); }
-.banner strong { color: var(--status-warn); }
+.banner strong, .banner > svg { color: var(--status-warn); }
+.banner > svg { flex: none; }
+/* Text stays in --text on a light tint, so contrast holds in both themes. */
+.banner[data-level='warning'] { border-width: 2px; background: color-mix(in srgb, var(--status-warn) 12%, var(--surface-1)); }
+.banner[data-level='critical'] { border: 3px solid var(--status-error); border-left-width: 10px; background: color-mix(in srgb, var(--status-error) 14%, var(--surface-1)); }
+.banner[data-level='critical'] strong { color: var(--status-error); font-size: var(--text-lg); }
+.banner[data-level='critical'] > svg { color: var(--status-error); }

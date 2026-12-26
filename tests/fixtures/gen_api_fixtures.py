@@ -1138,6 +1138,11 @@ HISTORY_HEAD: dict[str, Schema] = {
 
 ALARM_DAY = enum("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
+SYNC_ALERT = F(
+    null(enum("reminder", "warning", "critical")),
+    "Age of the last COMPLETE sync: over 24 h, 72 h or 168 h; null when fresher or unknown.",
+)
+
 SCHEMAS: dict[str, Schema] = {
     "CycleUpdate": obj({"cycle_day": _s("integer", minimum=1, maximum=366)}),
     "CycleSensor": obj({"value": null(NUM), "quality": ref("Quality"), "reason": STR}),
@@ -1467,6 +1472,12 @@ SCHEMAS: dict[str, Schema] = {
             "sync_overdue": BOOL,
             "hours_since_complete_sync": null(NUM),
             "sync_freshness_reason": null(STR),
+            "sync_alert": SYNC_ALERT,
+            "pending_since": F(
+                null(INT),
+                "Start of the newest COMPLETE attempt whose chunks were all acknowledged; only "
+                "data recorded since can still be on the strap. Null when unknown.",
+            ),
             "last_success_at": F(null(INT), "End of the last COMPLETE attempt by any collector."),
             "last_attempt_at": F(null(INT), "End of the last attempt, whatever its outcome."),
             "last_attempt_outcome": F(null(STR), "Outcome of that attempt, e.g. `disconnected`."),
@@ -1496,6 +1507,7 @@ SCHEMAS: dict[str, Schema] = {
             "sync_overdue": BOOL,
             "hours_since_complete_sync": null(NUM),
             "sync_freshness_reason": null(STR),
+            "sync_alert": SYNC_ALERT,
         }
     ),
     "SyncRequest": obj(
@@ -4878,12 +4890,15 @@ def fixtures() -> list[FixtureSpec]:
         "sync_overdue": False,
         "hours_since_complete_sync": None,
         "sync_freshness_reason": "no_complete_sync",
+        "sync_alert": None,
         "history": runs,
         "collection": {
             "name": "Test strap",
             "sync_overdue": False,
             "hours_since_complete_sync": None,
             "sync_freshness_reason": "no_complete_sync",
+            "sync_alert": None,
+            "pending_since": None,
             "last_success_at": None,
             "last_attempt_at": None,
             "last_attempt_outcome": None,

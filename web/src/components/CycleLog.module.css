@@ -20,3 +20,5 @@
 @media (min-width: 720px) { .days { grid-template-columns: 1fr 1fr; } }
 
 .axis { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-muted); }
+.cursorArea { position: relative; min-width: 0; cursor: crosshair; touch-action: pan-y; }
+.cursor { stroke: var(--text); stroke-width: 1; }

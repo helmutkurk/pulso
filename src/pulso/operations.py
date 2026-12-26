@@ -359,6 +359,26 @@ def battery_observation(conn: sqlite3.Connection, device_id: int) -> tuple[float
     return None
 
 
+def pending_since(conn: sqlite3.Connection, device_id: int, now_s: float) -> int | None:
+    """Start of the newest COMPLETE attempt that released its history on the strap.
+
+    Acknowledged chunks move the strap's trim pointer, so only what was recorded after that
+    attempt began can still be pending. An attempt with a chunk left unacknowledged released
+    nothing we can vouch for and is passed over. None when no attempt qualifies.
+    """
+    row = conn.execute(
+        "SELECT a.started_ms FROM sync_attempts a WHERE a.device_id=? AND a.outcome='complete'"
+        " AND NOT EXISTS (SELECT 1 FROM sync_boundaries b WHERE b.attempt_id=a.id"
+        " AND b.acked_ms IS NULL"
+        " AND (b.end_token IS NOT NULL OR b.reject_reason='unsupported END layout'))"
+        " ORDER BY a.id DESC LIMIT 1",
+        (device_id,),
+    ).fetchone()
+    if row is None or row[0] / 1000 > now_s:
+        return None
+    return int(row[0] // 1000)
+
+
 def collection_status(conn: sqlite3.Connection) -> dict[str, Any]:
     settings = load_settings()
     target = f"ble:{settings.address.upper()}" if settings.address else None
@@ -404,6 +424,7 @@ def collection_status(conn: sqlite3.Connection) -> dict[str, Any]:
     return {
         "name": settings.name,
         "last_success_at": last,
+        "pending_since": None if target is None else pending_since(conn, device_id, time.time()),
         "last_attempt_at": None if attempt is None else attempt[0] // 1000,
         "last_attempt_outcome": None if attempt is None else attempt[1],
         **sync_freshness(

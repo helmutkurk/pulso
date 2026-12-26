@@ -80,31 +80,6 @@ export function HrTimeline({ series, zones, workouts = NO_WORKOUTS, marks = NO_M
         ],
         bands,
         hooks: {
-          init: [
-            (u) => {
-              const tip = document.createElement('div')
-              tip.className = 'chart-tip'
-              u.over.appendChild(tip)
-            },
-          ],
-          setCursor: [
-            (u) => {
-              const tip = u.over.querySelector<HTMLDivElement>('.chart-tip')
-              if (!tip) return
-              const idx = u.cursor.idx
-              const v = idx === null || idx === undefined ? null : u.data[1][idx]
-              if (idx === null || idx === undefined || v === null || v === undefined) {
-                tip.style.display = 'none'
-                return
-              }
-              const z = zoneIndexFor(v, boundaries)
-              tip.textContent = `${formatClock(u.data[0][idx], zone)} · ${Math.round(v)} bpm${z === null ? '' : ` · ${ZONE_NAMES[z]}`}`
-              tip.style.display = 'block'
-              const left = u.cursor.left ?? 0
-              tip.style.left = `${Math.min(left + 12, u.over.clientWidth - 150)}px`
-              tip.style.top = '4px'
-            },
-          ],
           drawClear: [
             (u) => {
               const { ctx } = u
@@ -212,6 +187,12 @@ export function HrTimeline({ series, zones, workouts = NO_WORKOUTS, marks = NO_M
     [boundaries, min, max, restingHr, sleep, workouts, marks, zone, xMin, xMax],
   )
 
+  const valueAt = (i: number) => {
+    const v = bpm[i]
+    if (v === null || v === undefined) return null
+    const z = zoneIndexFor(v, boundaries)
+    return `${Math.round(v)} bpm${z === null ? '' : ` · ${ZONE_NAMES[z]}`}`
+  }
   const stats = summarize(bpm)
   const caption = stats
     ? `Heart rate on ${series.date}${series.step_s >= 60 ? ' (1-minute averages)' : ''}: min ${Math.round(stats.min)}, max ${Math.round(stats.max)}, mean ${Math.round(stats.mean)} bpm.`
@@ -239,7 +220,7 @@ export function HrTimeline({ series, zones, workouts = NO_WORKOUTS, marks = NO_M
         ) : undefined
       }
     >
-      <UPlotChart build={build} data={data} height={height} label={caption} keyStep={series.step_s >= 60 ? series.step_s : 60} />
+      <UPlotChart build={build} data={data} height={height} label={caption} time="instant" valueAt={valueAt} keyStep={series.step_s >= 60 ? series.step_s : 60} />
     </ChartFrame>
     {listed.length > 0 && (
       <details className={styles.marks}>

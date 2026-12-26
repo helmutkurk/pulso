@@ -694,3 +694,16 @@ A sync requested in the app while another process holds the strap waits instead 
 says so in `SyncRun.note` and closes with that sync's outcome. If the holder recorded no sync, or
 only a read-only one when receipt had to be confirmed, the requested sync then runs. Without a
 running sync attempt it gives up after 60 s. The note lives in memory; earlier runs are unchanged.
+
+## 2026-12-26 — Dated chart readings, pending on the strap and escalating sync warnings
+
+Author: Claude, 2026-12-26.
+Every chart with a time axis shows the date at the cursor through one formatter and one tooltip.
+The owner's strap was observed to advance its trim pointer, on each acknowledged sync, to where it
+was writing; data up to a complete acknowledged sync is therefore released. "Pending on the strap"
+is derived from that: the time since the start of the newest COMPLETE attempt with no
+unacknowledged chunk. The start, not the end, keeps the figure an upper bound, because records
+written while the sync ran may not have been sent. It is an estimate by elapsed time, as nothing
+is recorded off the wrist; the page count of the last range request stays as a past observation.
+The 24 h reminder escalates after 72 h and 168 h (`sync_alert`). The "roughly two weeks" of strap
+history in those warnings is an approximation that has not been measured.

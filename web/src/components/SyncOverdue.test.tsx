@@ -40,3 +40,16 @@ it('clears the Overview warning on completion and stops polling on unmount', asy
   await act(async () => { await vi.advanceTimersByTimeAsync(30000) })
   expect(fetch).toHaveBeenCalledTimes(2)
 })
+
+it.each([
+  ['reminder', 30, 'status', 'Sync overdue', /completed a sync for 30 h\./],
+  ['warning', 80, 'status', 'Sync overdue for 3 days', /for 3 days \(80 h\)\. It keeps roughly two weeks of history \(approximate, not measured\)/],
+  ['critical', 170, 'alert', 'Data at risk: 7 days without a complete sync', /overwrites the oldest\. Sync it now/],
+] as const)('escalates to %s', (sync_alert, hours, role, title, text) => {
+  render(<MemoryRouter><SyncOverdueBanner status={{ ...syncIdle, sync_overdue: true, sync_alert, hours_since_complete_sync: hours }} /></MemoryRouter>)
+  const banner = screen.getByRole(role)
+  expect(banner).toHaveAttribute('data-level', sync_alert)
+  expect(banner.querySelector('strong')).toHaveTextContent(title)
+  expect(banner.querySelector('svg')).not.toBeNull()
+  expect(banner).toHaveTextContent(text)
+})

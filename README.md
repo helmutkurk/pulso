@@ -274,7 +274,7 @@ pulso alarm test            # one short vibration; exit 1 if it failed
 ```
 
 `add`, `remove`, `enable` and `disable` store the change and then try to arm; `--no-arm` only stores it.
-Times are 24-hour, in the profile time zone. Vibration is 5–60 s. The web app has an Alarms screen with
+Times are 24-hour, in the profile time zone. Vibration is 30 s, the only duration the verified firmware accepted. The web app has an Alarms screen with
 the same actions and a "Next alarm" line on the Overview.
 
 ## Daily use
@@ -317,10 +317,13 @@ setup to disable it. This is opt-in and requires the PC awake and strap in range
 clock, name or strap configuration writes are performed.
 
 `pulso status` includes completed sync time, stored battery observation, UTC coverage and watcher
-state. Data & Sync also shows the next actual timer trigger, backlog pages observed at the last
-range request, and daily missing sample hours. Unavailable observations include a reason.
+state. Data & Sync also shows the next actual timer trigger, what is still pending on the strap
+(estimated from the last complete, acknowledged sync), and daily missing sample hours. The app
+warns after 24 hours without a complete sync, and more strongly after 3 and 7 days.
+Unavailable observations include a reason.
 Notifications use `notify-send`/mako for start/end, fresh low battery, failed sync and more than
-24 hours without a completed sync; warning categories are limited to once per six hours.
+24 hours without a completed sync. Each warning is limited to once per six hours, and the overdue
+sync reminder to once per 12.
 Install `libnotify` for notifications. Inspect failures with `journalctl --user -u pulso-watch
 -u pulso-sync` and scheduling with `systemctl --user list-timers pulso-sync.timer`.
 

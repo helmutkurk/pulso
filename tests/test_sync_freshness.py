@@ -1,6 +1,7 @@
 """Synthetic sync reminder policy and watcher integration; no hardware."""
 
 import json
+import sqlite3
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -358,3 +359,126 @@ def test_web_completion_notifies_without_watcher(
     if ack and overdue:
         assert send.call_args.args[0] == "sync-caught-up"
         assert send.call_args.kwargs["interval"] == SYNC_REMINDER_INTERVAL_S
+
+
+@pytest.mark.parametrize(
+    "hours, alert",
+    [
+        (23.999, None),
+        (24, None),
+        (24.001, "reminder"),
+        (71.999, "reminder"),
+        (72, "reminder"),
+        (72.001, "warning"),
+        (167.999, "warning"),
+        (168, "warning"),
+        (168.001, "critical"),
+    ],
+)
+def test_alert_levels(hours: float, alert: str | None) -> None:
+    assert sync_freshness(1000, 1000 + hours * 3600)["sync_alert"] == alert
+
+
+@pytest.mark.parametrize("last", [None, 2000])
+def test_unknown_or_future_clock_raises_no_alert(last: float | None) -> None:
+    assert sync_freshness(last, 1000)["sync_alert"] is None
+
+
+def _attempt(
+    conn: sqlite3.Connection,
+    device: int,
+    started_s: int,
+    outcome: str = "complete",
+    boundaries: tuple[tuple[bytes | None, str | None, int | None], ...] = (),
+) -> None:
+    attempt = conn.execute(
+        "INSERT INTO sync_attempts(device_id, started_ms, finished_ms, outcome)"
+        " VALUES (?, ?, ?, ?)",
+        (device, started_s * 1000, (started_s + 60) * 1000, outcome),
+    ).lastrowid
+    for token, reason, acked in boundaries:
+        conn.execute(
+            "INSERT INTO sync_boundaries(attempt_id, received, end_token, reject_reason,"
+            " committed_ms, acked_ms) VALUES (?, 1, ?, ?, ?, ?)",
+            (attempt, token, reason, started_s * 1000, acked),
+        )
+
+
+ACKED = (b"\x01" * 8, None, 1)
+UNACKED = (b"\x02" * 8, None, None)
+REJECTED = (b"\x03" * 8, "integrity failure in chunk", None)
+UNSUPPORTED = (None, "unsupported END layout", None)
+TAIL = (None, None, None)
+
+
+@pytest.mark.parametrize(
+    "later, expected",
+    [
+        ((), 1000),
+        (((2000, "complete", (ACKED, ACKED, TAIL)),), 2000),
+        (((2000, "complete", ()),), 2000),
+        (((2000, "complete", (TAIL,)),), 2000),
+        (((2000, "complete", (ACKED, UNACKED)),), 1000),
+        (((2000, "complete", (REJECTED, TAIL)),), 1000),
+        (((2000, "complete", (UNSUPPORTED,)),), 1000),
+        (((2000, "disconnected", (ACKED,)),), 1000),
+        (((2000, "no_ack_boundary", (UNACKED,)),), 1000),
+    ],
+)
+def test_pending_since_needs_a_complete_acknowledged_attempt(
+    tmp_path: Path,
+    later: tuple[tuple[int, str, tuple[tuple[bytes | None, str | None, int | None], ...]], ...],
+    expected: int,
+) -> None:
+    conn = connect(tmp_path / "synthetic.db")
+    try:
+        device = get_or_create_device(conn, "ble:AA:BB:CC:DD:EE:FF")
+        _attempt(conn, device, 1000, boundaries=(ACKED,))
+        for started, outcome, boundaries in later:
+            _attempt(conn, device, started, outcome, boundaries)
+        assert op.pending_since(conn, device, 10_000) == expected
+    finally:
+        conn.close()
+
+
+def test_pending_since_is_unknown_without_a_qualifying_attempt(tmp_path: Path) -> None:
+    conn = connect(tmp_path / "synthetic.db")
+    try:
+        device = get_or_create_device(conn, "ble:AA:BB:CC:DD:EE:FF")
+        other = get_or_create_device(conn, "ble:11:22:33:44:55:66")
+        assert op.pending_since(conn, device, 10_000) is None
+        _attempt(conn, device, 1000, boundaries=(UNACKED,))
+        _attempt(conn, other, 2000, boundaries=(ACKED,))
+        assert op.pending_since(conn, device, 10_000) is None
+        _attempt(conn, device, 20_000, boundaries=(ACKED,))
+        assert op.pending_since(conn, device, 10_000) is None  # clock in the future
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize("configured", [True, False])
+def test_status_reports_pending_and_alert_of_the_configured_strap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, configured: bool
+) -> None:
+    from fastapi.testclient import TestClient
+
+    from pulso.api import create_app
+
+    monkeypatch.setattr(op.time, "time", lambda: 1_000_000)
+    monkeypatch.setattr(
+        op,
+        "load_settings",
+        lambda: op.Settings(address="AA:BB:CC:DD:EE:FF" if configured else None),
+    )
+    path = tmp_path / "synthetic.db"
+    conn = connect(path)
+    try:
+        device = get_or_create_device(conn, "ble:AA:BB:CC:DD:EE:FF")
+        _attempt(conn, device, 100_000, boundaries=(ACKED,))
+    finally:
+        conn.close()
+    with TestClient(create_app(path), base_url="http://127.0.0.1") as client:
+        body = client.get("/api/sync/status").json()
+    assert body["collection"]["pending_since"] == (100_000 if configured else None)
+    alert = "critical" if configured else None
+    assert body["sync_alert"] == body["collection"]["sync_alert"] == alert

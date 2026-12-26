@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type PointerEvent } from 'react'
 import { api } from '../api/client'
 import type { CycleLog as CycleData, CyclePoint, CycleSensor } from '../api/types'
 import { useAsync } from '../lib/useAsync'
@@ -6,6 +6,9 @@ import { Async } from './Async'
 import { Card } from './Card'
 import { QualityBadge } from './QualityBadge'
 import styles from './CycleLog.module.css'
+import { ChartAnnounce, ChartTip, type Reading } from './ChartTip'
+import { formatMoment } from '../lib/format'
+import { useChartCursor } from '../lib/useChartCursor'
 import { Icon } from './Icon'
 
 export function CycleLog({ date }: { date: string }) {
@@ -32,11 +35,24 @@ function Overlay({ points, field, title, unit }: {
   const hi = Math.max(...values) + 1
   const x = (i: number) => 10 + i * 700 / Math.max(1, points.length - 1)
   const y = (value: number) => 120 - (value - lo) / (hi - lo) * 90
+  const indexAt = (e: PointerEvent<HTMLElement>) => {
+    const box = e.currentTarget.getBoundingClientRect()
+    const drawn = (e.clientX - box.left) / box.width * 720
+    return Math.round((drawn - 10) / 700 * (points.length - 1)) || 0
+  }
+  const { idx, spoken, bind } = useChartCursor({ count: points.length, indexAt })
+  const reading = (i: number): Reading => {
+    const p = points[i]
+    const value = p[field].value
+    const logged = p.cycle_day === null ? '' : ` · cycle day ${p.cycle_day} (self-reported)`
+    return { when: formatMoment({ kind: 'day', date: p.date }), value: `${value === null ? 'no data' : `${value.toFixed(1)} ${unit}`}${logged}` }
+  }
   return <figure className={styles.figure}>
     <figcaption>{title} ({unit}) · dashed markers are explicitly logged days</figcaption>
     {values.length === 0 ? <p>Unavailable — no stored {title.toLowerCase()} in this period. See daily values for reasons.</p> :
       <div className={styles.plot}>
       <div className={styles.scale} aria-hidden="true"><span>{hi.toFixed(1)}</span><span>{lo.toFixed(1)}</span></div>
+      <div className={styles.cursorArea} tabIndex={0} role="group" aria-label={`${title} by day. Use the arrow keys to read single days.`} {...bind}>
       <svg viewBox="0 0 720 140" preserveAspectRatio="none" role="img" aria-label={`${title} with manual cycle-day markers. Exact values and quality in daily values below.`}>
         <title>{title}: {Math.min(...values).toFixed(1)} to {Math.max(...values).toFixed(1)} {unit}</title>
         {points.map((p, i) => {
@@ -52,7 +68,12 @@ function Overlay({ points, field, title, unit }: {
             <line x1={x(i - 1)} y1={y(previous)} x2={x(i)} y2={y(value)} className={styles.trace} />}
         </g>})}
 
-      </svg></div>}
+        {idx !== null && <line x1={x(idx)} x2={x(idx)} y1="0" y2="140" className={styles.cursor} vectorEffect="non-scaling-stroke" />}
+      </svg>
+      {idx !== null && <ChartTip {...reading(idx)} place={(box) => ({ x: x(idx) / 720 * box.clientWidth })} />}
+      </div>
+      <ChartAnnounce reading={spoken === null ? null : reading(spoken)} />
+      </div>}
     <div className={styles.axis}><span>{points[0]?.date}</span><span>{points.at(-1)?.date}</span></div>
     {values.length > 0 && <p className={styles.muted}>Observed range: {Math.min(...values).toFixed(1)}–{Math.max(...values).toFixed(1)} {unit}. Open daily values for source quality and explanations.</p>}
   </figure>

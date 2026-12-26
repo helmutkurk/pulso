@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react'
 import type uPlot from 'uplot'
 import type { HistoryDetail } from '../../api/types'
 import { dayStartTs, shiftDate } from '../../lib/format'
-import { formatValue } from '../../lib/history'
+import { formatValue, unitLabel } from '../../lib/history'
 import { ChartFrame } from '../ChartFrame'
 import { axis, timeAxis } from '../timeAxis'
 import { UPlotChart, type ChartColors, type ChartOptions } from '../UPlotChart'
@@ -51,13 +51,17 @@ export function SeriesChart({ detail }: { detail: HistoryDetail }) {
   if (points.length === 1) {
     return <p>Only one value so far: {value(points[0].value)} on {points[0].date}. The chart appears with a second day.</p>
   }
+  const valueAt = (i: number) => {
+    const v = (data[1] as (number | null)[])[i]
+    return v === null ? null : `${value(v)} ${unitLabel(metric.id, metric.unit)}`.trim()
+  }
   return (
     <ChartFrame
       caption={caption}
       legend={trend.start_value === null ? undefined : <span>Dashed line: Theil–Sen slope.</span>}
       table={{ columns: ['Date', `${metric.name} (${metric.unit})`], rows: points.map((p) => [p.date, value(p.value)]) }}
     >
-      <UPlotChart build={build} data={data} height={260} label={caption} keyStep={86400} />
+      <UPlotChart build={build} data={data} height={260} label={caption} time="day" valueAt={valueAt} keyStep={86400} />
     </ChartFrame>
   )
 }
