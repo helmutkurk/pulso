@@ -5,6 +5,7 @@ var STALE_MS = 120000;
 var HR_FRESH_MS = 30000;
 // Keep aligned with pulso.sync_freshness: preventive daily reminder, not buffer capacity.
 var SYNC_OVERDUE_HOURS = 24;
+var MAX_RESPONSE = 2097152;
 
 var PHASES = {
     live: "Conectada, midiendo en vivo",
@@ -208,7 +209,7 @@ function tooltip(live, status, now, statusObservedMs) {
 }
 
 if (typeof module !== "undefined")
-    module.exports = { latestDay, gauges, recoveryLabel, hrChart, wristLabel, canBuzz, buzzNote,  overdueNote, plain, parseLive, phaseOf, phaseLabel, connectionRows, deviceName, dayBlock, tooltip, outcomeNote };
+    module.exports = { MAX_RESPONSE, bounded, parseBody, latestDay, gauges, recoveryLabel, hrChart, wristLabel, canBuzz, buzzNote,  overdueNote, plain, parseLive, phaseOf, phaseLabel, connectionRows, deviceName, dayBlock, tooltip, outcomeNote };
 
 function latestDay(listing) {
     var days = listing && Array.isArray(listing.days) ? listing.days : [];
@@ -270,4 +271,43 @@ function buzzNote(body, status) {
     return status === 200 && body && body.ok === true ? "Vibración enviada."
         : status === 409 ? "Pulsera ocupada o sin configurar. Inténtalo después."
         : "No se pudo confirmar la vibración. Acerca la pulsera e inténtalo de nuevo.";
+}
+
+// Reports a request once: when it ends, at its deadline (status 0), or refused at its headers.
+// Qt can buffer megabytes before the first body callback, so the length must be declared up
+// front (the Pulso API always does); the received size is only a second check.
+// Aborting inside onreadystatechange crashes Qt 6.12, so only the timer ever aborts.
+function bounded(request, timeout, limit, done) {
+    var closed = false;
+    function settle(text, status) {
+        closed = true;
+        timeout.stop();
+        timeout.destroy();
+        done(text, status);
+    }
+    function abortWith(status) {
+        closed = true;
+        request.abort();
+        settle(null, status);
+    }
+    timeout.expired = function() { if (!closed) abortWith(0); };
+    request.onreadystatechange = function() {
+        if (closed || request.readyState < 2) return;
+        var status = request.status, declared = request.getResponseHeader("Content-Length");
+        if ((status !== 0 && (!/^\d+$/.test(declared) || Number(declared) > limit))
+                || (request.readyState > 2 && request.responseText.length > limit)) {
+            closed = true;
+            timeout.expired = function() { abortWith(status); };
+            timeout.interval = 0;
+            timeout.restart();
+        } else if (request.readyState === 4) settle(request.responseText, status);
+    };
+}
+
+function parseBody(text) {
+    try {
+        return JSON.parse(text);
+    } catch (e) {
+        return null;
+    }
 }

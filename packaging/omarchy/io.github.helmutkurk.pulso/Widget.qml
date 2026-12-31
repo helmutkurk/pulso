@@ -22,7 +22,9 @@ Ui.BarWidget {
     property bool buzzRunning: false
     property string buzzMessage: ""
     property bool buzzConfirm: false
-    property int refreshId: 0
+    property int pending: 0
+    property bool refreshAgain: false
+    property bool syncRequested: false
     readonly property var rings: Model.gauges(summary)
     readonly property var chartPoints: Model.hrChart(hr, now)
     readonly property bool reachable: Model.canBuzz(live, now, liveObservedMs)
@@ -45,65 +47,56 @@ Ui.BarWidget {
         id: deadline
         Timer {
             property var expired
-            interval: 15000
             onTriggered: expired()
         }
     }
 
-    function get(path, done) {
+    function send(method, path, payload, timeoutMs, done) {
         var request = new XMLHttpRequest();
-        var completed = false;
-        var timeout;
-        var finish = function (body, status) {
-            if (completed)
-                return;
-            completed = true;
-            timeout.stop();
-            timeout.destroy();
-            done(body, status);
-        };
-        timeout = deadline.createObject(root, {
-            expired: function () {
-                request.abort();
-                finish(null, 0);
-            }
+        var timeout = deadline.createObject(root, {
+            interval: timeoutMs
         });
-        request.onreadystatechange = function () {
-            if (request.readyState !== XMLHttpRequest.DONE)
-                return;
-            var body = null;
-            if (request.status === 200 && request.responseText.length < 2097152) {
-                try {
-                    body = JSON.parse(request.responseText);
-                } catch (e) {
-                    body = null;
-                }
-            }
-            finish(body, request.status);
-        };
-        request.open("GET", api + path);
+        Model.bounded(request, timeout, Model.MAX_RESPONSE, done);
+        request.open(method, api + path);
+        if (payload !== null)
+            request.setRequestHeader("Content-Type", "application/json");
         timeout.start();
-        request.send();
+        request.send(payload === null ? undefined : JSON.stringify(payload));
     }
 
-    function refreshSyncStatus() {
+    function get(path, done) {
+        ++pending;
+        send("GET", path, null, 15000, function (text, status) {
+            try {
+                done(status === 200 ? Model.parseBody(text) : null, status);
+            } finally {
+                if (--root.pending === 0 && root.refreshAgain)
+                    root.refresh();
+            }
+        });
+    }
+
+    function refreshSyncStatus(done) {
         get("sync/status", function (body, status) {
             root.syncStatusObservedMs = Date.now();
             root.syncStatus = body;
             root.serverNote = body ? "" : status === 0 ? "Pulso no está abierto: sin cifras del día." : "El servidor de Pulso no puede leer los datos (error " + status + ").";
+            if (done)
+                done();
         });
     }
 
+    // One refresh at a time: a request made during one runs when it ends.
     function refresh() {
+        refreshAgain = pending > 0;
+        if (refreshAgain)
+            return;
         refreshSyncStatus();
         get("live/status", function (body) {
             root.live = body;
             root.liveObservedMs = Date.now();
         });
-        var generation = ++root.refreshId;
         get("days?latest=true", function (body) {
-            if (generation !== root.refreshId)
-                return;
             root.days = body;
             var latest = Model.latestDay(body);
             if (!latest) {
@@ -111,15 +104,13 @@ Ui.BarWidget {
                 return;
             }
             get("days/" + latest.date, function (detail) {
-                if (generation === root.refreshId)
-                    root.summary = detail;
+                root.summary = detail;
             });
             if (root.popupOpen) {
                 // The HR API accepts explicit epoch bounds spanning midnight in one query.
                 var end = Math.floor(Date.now() / 1000);
                 get("days/" + body.to + "/hr?from=" + (end - 21600) + "&to=" + end + "&step=60", function (series) {
-                    if (generation === root.refreshId)
-                        root.hr = series;
+                    root.hr = series;
                 });
             }
         });
@@ -146,41 +137,34 @@ Ui.BarWidget {
     }
 
     function startSync() {
-        var request = new XMLHttpRequest();
-        request.onreadystatechange = function () {
-            if (request.readyState !== XMLHttpRequest.DONE)
-                return;
-            root.syncNote = request.status === 202 ? "Sincronización pedida." : "No se pudo iniciar la sincronización (" + (request.status || "sin respuesta") + ").";
-            root.refresh();
-        };
-        request.open("POST", api + "sync");
-        request.setRequestHeader("Content-Type", "application/json");
+        if (busy || syncRequested || buzzRunning)
+            return;
+        syncRequested = true;
         // Confirm blocks to the strap only if automatic collection, which already does, is on.
-        request.send(JSON.stringify({
+        send("POST", "sync", {
             ack: !!(syncStatus && syncStatus.collection && syncStatus.collection.watch_running === true)
-        }));
+        }, 15000, function (text, status) {
+            root.syncNote = status === 202 ? "Sincronización pedida." : "No se pudo confirmar la sincronización (" + (status || "sin respuesta") + ").";
+            // Stay locked until the service has reported whether it is busy.
+            root.refreshSyncStatus(function () {
+                root.syncRequested = false;
+                root.refresh();
+            });
+        });
     }
 
     function findStrap() {
-        if (!reachable || busy || buzzRunning)
+        if (!reachable || busy || syncRequested || buzzRunning)
             return;
         buzzRunning = true;
         buzzConfirm = false;
         buzzMessage = "Enviando vibración…";
-        var request = new XMLHttpRequest();
-        request.onreadystatechange = function () {
-            if (request.readyState !== XMLHttpRequest.DONE)
-                return;
-            var body = null;
-            try {
-                body = JSON.parse(request.responseText.slice(0, 4096));
-            } catch (e) {}
-            root.buzzMessage = Model.buzzNote(body, request.status);
+        // The service may hold the strap session for 60 s before it answers.
+        send("POST", "alarms/test", null, 75000, function (text, status) {
+            root.buzzMessage = Model.buzzNote(Model.parseBody(text), status);
             root.buzzRunning = false;
             root.refresh();
-        };
-        request.open("POST", api + "alarms/test");
-        request.send();
+        });
     }
 
     function openApp() {
@@ -216,7 +200,10 @@ Ui.BarWidget {
         interval: root.busy ? 5000 : 30000
         running: true
         repeat: true
-        onTriggered: root.refresh()
+        onTriggered: {
+            if (root.pending === 0)
+                root.refresh();
+        }
     }
 
     Component.onCompleted: refresh()
@@ -429,7 +416,7 @@ Ui.BarWidget {
                 }
                 Ui.Button {
                     text: root.buzzRunning ? "Buscando…" : "Buscar pulsera"
-                    enabled: root.reachable && !root.busy && !root.buzzRunning
+                    enabled: root.reachable && !root.busy && !root.syncRequested && !root.buzzRunning
                     bordered: true
                     focusable: true
                     foreground: Commons.Color.popups.text
@@ -448,7 +435,7 @@ Ui.BarWidget {
                     spacing: Style.space(8)
                     Ui.Button {
                         text: "Sí, vibrar"
-                        enabled: root.reachable && !root.busy && !root.buzzRunning
+                        enabled: root.reachable && !root.busy && !root.syncRequested && !root.buzzRunning
                         onClicked: root.findStrap()
                     }
                     Ui.Button {
@@ -544,7 +531,7 @@ Ui.BarWidget {
 
                     Ui.Button {
                         visible: root.syncStatus !== null && root.syncStatus.collection !== undefined && !root.busy
-                        enabled: !root.buzzRunning
+                        enabled: !root.buzzRunning && !root.syncRequested
                         text: "Sincronizar ahora"
                         bordered: true
                         focusable: true

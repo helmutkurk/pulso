@@ -151,3 +151,70 @@ test("buzz requires recent reachable API status and confirms only successful act
     assert.equal(m.buzzNote({ok:true},200),"Vibración enviada.");
     assert.doesNotMatch(m.buzzNote({ok:false,message:'<img src="https://invalid">'},200), /<|Vibración enviada/);
 });
+
+function exchange(limit) {
+    const seen = [];
+    let inCallback = false;
+    const request = {
+        readyState: 0, status: 0, responseText: "", headers: { "Content-Length": "2" }, aborted: false,
+        getResponseHeader(name) { return this.headers[name] ?? ""; },
+        // Like QML, aborting reports a finished request with no status, and crashes inside a callback.
+        abort() { assert.equal(inCallback, false); this.aborted = true; this.step(4, { status: 0, responseText: "" }); },
+        step(readyState, fields) { Object.assign(this, fields, { readyState }); inCallback = true; this.onreadystatechange(); inCallback = false; },
+    };
+    const timeout = { stopped: false, stop() { this.stopped = true; }, restart() { this.restarted = true; }, destroy() {} };
+    m.bounded(request, timeout, limit, (text, status) => seen.push([text, status]));
+    return { seen, request, timeout };
+}
+
+test("a finished request reports its body once and stops its deadline", () => {
+    const { seen, request, timeout } = exchange(10);
+    request.step(2, { status: 200 });
+    request.step(3, { responseText: "{}" });
+    request.step(4);
+    timeout.expired();
+    assert.deepEqual(seen, [["{}", 200]]);
+    assert.equal(timeout.stopped, true);
+});
+
+test("a stalled request is aborted at its deadline and reported once", () => {
+    const { seen, request, timeout } = exchange(10);
+    timeout.expired();
+    assert.equal(request.aborted, true);
+    assert.deepEqual(seen, [[null, 0]]);
+});
+
+test("an answer is refused at its headers unless it declares an acceptable length", () => {
+    for (const headers of [{ "Content-Length": "11" }, {}]) {
+        const { seen, request, timeout } = exchange(10);
+        request.step(2, { status: 200, headers });
+        assert.equal(timeout.restarted, true);
+        assert.equal(timeout.interval, 0);
+        timeout.expired();
+        assert.equal(request.aborted, true);
+        assert.deepEqual(seen, [[null, 200]]);
+    }
+});
+
+test("a body longer than declared is aborted", () => {
+    const { seen, request, timeout } = exchange(10);
+    request.step(2, { status: 200 });
+    request.step(3, { responseText: "x".repeat(10) });
+    assert.equal(timeout.restarted, undefined);
+    request.step(3, { responseText: "x".repeat(11) });
+    timeout.expired();
+    assert.equal(request.aborted, true);
+    assert.deepEqual(seen, [[null, 200]]);
+});
+
+test("a refused connection is reported without a status", () => {
+    const { seen, request } = exchange(10);
+    request.step(4, { status: 0, headers: {} });
+    assert.deepEqual(seen, [["", 0]]);
+});
+
+test("an unreadable body is no body", () => {
+    assert.equal(m.parseBody("{"), null);
+    assert.equal(m.parseBody(null), null);
+    assert.deepEqual(m.parseBody('{"ok":true}'), { ok: true });
+});
